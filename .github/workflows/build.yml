@@ -20,6 +20,8 @@ jobs:
 
       - name: Set up Android SDK and NDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;34.0.0 platforms;android-34
 
       - name: Set up Rust and Android target
         uses: dtolnay/rust-toolchain@stable
