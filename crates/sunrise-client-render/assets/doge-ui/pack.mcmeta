@@ -1,0 +1,15 @@
+{
+  "pack": {
+    "description": {
+      "translate": "starling.pack.doge_ui.description"
+    },
+    "min_format": [
+      97,
+      0
+    ],
+    "max_format": [
+      97,
+      1
+    ]
+  }
+}

@@ -1,0 +1,598 @@
+//! Profile selection in Starling's existing title UI.
+use super::{centered, wrapped};
+use crate::{
+    accounts::{self, Files, State},
+    clipboard::FieldId,
+    hud::{HudAtlas, HudBatch, rgba},
+};
+use starling_account::{Player, Provider};
+fn tr(key: &str) -> String {
+    crate::lang::get(&format!("starling.account.{key}"))
+}
+fn with(key: &str, value: &str) -> String {
+    tr(key).replacen("%s", value, 1)
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Page {
+    #[default]
+    List,
+    Add,
+    Signing,
+    Files,
+    Offline,
+    /// The player's own Azure app, which the Microsoft sign-in needs.
+    Azure,
+    Remove,
+}
+#[derive(Clone, Default)]
+pub struct Screen {
+    page: Page,
+    offset: usize,
+    focus: usize,
+    username: String,
+    app_id: String,
+    /// Why the ID was not kept.
+    app_error: Option<String>,
+    remove: Option<Player>,
+    dismiss_error: bool,
+}
+impl std::fmt::Debug for Screen {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AccountScreen")
+            .field("page", &self.page)
+            .finish()
+    }
+}
+pub(super) fn main_label() -> String {
+    if matches!(
+        accounts::state(),
+        State::Resuming | State::Starting | State::Progress(_) | State::Code { .. }
+    ) {
+        return tr("working");
+    }
+    if matches!(accounts::state(), State::Failed(_)) {
+        return tr("title");
+    }
+    accounts::player_name()
+        .map(|n| with("active", &n))
+        .unwrap_or_else(|| tr("title"))
+}
+fn rows(h: f32) -> usize {
+    (((h - 136.0) / 24.0).floor() as usize).clamp(1, 8)
+}
+fn label(p: &Player) -> String {
+    let provider = match p {
+        Player::Offline(_) => tr("offline"),
+        Player::Account(a) => match a.provider {
+            Provider::Microsoft => "Microsoft".into(),
+            Provider::Ely => "Ely.by".into(),
+        },
+    };
+    format!("{} ({provider})", p.name())
+}
+impl Screen {
+    fn status(&self) -> Option<String> {
+        self.status_for(&accounts::state())
+    }
+    fn status_for(&self, state: &State) -> Option<String> {
+        match state {
+            State::Starting => Some(tr("requesting_code")),
+            State::Resuming => Some(tr("restoring")),
+            State::Progress(stage) => Some(crate::lang::get(stage.key())),
+            State::Code { code, link } => Some(format!(
+                "{}\n{link}\n\n{code}\n\n{}",
+                tr("device_code"),
+                tr("waiting_browser")
+            )),
+            State::SignedIn(account) if self.page == Page::Signing => {
+                Some(with("signed_in", &account.name))
+            }
+            State::OfflineProfile(name) if self.page == Page::Signing => Some(with("active", name)),
+            State::Failed(e) if !self.dismiss_error => {
+                Some(if e.starts_with("starling.account.") {
+                    crate::lang::get(e)
+                } else {
+                    e.clone()
+                })
+            }
+            _ => None,
+        }
+    }
+    pub(super) fn field(&mut self) -> Option<(FieldId, &mut String, usize)> {
+        if self.status().is_some() {
+            return None;
+        }
+        match (self.page, self.focus) {
+            (Page::Offline, 0) => Some((("account-name", 0), &mut self.username, 16)),
+            (Page::Azure, 0) => Some((("account-app", 0), &mut self.app_id, 64)),
+            _ => None,
+        }
+    }
+    pub(super) fn field_rect(&self, w: f32) -> Option<[f32; 4]> {
+        matches!(self.page, Page::Offline | Page::Azure).then(|| {
+            [
+                (w / 2.0).floor() - 100.0,
+                50.0 + 38.0 * self.focus as f32,
+                200.0,
+                20.0,
+            ]
+        })
+    }
+    pub(super) fn password_focused(&self) -> bool {
+        false
+    }
+    pub(super) fn password_masked(&self) -> bool {
+        false
+    }
+    pub(super) fn focus_at(&mut self, (x, y): (f32, f32), w: f32) {
+        if (x - w / 2.0).abs() > 100.0 {
+            return;
+        }
+        let n = match self.page {
+            Page::Azure | Page::Offline => 1,
+            _ => 0,
+        };
+        for i in 0..n {
+            if (50.0 + 38.0 * i as f32..70.0 + 38.0 * i as f32).contains(&y) {
+                self.focus = i;
+            }
+        }
+    }
+    pub(super) fn draw(
+        &self,
+        atlas: &HudAtlas,
+        batch: &mut HudBatch,
+        caret: &mut crate::ui::Caret,
+        started: std::time::Instant,
+    ) {
+        let (w, h) = (batch.width.ceil(), batch.height.ceil());
+        crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
+        centered(atlas, batch, &tr("title"), 20.0, u32::MAX);
+        if let Some(message) = self.status() {
+            let mut y = 50.0;
+            for text in message.lines() {
+                for line in wrapped(atlas, text, (w - 50.0).min(320.0)) {
+                    centered(atlas, batch, &line, y, u32::MAX);
+                    y += 10.0;
+                }
+            }
+            if matches!(
+                accounts::state(),
+                State::Starting | State::Progress(_) | State::Resuming | State::Code { .. }
+            ) {
+                let phase = started.elapsed().as_millis() / 400 % 4;
+                centered(
+                    atlas,
+                    batch,
+                    &".".repeat(phase as usize + 1),
+                    156.0,
+                    rgba(170, 170, 170, 255),
+                );
+            }
+            return;
+        }
+        match self.page {
+            Page::Signing => {}
+            Page::Offline | Page::Azure => {
+                let (key, value, max, id) = if self.page == Page::Offline {
+                    ("name", &self.username, 16, "account-name")
+                } else {
+                    ("app_id", &self.app_id, 64, "account-app")
+                };
+                centered(atlas, batch, &tr(key), 38.0, rgba(170, 170, 170, 255));
+                let rect = [(w / 2.0).floor() - 100.0, 50.0, 200.0, 20.0];
+                let field = ((id, 0), value.as_str(), max);
+                caret.draw(batch, atlas, field, rect, self.focus == 0, started);
+                if self.page == Page::Azure {
+                    let text = self
+                        .app_error
+                        .as_ref()
+                        .map_or_else(|| tr("app_steps"), |e| crate::lang::get(e));
+                    let lines = wrapped(atlas, &text, (w - 40.0).min(360.0));
+                    for (i, line) in lines.iter().enumerate() {
+                        let y = 78.0 + i as f32 * 10.0;
+                        if y < h - 62.0 {
+                            centered(atlas, batch, line, y, rgba(170, 170, 170, 255));
+                        }
+                    }
+                }
+            }
+            Page::Remove => {
+                if let Some(p) = &self.remove {
+                    centered(
+                        atlas,
+                        batch,
+                        &with("remove_confirm", p.name()),
+                        60.0,
+                        u32::MAX,
+                    );
+                }
+            }
+            Page::Files => {
+                let message = match accounts::files() {
+                    Files::Missing => tr("files_missing"),
+                    Files::Checking => tr("files_checking"),
+                    Files::Ready => tr("files_ready"),
+                    Files::Failed(e) => e,
+                    Files::Downloading(p) => format!(
+                        "{}: {}/{}; {:.1}/{:.1} MB",
+                        tr("downloading"),
+                        p.files,
+                        p.files_total,
+                        p.bytes as f64 / 1_000_000.0,
+                        p.bytes_total as f64 / 1_000_000.0
+                    ),
+                };
+                for (i, line) in wrapped(atlas, &message, (w - 50.0).min(320.0))
+                    .iter()
+                    .enumerate()
+                {
+                    centered(atlas, batch, line, 60.0 + i as f32 * 10.0, u32::MAX);
+                }
+            }
+            Page::Add => centered(atlas, batch, &tr("choose_type"), 50.0, u32::MAX),
+            Page::List => {
+                let list = accounts::profiles();
+                let message = if list.players().is_empty() {
+                    tr("empty")
+                } else {
+                    list.player()
+                        .map(|p| with("active", p.name()))
+                        .unwrap_or_else(|| tr("choose"))
+                };
+                centered(atlas, batch, &message, 34.0, rgba(170, 170, 170, 255));
+            }
+        }
+    }
+    pub(super) fn buttons(&self, w: f32, h: f32) -> Vec<(f32, f32, f32, String, bool, u8)> {
+        self.buttons_for(w, h, &accounts::state())
+    }
+    fn buttons_for(&self, w: f32, h: f32, state: &State) -> Vec<(f32, f32, f32, String, bool, u8)> {
+        let x = (w / 2.0).floor() - 150.0;
+        let b = |dx, y, width, label: String, enabled, id| (x + dx, y, width, label, enabled, id);
+        if self.status_for(state).is_some() {
+            return match state {
+                State::Code { .. } => vec![
+                    b(0.0, h - 52.0, 148.0, tr("open"), true, 62),
+                    b(152.0, h - 52.0, 148.0, tr("copy"), true, 63),
+                    b(0.0, h - 28.0, 148.0, tr("cancel"), true, 61),
+                    b(152.0, h - 28.0, 148.0, tr("done"), false, 69),
+                ],
+                // Another ID: the one kept would only be refused again.
+                State::Failed(e)
+                    if starling_account::CLIENT_ID.is_empty()
+                        && e.starts_with(starling_account::APP_REFUSED) =>
+                {
+                    vec![
+                        b(50.0, h - 52.0, 200.0, tr("app_change"), true, 76),
+                        b(50.0, h - 28.0, 200.0, tr("back"), true, 70),
+                    ]
+                }
+                State::Failed(_) => vec![b(50.0, h - 28.0, 200.0, tr("back"), true, 70)],
+                State::SignedIn(_) | State::OfflineProfile(_) => {
+                    vec![b(50.0, h - 28.0, 200.0, tr("done"), true, 69)]
+                }
+                _ => vec![
+                    b(0.0, h - 28.0, 148.0, tr("cancel"), true, 61),
+                    b(152.0, h - 28.0, 148.0, tr("done"), false, 69),
+                ],
+            };
+        }
+        match self.page {
+            Page::Signing => vec![b(50.0, h - 28.0, 200.0, tr("done"), true, 69)],
+            // The online build (starling_account::OFFLINE off): a Microsoft account only.
+            Page::Add if !starling_account::OFFLINE => vec![
+                b(50.0, 80.0, 200.0, "Microsoft".into(), true, 60),
+                b(50.0, h - 28.0, 200.0, tr("back"), true, 70),
+            ],
+            Page::Add => {
+                let mut out = vec![
+                    b(50.0, 80.0, 200.0, "Microsoft".into(), true, 60),
+                    b(50.0, 104.0, 200.0, tr("offline"), true, 77),
+                    b(50.0, h - 28.0, 200.0, tr("back"), true, 70),
+                ];
+                // A build with an app of its own asks the player for none.
+                if starling_account::CLIENT_ID.is_empty() {
+                    out.insert(2, b(50.0, 136.0, 200.0, tr("app"), true, 76));
+                }
+                out
+            }
+            Page::Offline => {
+                let valid = !self.username.trim().is_empty();
+                vec![
+                    b(50.0, h - 52.0, 200.0, tr("save"), valid, 71),
+                    b(50.0, h - 28.0, 200.0, tr("back"), true, 70),
+                ]
+            }
+            Page::Azure => {
+                let valid = !self.app_id.trim().is_empty();
+                vec![
+                    b(0.0, h - 52.0, 148.0, tr("open_azure"), true, 72),
+                    b(152.0, h - 52.0, 148.0, tr("ask_mojang"), true, 108),
+                    b(0.0, h - 28.0, 148.0, tr("app_save"), valid, 71),
+                    b(152.0, h - 28.0, 148.0, tr("back"), true, 70),
+                ]
+            }
+            Page::Files => vec![
+                b(
+                    50.0,
+                    h - 52.0,
+                    200.0,
+                    tr(
+                        if matches!(accounts::files(), Files::Checking | Files::Downloading(_)) {
+                            "stop_files"
+                        } else {
+                            "files"
+                        },
+                    ),
+                    true,
+                    64,
+                ),
+                b(50.0, h - 28.0, 200.0, tr("back"), true, 70),
+            ],
+            Page::Remove => vec![
+                b(0.0, h - 28.0, 148.0, tr("remove"), true, 73),
+                b(152.0, h - 28.0, 148.0, tr("cancel"), true, 70),
+            ],
+            Page::List => {
+                let list = accounts::profiles();
+                let players = list.players();
+                let n = rows(h);
+                let offset = self.offset.min(players.len().saturating_sub(1) / n * n);
+                let mut out = Vec::new();
+                for (i, p) in players.iter().skip(offset).take(n).enumerate() {
+                    let selected = list.player().is_some_and(|a| a.key() == p.key());
+                    out.push(b(
+                        0.0,
+                        48.0 + i as f32 * 24.0,
+                        274.0,
+                        format!("{}{}", if selected { "> " } else { "" }, label(p)),
+                        !selected,
+                        80 + i as u8,
+                    ));
+                    out.push(b(
+                        278.0,
+                        48.0 + i as f32 * 24.0,
+                        22.0,
+                        tr("remove_short"),
+                        true,
+                        100 + i as u8,
+                    ));
+                }
+                out.extend([
+                    b(0.0, h - 76.0, 148.0, tr("previous"), offset > 0, 74),
+                    b(
+                        152.0,
+                        h - 76.0,
+                        148.0,
+                        tr("next"),
+                        offset + n < players.len(),
+                        75,
+                    ),
+                    b(50.0, h - 52.0, 200.0, tr("add"), true, 78),
+                    b(0.0, h - 28.0, 148.0, tr("files"), true, 79),
+                    b(152.0, h - 28.0, 148.0, tr("done"), true, 69),
+                ]);
+                out
+            }
+        }
+    }
+    pub(super) fn click(&mut self, id: u8, h: f32) -> bool {
+        match id {
+            69 => {
+                self.clear();
+                return true;
+            }
+            60 => {
+                self.clear();
+                self.dismiss_error = false;
+                if accounts::has_app() {
+                    self.page = Page::Signing;
+                    accounts::sign_in();
+                } else {
+                    self.page = Page::Azure;
+                }
+            }
+            61 => {
+                self.clear();
+                accounts::cancel();
+            }
+            62 | 63 => {
+                if let State::Code { code, link } = accounts::state() {
+                    if id == 62 {
+                        let _ = crate::platform::open_link(&link);
+                    } else {
+                        crate::clipboard::Clipboard::set(
+                            &mut crate::clipboard::SystemClipboard::default(),
+                            &code,
+                        );
+                    }
+                }
+            }
+            64 => {
+                if matches!(accounts::files(), Files::Checking | Files::Downloading(_)) {
+                    accounts::cancel_download();
+                } else {
+                    accounts::download_files();
+                }
+            }
+            70 => {
+                self.clear();
+                self.dismiss_error = true;
+            }
+            71 if self.page == Page::Azure => match accounts::save_app(&self.app_id) {
+                Ok(()) => {
+                    self.clear();
+                    self.dismiss_error = false;
+                    self.page = Page::Signing;
+                    accounts::sign_in();
+                }
+                Err(e) => self.app_error = Some(e),
+            },
+            71 => {
+                self.dismiss_error = false;
+                accounts::add_offline(self.username.clone());
+                self.page = Page::Signing;
+            }
+            72 => {
+                let _ = crate::platform::open_link(starling_account::AZURE_URL);
+            }
+            108 => {
+                let _ = crate::platform::open_link(starling_account::REVIEW_URL);
+            }
+            73 => {
+                if let Some(p) = self.remove.take() {
+                    accounts::remove(p.key());
+                }
+                self.page = Page::List;
+                self.dismiss_error = false;
+            }
+            74 => self.offset = self.offset.saturating_sub(rows(h)),
+            75 => self.offset += rows(h),
+            76 | 77 => {
+                self.clear();
+                self.dismiss_error = true;
+                self.page = if id == 76 { Page::Azure } else { Page::Offline };
+                if id == 76 {
+                    self.app_id = accounts::app_id().unwrap_or_default();
+                }
+            }
+            79 => {
+                self.clear();
+                self.page = Page::Files;
+            }
+            78 => {
+                self.clear();
+                self.page = Page::Add;
+            }
+            80..=87 | 100..=107 => {
+                let list = accounts::profiles().players();
+                let n = rows(h);
+                let offset = self.offset.min(list.len().saturating_sub(1) / n * n);
+                if let Some(p) =
+                    list.get(offset + usize::from(if id >= 100 { id - 100 } else { id - 80 }))
+                {
+                    if id >= 100 {
+                        self.remove = Some(p.clone());
+                        self.page = Page::Remove;
+                    } else {
+                        self.dismiss_error = false;
+                        accounts::select(p.key());
+                    }
+                }
+            }
+            _ => {}
+        }
+        false
+    }
+    pub(super) fn back(&mut self) -> bool {
+        if matches!(
+            accounts::state(),
+            State::Starting | State::Resuming | State::Progress(_) | State::Code { .. }
+        ) {
+            accounts::cancel();
+            self.clear();
+            return true;
+        }
+        if self.page != Page::List {
+            self.clear();
+            true
+        } else {
+            false
+        }
+    }
+    pub(super) fn tab(&mut self, reverse: bool) -> bool {
+        let n = match self.page {
+            Page::Offline | Page::Azure => 1,
+            _ => return false,
+        };
+        self.focus = (self.focus + if reverse { n - 1 } else { 1 }) % n;
+        true
+    }
+    pub(super) fn submit(&mut self, h: f32) -> bool {
+        let filled = match self.page {
+            Page::Offline => !self.username.trim().is_empty(),
+            Page::Azure => !self.app_id.trim().is_empty(),
+            _ => false,
+        };
+        if filled {
+            self.click(71, h);
+            true
+        } else {
+            false
+        }
+    }
+    fn clear(&mut self) {
+        self.username.clear();
+        self.app_id.clear();
+        self.app_error = None;
+        self.page = Page::List;
+        self.focus = 0;
+        self.remove = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn signing_stays_on_its_result_and_enables_done_only_after_completion() {
+        let mut screen = Screen {
+            page: Page::Signing,
+            ..Default::default()
+        };
+        let done_enabled = |state: State| {
+            screen
+                .buttons_for(427.0, 267.0, &state)
+                .iter()
+                .any(|b| b.5 == 69 && b.4)
+        };
+        assert!(!done_enabled(State::Starting));
+        assert!(!done_enabled(State::Code {
+            code: "TEST-CODE".into(),
+            link: "https://www.microsoft.com/link".into()
+        }));
+        assert!(!done_enabled(State::Progress(
+            starling_account::SignInStage::Ownership
+        )));
+        let account = starling_account::Account {
+            provider: Provider::Microsoft,
+            uuid: "0123456789abcdef0123456789abcdef".into(),
+            name: "TestPlayer".into(),
+            skin: None,
+            cape: None,
+        };
+        let state = State::SignedIn(account);
+        assert!(done_enabled(state.clone()));
+        assert!(screen.status_for(&state).is_some());
+        let buttons = screen.buttons_for(427.0, 267.0, &state);
+        assert_eq!(buttons.len(), 1);
+        assert_eq!(buttons[0].5, 69);
+        assert!(screen.click(69, 267.0));
+        assert_eq!(screen.page, Page::List);
+    }
+    #[test]
+    fn only_microsoft_offline_and_the_app_are_offered() {
+        let screen = Screen {
+            page: Page::Add,
+            ..Default::default()
+        };
+        let buttons = screen.buttons_for(427.0, 267.0, &State::Offline);
+        let ids: Vec<u8> = buttons.iter().map(|b| b.5).collect();
+        assert_eq!(ids, [60, 77, 76, 70]);
+    }
+    #[test]
+    fn an_app_that_is_not_an_id_stays_on_its_page() {
+        let mut screen = Screen {
+            page: Page::Azure,
+            app_id: "my password".into(),
+            ..Default::default()
+        };
+        screen.click(71, 267.0);
+        assert_eq!(screen.page, Page::Azure);
+        assert_eq!(
+            screen.app_error.as_deref(),
+            Some("starling.account.error.app_id")
+        );
+    }
+}

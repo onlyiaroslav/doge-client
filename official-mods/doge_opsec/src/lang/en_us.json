@@ -1,0 +1,22 @@
+{
+  "starling.privacy.title": "Privacy",
+  "starling.privacy.local_packs": "Block packs from my network",
+  "starling.privacy.local_packs.about": "A server cannot use a resource pack address to look inside your phone or your Wi-Fi.",
+  "starling.privacy.hidden_keys": "Hide mods and keys",
+  "starling.privacy.hidden_keys.about": "Signs and anvils answer with Minecraft's own words: a server cannot find mods or read your key bindings.",
+  "starling.privacy.plain": "Look like Minecraft",
+  "starling.privacy.plain.about": "On internet servers the client says it is vanilla and ignores questions only this game would answer.",
+  "starling.privacy.own_cache": "Packs apart for each account",
+  "starling.privacy.own_cache.about": "A server cannot link two of your accounts by a pack already downloaded.",
+  "starling.privacy.tell": "Tell me when a server tries",
+  "starling.privacy.tell.about": "A note says what was blocked. The last ones are listed below.",
+  "starling.privacy.signing": "Signed chat",
+  "starling.privacy.signing.about": "Signed messages stay tied to your account and can be reported. Applies from the next server you join.",
+  "starling.privacy.signing.always": "Always",
+  "starling.privacy.signing.needed": "Only if required",
+  "starling.privacy.signing.never": "Never",
+  "starling.privacy.tried.local_pack": "Blocked: a pack from your own network (%s)",
+  "starling.privacy.tried.key": "Blocked: the server looked for a mod (%s)",
+  "starling.privacy.tried.channel": "Ignored: the server asked what client you use (%s)",
+  "starling.privacy.quiet": "No server has tried anything since the game started."
+}
