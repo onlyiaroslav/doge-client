@@ -10,9 +10,9 @@ Vasysik, built on [Sunrise](https://github.com/sunrise-org/sunrise) and
 
 ## Download
 
-[**Doge Client 0.6.3 for Android (APK, 101 MB)**](https://github.com/onlyiaroslav/doge-client/releases/download/v0.6.3/doge-client-0.6.3-arm64-v8a.apk)
+[**Doge Client 0.6.4 for Android (APK, 101 MB)**](https://github.com/onlyiaroslav/doge-client/releases/download/v0.6.4/doge-client-0.6.4-arm64-v8a.apk)
 
-[![APK downloads](https://img.shields.io/github/downloads/onlyiaroslav/doge-client/v0.6.3/doge-client-0.6.3-arm64-v8a.apk?label=APK%20downloads)](https://github.com/onlyiaroslav/doge-client/releases)
+[![APK downloads](https://img.shields.io/github/downloads/onlyiaroslav/doge-client/v0.6.4/doge-client-0.6.4-arm64-v8a.apk?label=APK%20downloads)](https://github.com/onlyiaroslav/doge-client/releases)
 
 Needs a 64-bit phone with Android 8 or newer. The first start downloads about 1.5 GB of game files from Mojang. Other
 versions are in [Releases](https://github.com/onlyiaroslav/doge-client/releases). GitHub counts the downloads: the app

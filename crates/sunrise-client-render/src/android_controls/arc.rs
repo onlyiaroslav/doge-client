@@ -29,6 +29,98 @@ const EASE: f32 = 0.18;
 /// Narrower screens than this keep Doge Client's round buttons: the wheel would lie on the hotbar.
 const NARROWEST: f32 = 1.25;
 
+/// How the style feels: the player sets it in the H menu.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Feel {
+    /// The stick's thumb jumps and runs as it slides onto Jump and Sprint, and moves as it slides
+    /// from them onto the stick.
+    pub slide: bool,
+    /// The aim wedge places, hits and breaks: a tap uses or hits, a hold breaks. Off, a tap uses.
+    pub one_thumb: bool,
+    /// A finger outside the wheel looks around too, and the stick comes to a finger beside it.
+    pub whole_screen: bool,
+    /// How far the aim wedge turns the view for the same drag, against the rest of the screen.
+    pub aim: f32,
+    /// How fast the turn wedges turn.
+    pub turn: f32,
+    pub size: f32,
+    pub opacity: f32,
+}
+impl Default for Feel {
+    fn default() -> Self {
+        Self {
+            slide: true,
+            one_thumb: true,
+            whole_screen: false,
+            aim: 1.5,
+            turn: 1.0,
+            size: 1.0,
+            opacity: 1.0,
+        }
+    }
+}
+/// What of [`Feel`] a row of the H menu changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FeelRow {
+    Slide,
+    OneThumb,
+    WholeScreen,
+    Aim,
+    Turn,
+    Size,
+    Opacity,
+}
+impl FeelRow {
+    pub const ALL: [Self; 7] = [
+        Self::Slide,
+        Self::OneThumb,
+        Self::WholeScreen,
+        Self::Aim,
+        Self::Turn,
+        Self::Size,
+        Self::Opacity,
+    ];
+}
+impl Feel {
+    /// Flips a switch, or steps a value up or down.
+    pub fn change(&mut self, row: FeelRow, up: bool) {
+        let step = |v: f32, by: f32, low: f32, high: f32| {
+            let v = v + if up { by } else { -by };
+            ((v / by).round() * by).clamp(low, high)
+        };
+        match row {
+            FeelRow::Slide => self.slide ^= true,
+            FeelRow::OneThumb => self.one_thumb ^= true,
+            FeelRow::WholeScreen => self.whole_screen ^= true,
+            FeelRow::Aim => self.aim = step(self.aim, 0.25, 0.25, 4.0),
+            FeelRow::Turn => self.turn = step(self.turn, 0.25, 0.25, 3.0),
+            FeelRow::Size => self.size = step(self.size, 0.05, 0.7, 1.25),
+            FeelRow::Opacity => self.opacity = step(self.opacity, 0.1, 0.3, 1.0),
+        }
+    }
+    /// A switch's state; none for a value.
+    pub fn switch(&self, row: FeelRow) -> Option<bool> {
+        match row {
+            FeelRow::Slide => Some(self.slide),
+            FeelRow::OneThumb => Some(self.one_thumb),
+            FeelRow::WholeScreen => Some(self.whole_screen),
+            _ => None,
+        }
+    }
+    /// A value in hundredths.
+    pub fn percent(&self, row: FeelRow) -> Option<i32> {
+        let v = match row {
+            FeelRow::Aim => self.aim,
+            FeelRow::Turn => self.turn,
+            FeelRow::Size => self.size,
+            FeelRow::Opacity => self.opacity,
+            _ => return None,
+        };
+        Some((v * 100.0).round() as i32)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Part {
     Sprint,
@@ -137,6 +229,7 @@ impl TouchControls {
             .map(rate)
             .sum::<f32>()
             .clamp(-TURN, TURN)
+            * self.settings.arc.turn
             * self.settings.sensitivity
             * self.settings.sensitivity_horizontal
     }
@@ -145,7 +238,8 @@ impl TouchControls {
         let aspect = self.aspect();
         let place = |c: Control| {
             let p = self.placement(c);
-            ([p.center[0] * aspect, p.center[1]], p.size / 2.0)
+            let size = p.size * self.settings.arc.size.clamp(0.5, 1.5);
+            ([p.center[0] * aspect, p.center[1]], size / 2.0)
         };
         let mirrored = self.settings.left_handed;
         // The surface the player keeps clear of the camera, in heights.
@@ -161,10 +255,12 @@ impl TouchControls {
             [x.clamp(left + near, right - near), y]
         };
         let (stick, stick_r) = place(Control::Move);
-        let stick = kept(stick, stick_r * 1.55);
+        let mut stick = kept(stick, stick_r * 1.55);
+        stick[1] = stick[1].min(1.0 - stick_r);
         let (attack, attack_r) = place(Control::Attack);
         let k = attack_r / 0.083;
-        let attack = kept(attack, 0.115 * k);
+        let mut attack = kept(attack, 0.115 * k);
+        attack[1] = attack[1].min(1.0 - attack_r);
         let (menu, menu_r) = place(Control::Inventory);
         let m = menu_r / 0.04;
         let menu = kept(menu, 0.075 * m);
@@ -256,6 +352,14 @@ impl TouchControls {
             .map(|(part, _)| *part)
     }
 
+    /// What the stick's finger slid onto: Sprint or Jump.
+    pub(super) fn arc_slid(&self, point: [f32; 2]) -> Option<Part> {
+        (self.arc() && self.settings.arc.slide)
+            .then(|| self.arc_at(point))
+            .flatten()
+            .filter(|p| matches!(p, Part::Sprint | Part::Jump))
+    }
+
     /// A finger landed on `part`, which is none of the layout's own controls.
     pub(super) fn arc_press(&mut self, part: Part) -> Role {
         match part {
@@ -267,6 +371,7 @@ impl TouchControls {
                 start: [0.0; 2],
                 since: Instant::now(),
                 dragged: false,
+                committed: false,
                 held_use: self.hold_uses_item,
             },
             Part::Menu => {
@@ -297,6 +402,7 @@ impl TouchControls {
         }
         let l = self.arc_layout();
         let h = b.height;
+        let opacity = opacity * self.settings.arc.opacity.clamp(0.1, 1.0);
         let mut pen = Pen { b, a, h, opacity };
         let touched = |part: Part| {
             self.fingers.values().any(|(role, point)| match role {
@@ -308,6 +414,7 @@ impl TouchControls {
                     }
                 }
                 Role::Aim { .. } => part == Part::Aim,
+                Role::Move(_) => self.arc_slid(*point) == Some(part),
                 Role::Shield => part == Part::Shield,
                 Role::Button(button) => part
                     .control()

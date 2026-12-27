@@ -601,6 +601,9 @@ pub struct Settings {
     /// Doge Client's Arc style over that look (`arc`): a wheel for the right thumb, and wedges.
     #[serde(default)]
     pub arc_look: bool,
+    /// How that style feels, the player's own (H, Controls).
+    #[serde(default)]
+    pub arc: super::arc::Feel,
     #[serde(default = "default_floating_pos")]
     pub floating_menu_pos: [f32; 2],
     #[serde(default)]
@@ -745,6 +748,7 @@ impl Default for Settings {
             doge_controls: false,
             doge_look: true,
             arc_look: false,
+            arc: super::arc::Feel::default(),
             floating_menu_pos: default_floating_pos(),
             snap_to_grid: false,
             layouts,
@@ -1418,6 +1422,7 @@ impl Settings {
         loaded.virtual_mouse_enabled = prev_vm_enabled;
         loaded.keyboard_button = self.keyboard_button;
         loaded.take_look(self.look());
+        loaded.arc = self.arc;
         loaded.avoid_cutout = self.avoid_cutout;
         loaded.virtual_mouse_sensitivity = prev_vm_sens;
         loaded.virtual_mouse_pointer_scale = prev_pointer_scale;

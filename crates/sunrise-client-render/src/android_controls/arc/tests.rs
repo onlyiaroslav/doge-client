@@ -113,20 +113,143 @@ fn the_turn_wedges_turn_while_held_and_hand_the_finger_to_the_aim() {
 #[test]
 fn a_tap_on_the_aim_uses_once_and_a_drag_never_does() {
     let mut tc = controls(2412, 1084);
+    tc.settings.arc.one_thumb = false;
     let aim = on(&tc, Part::Aim);
     tc.update(1, aim, true, false);
     assert_eq!(tc.poll_state().triggers, [0.0; 2]);
     tc.update(1, aim, false, true);
     assert_eq!(tc.poll_state().triggers, [1.0, 0.0]);
     assert_eq!(tc.poll_state().triggers, [0.0; 2]);
-    // Held without food in hand it does nothing; with it, it eats until let go.
+}
+
+#[test]
+fn one_thumb_places_and_breaks_on_the_aim() {
+    let mut tc = controls(2412, 1084);
+    let aim = on(&tc, Part::Aim);
+    // A tap is the world's: the game hits what stands there, or uses what is held.
+    tc.update(1, aim, true, false);
+    tc.update(1, aim, false, true);
+    assert_eq!(tc.take_tap(), Some(false));
+    assert_eq!(tc.poll_state().triggers, [0.0; 2]);
+    // Held still it breaks, and goes on while the view then turns; with food it eats.
     for food in [false, true] {
         tc.hold_uses_item = food;
         tc.update(2, aim, true, false);
-        std::thread::sleep(HOLD_DELAY + Duration::from_millis(20));
-        assert_eq!(tc.poll_state().triggers[0] > 0.0, food);
-        tc.update(2, aim, false, true);
         assert_eq!(tc.poll_state().triggers, [0.0; 2]);
+        std::thread::sleep(HOLD_DELAY + Duration::from_millis(20));
+        let held = if food { [1.0, 0.0] } else { [0.0, 1.0] };
+        assert_eq!(tc.poll_state().triggers, held);
+        let to = [aim[0] - 0.03, aim[1]];
+        assert!(tc.update(2, to, false, false)[0] < 0.0);
+        assert_eq!(tc.poll_state().triggers, held);
+        // Not even over a turn wedge does it let go.
+        let left = on(&tc, Part::TurnLeft);
+        tc.update(2, left, false, false);
+        assert_eq!(tc.turn_rate(), 0.0);
+        assert_eq!(tc.poll_state().triggers, held);
+        tc.update(2, left, false, true);
+        assert_eq!(tc.poll_state().triggers, [0.0; 2]);
+        assert_eq!(tc.take_tap(), None);
+    }
+}
+
+#[test]
+fn the_wheel_is_one_touchpad_both_ways() {
+    let mut tc = controls(2412, 1084);
+    let (aim, right) = (on(&tc, Part::Aim), on(&tc, Part::TurnRight));
+    tc.update(1, aim, true, false);
+    tc.update(1, [aim[0], aim[1] - 0.02], false, false);
+    assert_eq!(tc.turn_rate(), 0.0);
+    tc.update(1, right, false, false);
+    std::thread::sleep(Duration::from_millis(30));
+    assert!(tc.turn_rate() > 0.0);
+    // Turning, the finger still looks up and down.
+    let down = tc.update(1, [right[0], right[1] + 0.02], false, false);
+    assert!(down[0] == 0.0 && down[1] > 0.0);
+    tc.update(1, aim, false, false);
+    assert_eq!(tc.turn_rate(), 0.0);
+    assert!(tc.update(1, [aim[0], aim[1] + 0.02], false, false)[1] > 0.0);
+}
+
+#[test]
+fn the_stick_s_thumb_slides_onto_jump_and_sprint_and_back() {
+    let mut tc = controls(2412, 1084);
+    let (jump, sprint) = (on(&tc, Part::Jump), on(&tc, Part::Sprint));
+    let l = tc.arc_layout();
+    let middle = [l.stick[0] / tc.aspect(), l.stick[1]];
+    tc.update(1, middle, true, false);
+    assert!(!tc.poll_state().held(Button::South));
+    tc.update(1, jump, false, false);
+    let state = tc.poll_state();
+    assert!(state.held(Button::South) && state.left[1] > 0.5);
+    tc.update(1, sprint, false, false);
+    let state = tc.poll_state();
+    assert!(!state.held(Button::South) && state.held(Button::LeftStick));
+    tc.update(1, sprint, false, true);
+    tc.clear();
+    // Landed on Jump, then down onto the stick: it moves the player from there.
+    tc.update(2, jump, true, false);
+    assert!(tc.poll_state().held(Button::South));
+    let up = [middle[0], middle[1] - l.stick_r * 0.8];
+    tc.update(2, up, false, false);
+    let state = tc.poll_state();
+    assert!(!state.held(Button::South) && state.left[1] > 0.5);
+    tc.update(2, up, false, true);
+    assert_eq!(tc.poll_state(), PadState::default());
+    // Off, the stick is only a stick.
+    tc.settings.arc.slide = false;
+    tc.update(3, middle, true, false);
+    tc.update(3, jump, false, false);
+    assert!(!tc.poll_state().held(Button::South));
+}
+
+#[test]
+fn beside_the_wheel_the_screen_is_still_unless_the_player_wants_it() {
+    let mut tc = controls(2412, 1084);
+    for (whole, turns) in [(false, false), (true, true)] {
+        tc.settings.arc.whole_screen = whole;
+        tc.update(1, [0.5, 0.4], true, false);
+        tc.update(1, [0.54, 0.4], false, false);
+        assert_eq!(tc.update(1, [0.58, 0.4], false, false)[0] > 0.0, turns);
+        tc.update(1, [0.58, 0.4], false, true);
+        // So for the stick, away from its ring.
+        let beside = [0.3, 0.5];
+        tc.update(2, beside, true, false);
+        assert_eq!(tc.move_anchor().is_some(), turns);
+        tc.update(2, beside, false, true);
+    }
+}
+
+#[test]
+fn the_player_s_own_feel_is_kept_and_stays_in_bounds() {
+    let mut s = Settings::default_mcpe();
+    for row in FeelRow::ALL {
+        for up in [true, false] {
+            for _ in 0..40 {
+                s.arc.change(row, up);
+            }
+            if let Some(v) = s.arc.percent(row) {
+                assert!((25..=400).contains(&v), "{row:?} {v}");
+            }
+        }
+    }
+    s.arc = Feel {
+        aim: 2.25,
+        whole_screen: true,
+        ..Feel::default()
+    };
+    let read: Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+    assert_eq!(read.arc, s.arc);
+    // The largest and the smallest stay on the screen, no wheel on the hotbar.
+    for size in [0.7, 1.0] {
+        let mut tc = controls(1920, 1080);
+        tc.settings.arc.size = size;
+        for x in [0.36, 0.5, 0.64] {
+            assert_eq!(tc.arc_at([x, 0.96]), None);
+        }
+        for part in [Part::Jump, Part::Attack, Part::Inventory] {
+            assert_eq!(tc.arc_at(on(&tc, part)), Some(part));
+        }
     }
 }
 

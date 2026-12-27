@@ -1,6 +1,6 @@
 # Doge Client: how it works
 
-For players, for programmers, and for whoever continues the work. Version 0.6.3.
+For players, for programmers, and for whoever continues the work. Version 0.6.4.
 
 **Author:** Iaroslav Derevenskikh. Most of the code is written with Claude, Anthropic's AI, under his direction.
 
@@ -35,7 +35,7 @@ Rust, so no Java virtual machine runs while you play.
 | | |
 |---|---|
 | Android identifier | `io.github.onlyiaroslav.dogeclient` |
-| Version | 0.6.3 (code 9) |
+| Version | 0.6.4 (code 10) |
 | Minecraft | Java Edition 26.3 |
 | Android | 8.0 (API 26) or later, 64-bit phones (`arm64-v8a`) |
 | Made from | Starling 0.9.3 |
@@ -88,6 +88,7 @@ What the code asks:
 | 0.6.1 | Letters no longer missing after a frame that is not shown; Smart Cores first in Video Settings; the right names in the texts |
 | 0.6.2 | Free Look; official mods in a repository of their own, with new parts for their pages |
 | 0.6.3 | Settings no longer stuck while a mod runs; sliders that answer a tap; the Arc touch style; hotbar slots before the stick; schematics seen twice as far, with the next block to place |
+| 0.6.4 | Game rules and other buttons before a world opens answer while a mod runs; Arc: the wheel is one touchpad, the stick slides onto Jump and Sprint, place and break from Aim, a still screen beside the wheel, and its own settings |
 
 ## 4. Installing
 
@@ -152,10 +153,15 @@ The Doge stick appears under your thumb in the left 42% of the screen and follow
 lock, you keep running by yourself. Dragging from jump, use, attack or sneak also turns the view. A tap on sneak holds it.
 Over the hotbar a finger always picks a slot.
 
-In **Arc**, hold **Turn** to keep turning, and drag on **Aim** to look around. A tap on **Aim** uses or places; holding it
-eats, drinks or draws a bow. The round button attacks and digs. **+** opens use, sneak, drop and inventory, and the tab at the
-top opens pause, chat and the rest. Moving the stick, the attack button or the inventory button in **Customize Controls**
-moves its whole group. In menus, and on narrow screens, the round buttons come back.
+In **Arc**, hold **Turn** to keep turning, and drag on **Aim** to look around; a finger slides from one to the other and
+back. Tap **Aim** to place, use or hit, and hold it still to break (or to eat and to draw a bow). Push the stick up onto
+**Jump** or **Sprint** without lifting your thumb. Beside the wheel the screen does not turn the camera. All of this is in
+the **H** menu under **Controls**, at the bottom, while Arc is on: slide to jump and sprint, place and break on the wheel,
+look from the whole screen, aim speed, turn speed, size and opacity.
+
+The round button attacks and digs. **+** opens use, sneak, drop and inventory, and the tab at the top opens pause, chat and
+the rest. Moving the stick, the attack button or the inventory button in **Customize Controls** moves its whole group. In
+menus, and on narrow screens, the round buttons come back.
 
 In **Customize Controls**, drag a button to move it and its corners to resize it. **Add** makes your own, which presses up to
 3 things together (keys, mouse buttons or game actions, such as `Ctrl` + `Q`), held or as a switch. **Save** keeps a preset

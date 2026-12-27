@@ -1694,6 +1694,10 @@ impl crate::game::ClientGame<'_> {
                     settings.take_look(look);
                     let _ = settings.save();
                 }
+                InGameMenuAction::Feel(row, up) => {
+                    self.client.mobile.controls.settings.arc.change(row, up);
+                    let _ = self.client.mobile.controls.settings.save();
+                }
                 InGameMenuAction::SelectPreset(preset_id) => {
                     let cur_style = self.client.mobile.controls.settings.control_style;
                     self.client.mobile.controls.settings.select_preset(

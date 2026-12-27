@@ -1960,6 +1960,21 @@ impl crate::game::ClientGame<'_> {
         }
     }
 
+    /// Doge Client: the title's own screens (Create New World's game rules, a question before a
+    /// world is deleted) take a press by where it is. Their widgets carry a tag as the same screens
+    /// in a world do, but nothing dispatches one here: with a mod watching the screen every one of
+    /// their buttons was dead.
+    fn title_hears_presses(&self) -> bool {
+        self.client.screen == super::Screen::Playing
+            && self.title_input_active()
+            && self.client.command_prompt.0.is_none()
+            && self.client.link_prompt.is_none()
+            && self.client.code_of_conduct.is_none()
+            && self.client.server_packs.0.prompt.is_none()
+            && !self.dialog_open()
+            && !self.remote_loading()
+    }
+
     /// Dispatch a drag directly to the captured engine child's bound native action tag so page
     /// state cannot retarget an in-flight physical gesture to another child.
     fn dispatch_selected_child_drag(
@@ -2094,7 +2109,7 @@ impl crate::game::ClientGame<'_> {
                 Ok(false)
             }
             DragTarget::Ready(target) => {
-                if let Some(tag) = target.native_action {
+                if let Some(tag) = target.native_action.filter(|_| !self.title_hears_presses()) {
                     let mapped_cursor = if let Some((resolved, original)) = target.redirect {
                         Self::map_redirect_cursor(self.client.cursor, resolved, original)
                     } else {
@@ -2209,7 +2224,8 @@ impl crate::game::ClientGame<'_> {
                     Ok(false)
                 }
                 ReleaseTarget::Matched(target) => {
-                    if let Some(tag) = target.native_action {
+                    if let Some(tag) = target.native_action.filter(|_| !self.title_hears_presses())
+                    {
                         self.dispatch_selected_child_release(tag, button)
                     } else {
                         self.dispatch_selected_engine_target(&target, |game| {
@@ -2321,7 +2337,7 @@ impl crate::game::ClientGame<'_> {
                 } else {
                     self.client.cursor
                 };
-                let res = if let Some(tag) = native_action {
+                let res = if let Some(tag) = native_action.filter(|_| !self.title_hears_presses()) {
                     self.dispatch_selected_child_press(tag, button, mapped_cursor, original)
                 } else {
                     self.dispatch_selected_engine_target(&target, |game| {

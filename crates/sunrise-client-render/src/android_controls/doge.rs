@@ -441,6 +441,8 @@ mod tests {
         for look in [Look::Doge, Look::Arc, Look::Bedrock] {
             let mut tc = controls();
             tc.settings.take_look(look);
+            // Arc's stick comes to a finger only so.
+            tc.settings.arc.whole_screen = true;
             // The hotbar's first slot, at the bottom inside the area the stick comes to.
             let slot = [0.24, 0.98];
             assert_eq!(tc.control_at(slot), Some(Control::Move), "{look:?}");

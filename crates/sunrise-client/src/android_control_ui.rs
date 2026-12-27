@@ -167,6 +167,9 @@ impl Default for TouchUi {
     }
 }
 
+/// Where the Arc style's rows start in the Controls tab.
+const ARC_ROWS: f32 = 444.0;
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum InGameMenuAction {
     Close,
@@ -174,6 +177,8 @@ pub enum InGameMenuAction {
     SetControlStyle(crate::android_controls::ControlStyle),
     /// The built-in buttons, as Doge Client draws and places them or as classic Bedrock does.
     SetLook(crate::android_controls::Look),
+    /// A row of the Arc style's, up or down.
+    Feel(crate::android_controls::FeelRow, bool),
     SelectPreset(String),
     /// The system's file picker, for another launcher's layout (Zalith Launcher 2, MojoLauncher):
     /// the imports make a GoyControl preset of it and the controls take it.
@@ -2707,6 +2712,16 @@ impl TouchUi {
                 if inside([cx, spl_y, cw, 46.0]) {
                     return Some(InGameMenuAction::ToggleSplitTouch);
                 }
+                if settings.look() == Look::Arc {
+                    for (i, row) in crate::android_controls::FeelRow::ALL
+                        .into_iter()
+                        .enumerate()
+                    {
+                        if inside([cx, body_y + ARC_ROWS + i as f32 * 54.0, cw, 46.0]) {
+                            return Some(InGameMenuAction::Feel(row, p[0] >= cx + cw * 0.5));
+                        }
+                    }
+                }
             }
             2 => {
                 if inside([cx, body_y + 408., cw, 46.]) {
@@ -3080,6 +3095,9 @@ impl TouchUi {
         let tab_slide = (1.0 - tab_ease) * 14.0;
         let content_height = match self.hub_tab {
             0 => 502.0,
+            1 if settings.look() == crate::android_controls::Look::Arc => {
+                ARC_ROWS + 54.0 * crate::android_controls::FeelRow::ALL.len() as f32 + 8.0
+            }
             1 => 430.0,
             2 => 470.0,
             3 => 350.0,
@@ -3567,6 +3585,41 @@ impl TouchUi {
                     Some(settings.analog_movement),
                     None,
                 );
+                if look == Look::Arc {
+                    use crate::android_controls::FeelRow as R;
+                    let label_y = body_y + ARC_ROWS - 16.0;
+                    ui.text(Face::SemiBold, 10.2, cx, label_y, muted_c, "ARC STYLE");
+                    for (i, row) in R::ALL.into_iter().enumerate() {
+                        let steps = "Tap left (−) or right (+)";
+                        let (title, sub) = match row {
+                            R::Slide => (
+                                "Slide to Jump & Sprint",
+                                "Push the stick onto Jump or Sprint without lifting your thumb",
+                            ),
+                            R::OneThumb => (
+                                "Place & Break on the Wheel",
+                                "On Aim: tap to place, use or hit; hold to break",
+                            ),
+                            R::WholeScreen => (
+                                "Look From the Whole Screen",
+                                "Off: only the wheel turns the camera",
+                            ),
+                            R::Aim => ("Aim Speed", steps),
+                            R::Turn => ("Turn Speed", steps),
+                            R::Size => ("Controls Size", steps),
+                            R::Opacity => ("Controls Opacity", steps),
+                        };
+                        let value = settings.arc.percent(row).map(|v| format!("{v}%"));
+                        draw_toggle_row(
+                            &mut ui,
+                            body_y + ARC_ROWS + i as f32 * 54.0,
+                            title,
+                            sub,
+                            settings.arc.switch(row),
+                            value.as_deref(),
+                        );
+                    }
+                }
             }
             2 => {
                 draw_toggle_row(

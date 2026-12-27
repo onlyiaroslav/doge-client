@@ -36,6 +36,7 @@ pub mod custom;
 mod doge;
 pub mod editor;
 pub mod foreign;
+pub use arc::{Feel, FeelRow};
 pub use custom::CustomButton;
 pub use doge::Look;
 pub use editor::{Editor, EditorDragKind, PickerStep};
@@ -195,6 +196,8 @@ enum Role {
         since: Instant,
         dragged: bool,
         held_use: bool,
+        /// Held still long enough: it breaks (or eats) until it lifts, however it then moves.
+        committed: bool,
     },
     Ignore,
     Shield,
@@ -415,6 +418,8 @@ impl TouchControls {
         if let Some(part) = self.arc_at(point) {
             return part.control();
         }
+        // Only the ring takes the stick's finger, unless the whole screen answers.
+        let ring_only = self.arc() && !self.settings.arc.whole_screen;
         Control::ALL.into_iter().rev().find(|c| {
             let vis = if self.editor.is_some() || self.inventory_mode {
                 self.visible(*c)
@@ -423,6 +428,9 @@ impl TouchControls {
             };
             if !vis {
                 return false;
+            }
+            if *c == Control::Move && ring_only {
+                return self.arc_stick(point).is_some();
             }
             if *c == Control::Move && self.dynamic_joystick() && self.editor.is_none() {
                 let area = self.dynamic_area();
@@ -1035,14 +1043,32 @@ impl TouchControls {
                 && self.settings.mode != Mode::Dpad
                 && matches!(self.fingers.get(&id), Some((Role::Move(_), _)))
                 && self.raw_stick().is_some_and(doge::locks)
+                && self
+                    .fingers
+                    .get(&id)
+                    .is_none_or(|(_, p)| self.arc_slid(*p) != Some(arc::Part::Jump))
             {
                 self.run_locked = true;
             }
-            if let Some((Role::Aim { since, dragged, .. }, _)) = self.fingers.get(&id)
+            if let Some(&(
+                Role::Aim {
+                    since,
+                    dragged,
+                    held_use,
+                    ..
+                },
+                _,
+            )) = self.fingers.get(&id)
                 && !dragged
                 && since.elapsed() < HOLD_DELAY
             {
-                self.pending.triggers[0] = 1.0;
+                if self.settings.arc.one_thumb {
+                    // As a tap on the world: it hits a mob, and uses or places otherwise.
+                    self.tap_aim = Some([0.5, 0.5]);
+                    self.pending_tap = Some(held_use);
+                } else {
+                    self.pending.triggers[0] = 1.0;
+                }
             }
             if let Some((
                 Role::Look {
@@ -1078,6 +1104,11 @@ impl TouchControls {
                     *start = point;
                 }
                 self.fingers.insert(id, (role, point));
+                return [0.0; 2];
+            }
+            // Beside the wheel the screen is still, unless the player wants it to look around.
+            if self.arc() && !self.settings.arc.whole_screen && !self.control_at_point(point) {
+                self.fingers.insert(id, (Role::Ignore, point));
                 return [0.0; 2];
             }
             let mut control = self.control_at(point);
@@ -1234,27 +1265,76 @@ impl TouchControls {
         let radius = self.placement(Control::Move).size / 2.0;
         let arc = self.arc();
         let follows = self.settings.doge_look && self.dynamic_joystick() && !arc;
-        let on_aim = arc && self.arc_at(point) == Some(arc::Part::Aim);
+        let part = arc.then(|| self.arc_at(point)).flatten();
+        let on_aim = part == Some(arc::Part::Aim);
+        let on_turn = match part {
+            Some(arc::Part::TurnLeft) => Some(-1.0),
+            Some(arc::Part::TurnRight) => Some(1.0),
+            _ => None,
+        };
+        let feel = self.settings.arc;
+        // From Jump or Sprint down onto the stick: the thumb goes on moving the player.
+        let onto_stick = (arc && feel.slide && self.move_anchor().is_none())
+            .then(|| self.arc_stick(point))
+            .flatten();
         if let Some((role, previous)) = self.fingers.get_mut(&id) {
             if let Role::Move(anchor) = role
                 && follows
             {
                 *anchor = doge::followed(*anchor, point, radius, aspect);
             }
-            // From a turn wedge onto the aim one: the finger looks around from there.
-            if matches!(role, Role::Turn { .. }) && on_aim {
-                *role = Role::Aim {
-                    start: point,
-                    since: Instant::now(),
-                    dragged: true,
-                    held_use: false,
-                };
-                *previous = point;
+            if let Some(middle) = onto_stick
+                && matches!(role, Role::Button(Button::South))
+            {
+                *role = Role::Move(middle);
             }
-            let delta = if let Role::Aim { start, dragged, .. } = role {
+            // The aim wedge and the turn ones are one touchpad: a finger goes from one to the
+            // other and back. One that breaks or eats keeps on, and only looks.
+            match (&*role, on_turn) {
+                (Role::Turn { .. }, _) if on_aim => {
+                    *role = Role::Aim {
+                        start: point,
+                        since: Instant::now(),
+                        dragged: true,
+                        held_use: false,
+                        committed: false,
+                    };
+                    *previous = point;
+                }
+                (
+                    Role::Aim {
+                        dragged: true,
+                        committed: false,
+                        ..
+                    },
+                    Some(way),
+                ) => {
+                    *role = Role::Turn {
+                        way,
+                        since: Instant::now(),
+                    };
+                }
+                _ => {}
+            }
+            let delta = if let Role::Turn { .. } = role {
+                // It turns by itself, and up and down with the finger.
+                let d = (point[1] - previous[1]) * feel.aim;
+                *previous = point;
+                [0.0, d]
+            } else if let Role::Aim {
+                start,
+                dragged,
+                since,
+                committed,
+                ..
+            } = role
+            {
                 *dragged |= ((point[0] - start[0]) * aspect).hypot(point[1] - start[1]) > 0.010;
+                if !*dragged && since.elapsed() >= HOLD_DELAY {
+                    *committed = true;
+                }
                 if *dragged {
-                    let d = [point[0] - previous[0], point[1] - previous[1]];
+                    let d = [point[0] - previous[0], point[1] - previous[1]].map(|v| v * feel.aim);
                     *previous = point;
                     d
                 } else {
@@ -1334,6 +1414,26 @@ impl TouchControls {
         self.aim = self.tap_aim.take();
         self.holding_use = false;
         self.holding = false;
+        let one_thumb = self.settings.arc.one_thumb;
+        for (role, _) in self.fingers.values_mut() {
+            if let Role::Aim {
+                since,
+                dragged,
+                committed,
+                held_use,
+                ..
+            } = role
+            {
+                *committed |= !*dragged && since.elapsed() >= HOLD_DELAY;
+                // Eating, drinking and drawing a bow; anything else breaks what is aimed at.
+                if *committed && (*held_use || one_thumb) {
+                    self.aim = Some([0.5, 0.5]);
+                    self.holding = true;
+                    self.holding_use = *held_use;
+                    state.triggers[usize::from(!*held_use)] = 1.0;
+                }
+            }
+        }
         if !self.crosshair() || self.settings.crosshair_gestures {
             for (role, point) in self.fingers.values_mut() {
                 if let Role::Look {
@@ -1370,6 +1470,11 @@ impl TouchControls {
     pub fn latch_use(&mut self) {
         for (role, _) in self.fingers.values_mut() {
             if let Role::Look {
+                held_use,
+                committed: true,
+                ..
+            }
+            | Role::Aim {
                 held_use,
                 committed: true,
                 ..
@@ -1445,15 +1550,14 @@ impl TouchControls {
                     {
                         state.set(Button::LeftStick, true);
                     }
+                    match self.arc_slid(*point) {
+                        Some(arc::Part::Jump) => state.set(Button::South, true),
+                        Some(_) => state.set(Button::LeftStick, true),
+                        None => {}
+                    }
                 }
                 Role::Button(Button::LeftTrigger) | Role::Shield => state.triggers[0] = 1.0,
-                // Eating, drinking, drawing a bow: held on, whether it then aims or not.
-                Role::Aim {
-                    since,
-                    held_use: true,
-                    dragged: false,
-                    ..
-                } if since.elapsed() >= HOLD_DELAY => state.triggers[0] = 1.0,
+
                 Role::Button(Button::RightTrigger) => state.triggers[1] = 1.0,
                 Role::Button(b) => state.set(*b, true),
                 _ => {}
