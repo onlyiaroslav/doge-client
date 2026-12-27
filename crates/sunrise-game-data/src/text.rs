@@ -633,6 +633,13 @@ impl Text {
         }
         Some(key.to_owned())
     }
+    /// This text drawn in the place of `other`, and known by its component (`translation_key_hint`):
+    /// the same label with inks of its own is still the same widget's.
+    pub fn standing_for(mut self, other: &Self) -> Self {
+        self.source = other.source.clone();
+        self.origins = other.origins.clone();
+        self
+    }
     /// A translatable message whose arguments are plain strings.
     pub fn tr(key: &str, args: &[&dyn std::fmt::Display]) -> Self {
         let args: Vec<Text> = args.iter().map(|a| Text::literal(a.to_string())).collect();

@@ -87,7 +87,7 @@ What the code asks:
 | 0.6.0 | The *Official mods* page; the game split into libraries, so native mods install; a simpler launcher |
 | 0.6.1 | Letters no longer missing after a frame that is not shown; Smart Cores first in Video Settings; the right names in the texts |
 | 0.6.2 | Free Look; official mods in a repository of their own, with new parts for their pages |
-| 0.6.3 | Sliders that answer a tap; the Arc touch style; hotbar slots before the stick; schematics seen twice as far, with the next block to place |
+| 0.6.3 | Settings no longer stuck while a mod runs; sliders that answer a tap; the Arc touch style; hotbar slots before the stick; schematics seen twice as far, with the next block to place |
 
 ## 4. Installing
 

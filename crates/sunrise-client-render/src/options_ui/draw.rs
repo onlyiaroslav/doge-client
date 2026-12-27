@@ -55,7 +55,13 @@ fn lit_value(label: &Text) -> Option<Text> {
     } else {
         0xF2B63A
     };
-    Some(Text::literal(format!("{name}: ")).append(Text::colored(value.to_owned(), ink)))
+    // Known by the label it stands for: a press goes by a widget's name once a mod has a hand on
+    // the screen, and a renamed one took none.
+    Some(
+        Text::literal(format!("{name}: "))
+            .append(Text::colored(value.to_owned(), ink))
+            .standing_for(label),
+    )
 }
 
 impl OptionsUi {

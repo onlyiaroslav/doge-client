@@ -11379,6 +11379,66 @@ mod tests {
         }
     }
 
+    /// With a mod's hand on the screen a press goes by the widget's name. Doge UI's look, which
+    /// draws a value in a colour of its own, must not give the widget another one: every setting
+    /// lit up and none changed.
+    #[test]
+    fn a_setting_still_changes_in_doge_s_look_while_a_mod_watches_the_screen() {
+        let mut atlas = atlas();
+        let white = atlas.sprites["sunrise/white"];
+        atlas
+            .sprites
+            .insert(crate::packs::doge_ui::LOGO.into(), white);
+        assert!(atlas.gui_rect(crate::packs::doge_ui::LOGO).is_some());
+        let mut s = Settings::default();
+        let mut ui = OptionsUi::default();
+        ui.open_at(false, Page::Video);
+        let (size, fb) = ((854.0, 480.0), [854, 480]);
+        let mut maps = crate::widgets::EngineOverrideMaps::default();
+        let at = |ui: &mut OptionsUi, s: &Settings, opt: Opt| {
+            let layout = ui.built_layout(s, size.0, size.1);
+            let (widgets, ..) = layout.parts();
+            let wd = widgets
+                .iter()
+                .find(|wd| {
+                    matches!(&wd.kind, WKind::Slider { opt: o, .. } if *o == opt)
+                        || matches!(&wd.kind, WKind::Button { act: Act::Cycle(o), .. } if *o == opt)
+                })
+                .unwrap();
+            (wd.x, wd.y + 10.0, wd.w)
+        };
+        let english = lang::Language::of(
+            "en_us",
+            [
+                ("options.generic_value", "%s: %s"),
+                ("options.framerateLimit", "Max Framerate"),
+                ("options.framerate", "%s fps"),
+                ("options.vsync", "VSync"),
+                ("options.on", "ON"),
+                ("options.off", "OFF"),
+            ]
+            .map(|(key, text)| (key.into(), text.into())),
+        );
+        lang::scoped(english, || {
+            for fps in [60, 180, 60] {
+                let (x, y, w) = at(&mut ui, &s, Opt::MaxFps);
+                let to = x + 4.0 + (w - 8.0) * (fps as f32 / 10.0 - 1.0) / 25.0;
+                crate::widgets::with_input_overrides(&mut maps, || {
+                    ui.click_with_outcome(&mut s, &atlas, x + w / 2.0, y, size, fb, false, false);
+                    ui.drag(&mut s, &atlas, (to, y), size, fb, false);
+                    ui.release_with_outcome(&s, &atlas, size);
+                });
+                assert_eq!(s.max_fps, fps);
+            }
+            let vsync = s.vsync;
+            let (x, y, _) = at(&mut ui, &s, Opt::Vsync);
+            crate::widgets::with_input_overrides(&mut maps, || {
+                ui.click_with_outcome(&mut s, &atlas, x + 5.0, y, size, fb, false, false);
+            });
+            assert_ne!(s.vsync, vsync);
+        });
+    }
+
     #[test]
     fn options_tab_respects_tab_order_group_overrides() {
         let atlas = atlas();
