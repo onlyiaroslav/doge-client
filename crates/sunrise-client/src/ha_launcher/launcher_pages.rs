@@ -335,6 +335,7 @@ pub(super) enum Action {
     CycleMaxFps,
     CycleGraphicsPreset,
     ToggleVsync,
+    ToggleSmartCores,
     ToggleSmoothLighting,
     CycleClouds,
     ToggleMenuBlur,
@@ -3744,7 +3745,7 @@ impl Launcher {
                 (
                     Icon::Monitor,
                     "Video Settings",
-                    "Rendering, resolution and performance",
+                    "Smart Cores, rendering and resolution",
                     Action::SettingsCat(SettingsCategory::Video),
                 ),
                 (
@@ -3762,7 +3763,7 @@ impl Launcher {
                 (
                     Icon::Flask,
                     "Experimental Stuff",
-                    "Unstable features. We put the weird shit here.",
+                    "Features still being tried out. They may not work.",
                     Action::SettingsCat(SettingsCategory::Experimental),
                 ),
                 (
@@ -4014,6 +4015,19 @@ impl Launcher {
                 let values = display_settings::values(&opts);
                 // After the renderer and the resolution scale, before the video settings.
                 rows.splice(3..3, display_settings::rows(&opts, &values));
+                // Doge Client: before everything else, where players look for it.
+                rows.insert(
+                    0,
+                    (
+                        "Smart Cores",
+                        if sunrise_threads::cores::offered() {
+                            "Keeps the game on the phone's fast cores, for steadier frames"
+                        } else {
+                            "This phone's cores all run at the same speed: it changes nothing here"
+                        },
+                        SettingControl::Toggle(opts.sunrise.smart_cores, Action::ToggleSmartCores),
+                    ),
+                );
                 let max_scroll =
                     (rows.len() as f32 * step_y + extra_ime - (list_bottom - list_top)).max(0.0);
                 self.catalog.scroll = self.catalog.scroll.clamp(0.0, max_scroll);
@@ -4844,7 +4858,7 @@ impl Launcher {
                     ),
                     (
                         "Export Active Control Preset",
-                        "Export current layout JSON to Sunrise Reports & controls folder",
+                        "Export current layout JSON to the Reports and controls folders",
                         SettingControl::Button("Export JSON", Action::ExportControlProfile, false),
                     ),
                     (
@@ -5499,6 +5513,9 @@ impl Launcher {
                         _ => "fast".into(),
                     };
                 });
+            }
+            Some(Action::ToggleSmartCores) => {
+                self.modify_game_settings(|s| s.sunrise.smart_cores = !s.sunrise.smart_cores);
             }
             Some(Action::ToggleVsync) => {
                 self.modify_game_settings(|s| s.vsync = !s.vsync);

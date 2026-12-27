@@ -360,7 +360,7 @@ mod tests {
             false
         ));
         assert!(!allowed(
-            "This server is in online mode. Sign in with your Microsoft account in the Sunrise launcher to join it.",
+            "This server is in online mode. Sign in with your Microsoft account in the Doge Client launcher to join it.",
             Some("sunrise.multiplayer.not_signed_in"),
             false
         ));

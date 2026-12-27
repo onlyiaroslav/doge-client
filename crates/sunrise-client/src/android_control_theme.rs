@@ -234,13 +234,55 @@ fn seg_dist(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
     ((px - (ax + t * dx)).powi(2) + (py - (ay + t * dy)).powi(2)).sqrt()
 }
 
+/// Our own doge (the icon's), pixel art, sitting, from the front: the game of fetch, the start and
+/// the touch menu's button draw it.
+pub const DOGE_SITTING: [&str; 18] = [
+    "..oo........oo..",
+    ".oDDo......oDDo.",
+    ".oDPDo....oDPDo.",
+    ".oDDDDooooDDDDo.",
+    ".oDDDDDDDDDDDDo.",
+    "oDDLLDDDDDDLLDDo",
+    "oDDWKLDDDDLWKDDo",
+    "oDDKKLLLLLLKKDDo",
+    "oDLLLLKKKKLLLLDo",
+    "oLLLLLLKKLLLLLLo",
+    ".oLLLKLKKLKLLLo.",
+    ".oLLLLKLLKLLLLo.",
+    "..oCCCCCCCCCCo..",
+    "..oDDLLGGLLDDo..",
+    ".oDDLLLGGLLLDDo.",
+    ".oDDLLLLLLLLDDo.",
+    ".oDLLoLLLLoLLDo.",
+    ".oooooooooooooo.",
+];
+/// How many of its rows are the head, to the collar.
+const DOGE_HEAD: usize = 13;
+/// The head as a mark of one colour.
+const DOGE_MARK: [&str; 12] = [
+    ".#........#.",
+    ".##......##.",
+    ".###....###.",
+    ".##########.",
+    "############",
+    "##..####..##",
+    "##..####..##",
+    "############",
+    "####....####",
+    ".####..####.",
+    ".###.##.###.",
+    "..########..",
+];
+
 fn icon_hit(icon: Icon, u: f32, v: f32) -> bool {
     match icon {
         Icon::SunriseLogo => {
-            let left_bar = seg_dist(u, v, 0.22, 0.16, 0.22, 0.84) <= 0.095;
-            let right_bar = seg_dist(u, v, 0.78, 0.16, 0.78, 0.84) <= 0.095;
-            let bridge = seg_dist(u, v, 0.22, 0.56, 0.78, 0.42) <= 0.088;
-            left_bar || right_bar || bridge
+            // The doge's head in one colour: its eyes, nose and mouth are holes.
+            let at = |v: f32| (v * DOGE_MARK.len() as f32).floor();
+            let (x, y) = (at(u), at(v));
+            (0.0..12.0).contains(&x)
+                && (0.0..12.0).contains(&y)
+                && DOGE_MARK[y as usize].as_bytes()[x as usize] == b'#'
         }
         Icon::ChevronDown => {
             seg_dist(u, v, 0.24, 0.38, 0.50, 0.64) <= 0.075
@@ -1069,13 +1111,9 @@ impl<'a> Ui<'a> {
         }
     }
 
-    /// Draw the stylized two-tone Sunrise `H` mark at `(x, y)` in `size x size` dp.
+    /// The app's mark at `(x, y)` in `size x size` dp: the doge.
     pub fn sunrise_logo(&mut self, x: f32, y: f32, size: f32) {
-        let theme = active_theme();
-        let primary = theme.accent;
-        let shadow = color::with_alpha(theme.surface_selected, 0.92);
-        self.icon(Icon::SunriseLogo, x, y + 0.5, size, shadow);
-        self.icon(Icon::SunriseLogo, x, y, size, primary);
+        self.doge_head(x, y, size, 1.0);
     }
 
     pub fn m3_switch(&mut self, x: f32, y: f32, on: bool) {
@@ -1787,58 +1825,51 @@ impl<'a> Ui<'a> {
             color::with_alpha(theme.border_strong, 0.85 * a),
         );
 
-        let t_left = motion::ease_out_quint((elapsed / 0.42).clamp(0.0, 1.0));
-        let t_right = motion::ease_out_quint(((elapsed - 0.08).max(0.0) / 0.42).clamp(0.0, 1.0));
-        let t_bridge = motion::spring_spatial(((elapsed - 0.16).max(0.0) / 0.48).clamp(0.0, 1.0));
-
-        let bar_w = (size * 0.135).max(3.0);
-        let bar_h = (size * 0.56).max(10.0);
-        let bar_r = bar_w * 0.5;
-        let offset_x = size * 0.185;
-
-        // Left pillar sliding up into place
-        let left_slide = (1.0 - t_left) * (size * 0.24);
-        self.rounded(
-            cx - offset_x - bar_w * 0.5,
-            cy - bar_h * 0.5 + left_slide,
-            bar_w,
-            bar_h,
-            bar_r,
-            color::with_alpha(theme.text_primary, t_left * a),
+        // The doge hops up into its place.
+        let up = motion::spring_spatial((elapsed / 0.55).clamp(0.0, 1.0));
+        let shown = motion::ease_out_cubic((elapsed / 0.3).clamp(0.0, 1.0));
+        let head = size * 0.7;
+        self.doge_head(
+            cx - head * 0.5,
+            cy - head * 0.5 + (1.0 - up) * size * 0.2,
+            head,
+            shown * a,
         );
+    }
 
-        // Right pillar sliding down into place
-        let right_slide = -(1.0 - t_right) * (size * 0.24);
-        self.rounded(
-            cx + offset_x - bar_w * 0.5,
-            cy - bar_h * 0.5 + right_slide,
-            bar_w,
-            bar_h,
-            bar_r,
-            color::with_alpha(theme.accent, t_right * a),
-        );
-
-        // Tilted sunrise bridge sweeping across from left pillar to right pillar
-        if t_bridge > 0.02 {
-            let x0 = cx - offset_x;
-            let y0 = cy + size * 0.065;
-            let x1 = cx + offset_x;
-            let y1 = cy - size * 0.065;
-            let steps = 15usize;
-            let active_steps = ((steps as f32 * t_bridge).ceil() as usize).clamp(1, steps);
-            let dot_d = (bar_w * 0.92).max(2.5);
-            for i in 0..active_steps {
-                let f = i as f32 / (steps.saturating_sub(1).max(1) as f32);
-                let px = x0 + (x1 - x0) * f;
-                let py = y0 + (y1 - y0) * f;
-                self.rounded(
-                    px - dot_d * 0.5,
-                    py - dot_d * 0.5,
-                    dot_d,
-                    dot_d,
-                    dot_d * 0.5,
-                    color::with_alpha(theme.accent, t_bridge * a),
+    /// The doge's head in a square of `size`, in its own colours.
+    pub fn doge_head(&mut self, x: f32, y: f32, size: f32, alpha: f32) {
+        let cell = size / DOGE_SITTING[0].len() as f32;
+        let top = y + (size - cell * DOGE_HEAD as f32) * 0.5;
+        for (row, line) in DOGE_SITTING[..DOGE_HEAD].iter().enumerate() {
+            let line = line.as_bytes();
+            let mut from = 0;
+            while from < line.len() {
+                let run = line[from..]
+                    .iter()
+                    .take_while(|c| **c == line[from])
+                    .count();
+                let ink = match line[from] {
+                    b'o' => 0x3a2410,
+                    b'D' => 0xe0933c,
+                    b'L' => 0xfff1d6,
+                    b'P' => 0xb9652b,
+                    b'K' => 0x1b1208,
+                    b'W' => 0xffffff,
+                    b'C' => 0xc8342c,
+                    _ => {
+                        from += run;
+                        continue;
+                    }
+                };
+                self.fill(
+                    x + from as f32 * cell,
+                    top + row as f32 * cell,
+                    run as f32 * cell,
+                    cell,
+                    color::with_alpha(color::hex(ink, 255), alpha),
                 );
+                from += run;
             }
         }
     }
@@ -1881,7 +1912,7 @@ impl<'a> Ui<'a> {
                 cx,
                 title_y,
                 color::with_alpha(theme.text_primary, title_t),
-                "STARLING",
+                "DOGE CLIENT",
             );
             let sub_y = title_y + 32.0;
             self.text_centered(
@@ -1890,7 +1921,7 @@ impl<'a> Ui<'a> {
                 cx,
                 sub_y,
                 color::with_alpha(theme.text_muted, title_t * 0.9),
-                "RUST EDITION, ANDROID LAUNCHER",
+                "Minecraft Java on Android, unofficial",
             );
 
             // Real initialization progress indicator
@@ -1918,9 +1949,9 @@ impl<'a> Ui<'a> {
 
             let msg = if status_text.trim().is_empty() {
                 if real_prog >= 0.999 {
-                    "Ready, Tap anywhere to continue".to_owned()
+                    "Ready. Tap to continue".to_owned()
                 } else {
-                    format!("Initializing workspace... {:.0}%", real_prog * 100.0)
+                    format!("Getting ready, {:.0}%", real_prog * 100.0)
                 }
             } else {
                 format!("{status_text} ({:.0}%)", real_prog * 100.0)

@@ -202,6 +202,15 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
         (
             Page::General,
             vec![
+                // Doge Client: first on the first page, where players look for it.
+                (
+                    "Smart Cores",
+                    vec![h(
+                        H::SmartCores,
+                        None,
+                        "Frames keep off slow cores; chunk work leaves the fastest one free.",
+                    )],
+                ),
                 (
                     "Preset",
                     vec![
@@ -545,11 +554,6 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                             H::Turbo,
                             Saves,
                             "Draws less far while frames are slow or the phone is hot. No chunk reloads.",
-                        ),
-                        h(
-                            H::SmartCores,
-                            None,
-                            "Frames keep off slow cores; chunk work leaves the fastest one free.",
                         ),
                         h(
                             H::BatteryMode,

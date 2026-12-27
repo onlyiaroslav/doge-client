@@ -2905,12 +2905,12 @@ impl TouchUi {
                     bh,
                     color::with_alpha(rgba(16, 18, 24, 180), bubble_alpha),
                 );
-                ui.icon(
-                    Icon::SunriseLogo,
-                    bx + bw * 0.25,
-                    by + bh * 0.1,
-                    bh * 0.8,
-                    color::with_alpha(text_c, bubble_alpha),
+                let head = bh * 0.86;
+                ui.doge_head(
+                    bx + (bw - head) * 0.5,
+                    by + (bh - head) * 0.5,
+                    head,
+                    bubble_alpha,
                 );
             } else {
                 ui.rounded(

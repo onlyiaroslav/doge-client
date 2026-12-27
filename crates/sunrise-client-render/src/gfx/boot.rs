@@ -259,6 +259,23 @@ impl BootRenderer {
         self.depth = super::Renderer::depth(&self.device, &self.config);
     }
 
+    /// A frame that is not drawn still puts its letters in the atlas, as `Renderer::render` does:
+    /// who drew them keeps them as uploaded, and without this they stay invisible.
+    fn keep_patches(&mut self, batch: &HudBatch) {
+        if batch.patches.is_empty() && batch.dynamic_commands.is_empty() {
+            return;
+        }
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("Boot atlas patches"),
+            });
+        self.hud
+            .upload_patches(&self.device, &mut self.uploads, &mut encoder, batch);
+        self.uploads.finish(&encoder);
+        self.queue.submit([encoder.finish()]);
+    }
+
     /// One frame of the loading screen: the panorama behind, the batch over it.
     pub fn render(&mut self, batch: &HudBatch, yaw: f32, show_panorama: bool) -> Result<bool> {
         // The borrow of the surface ends with the acquisition, so the arm below may resize.
@@ -269,7 +286,10 @@ impl BootRenderer {
         });
         let frame = match acquired {
             // Suspended: there is no window to draw on until `resume`.
-            None => return Ok(false),
+            None => {
+                self.keep_patches(batch);
+                return Ok(false);
+            }
             Some(
                 wgpu::CurrentSurfaceTexture::Success(frame)
                 | wgpu::CurrentSurfaceTexture::Suboptimal(frame),
@@ -285,6 +305,7 @@ impl BootRenderer {
                 if let Some(surface) = &self.surface {
                     surface.configure(&self.device, &self.config);
                 }
+                self.keep_patches(batch);
                 return Ok(false);
             }
         };

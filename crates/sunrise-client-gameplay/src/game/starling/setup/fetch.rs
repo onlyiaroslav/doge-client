@@ -6,6 +6,7 @@
 use std::cell::Cell;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
+use sunrise_client::android_control_theme::DOGE_SITTING as SITTING;
 use sunrise_client::ui_theme::{Face, Ui, color};
 
 /// The meadow's pixel art: one cell, in dp, and its shades, darkest first.
@@ -58,26 +59,6 @@ const THOUGHTS: [&str; 6] = [
 
 /// Our own doge (the icon's), pixel art. Sitting, from the front; running, from the side, facing
 /// right: the body once and the legs' two beats under it.
-const SITTING: [&str; 18] = [
-    "..oo........oo..",
-    ".oDDo......oDDo.",
-    ".oDPDo....oDPDo.",
-    ".oDDDDooooDDDDo.",
-    ".oDDDDDDDDDDDDo.",
-    "oDDLLDDDDDDLLDDo",
-    "oDDWKLDDDDLWKDDo",
-    "oDDKKLLLLLLKKDDo",
-    "oDLLLLKKKKLLLLDo",
-    "oLLLLLLKKLLLLLLo",
-    ".oLLLKLKKLKLLLo.",
-    ".oLLLLKLLKLLLLo.",
-    "..oCCCCCCCCCCo..",
-    "..oDDLLGGLLDDo..",
-    ".oDDLLLGGLLLDDo.",
-    ".oDDLLLLLLLLDDo.",
-    ".oDLLoLLLLoLLDo.",
-    ".oooooooooooooo.",
-];
 const BODY: [&str; 12] = [
     "..oooo........o...o...",
     ".oDDDDo......oDo.oDo..",

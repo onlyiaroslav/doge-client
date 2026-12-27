@@ -102,6 +102,7 @@ pub(in crate::game) fn finish_renderer(
     // Chinese and Japanese menu labels go blank when the loading screen hands
     // over to the game.
     atlas.font.reset_cache();
+    sunrise_client::ui_theme::reset_atlas();
     let (prepared_vertices, prepared_ranges) =
         native_block_entity_draw::StandaloneGeometry::prepared_upload_for(client_pack, gui);
     renderer.install_prepared_models(

@@ -45,7 +45,7 @@ Doge Client è un client **gratuito e non ufficiale** per giocare a **Minecraft:
 |---|---|
 | Nome dell'app | Doge Client |
 | Identificativo Android | `io.github.onlyiaroslav.dogeclient` |
-| Versione | 0.6.0 (codice 6) |
+| Versione | 0.6.1 (codice 7) |
 | Minecraft | Java Edition 26.3 |
 | Android | da 8.0 (API 26), telefoni a 64 bit (`arm64-v8a`) |
 | Base | Starling 0.9.3 |
@@ -104,6 +104,7 @@ Tutte le versioni portano la data del 26 dicembre 2026.
 | 0.4.0 | `1c073e9d` | Schematiche dai Download con strati, materiali e misure; pagina iniziale e impostazioni nuove; privacy; comandi a due pollici; totem e mira soft; nuovo menu dei cheat; lingua |
 | 0.5.0 | `caae5ad0`, `8955e2fd` | Core intelligenti, stile dei tasti Doge o Bedrock, combinazioni di tasti, errori di accesso chiari, crediti e segreto |
 | 0.6.0 | vedi `git log` | Cheat e OpSec fuori dal gioco, nella pagina *Mod ufficiali*; gioco diviso in librerie, quindi le mod native del catalogo si installano; grafica del launcher semplificata |
+| 0.6.1 | vedi `git log` | Lettere mancanti dopo un fotogramma non mostrato (schermata d'avvio, accesso, download); il doge al posto della H; Smart Cores in cima a Video Settings, nel launcher e nel gioco; testi con il nome giusto |
 
 Fino alla 0.5.0, da Starling 0.9.3: 279 file toccati, circa 11.500 righe aggiunte e 5.900 tolte. Quasi tutte le righe tolte alla prima versione sono i flussi GitHub di Starling, che a un fork non servono.
 
