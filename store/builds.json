@@ -2,8 +2,8 @@
  "schema": 1,
  "builds": [
   {
-   "build": "709902c3b626e1cd122a4590cbb61f4be93e2ff1",
-   "nightly": "Doge Client 0.6.0",
+   "build": "2094aa0f73d6922d47367cc860e892f63ab41146",
+   "nightly": "Doge Client 0.6.1",
    "date": "2026-12-27",
    "game": "26.3",
    "profile": "fast",
