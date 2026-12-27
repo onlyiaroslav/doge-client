@@ -267,9 +267,9 @@ def entry_allowed(root: str) -> str:
     return FORBID.sub(one, root)
 
 
-# Doge Client's official mods (official-mods/, packaging/android/official_mods.py): built from the game's own tree,
-# they call the game itself, which no mod of the catalog can.
-OFFICIAL = ("doge_cheats", "doge_opsec")
+# Doge Client's official mods (packaging/android/official_mods.py): built from the game's own tree, they call the
+# game itself, which no mod of the catalog can.
+OFFICIAL = "doge_"
 
 
 def package_manifest(mod_id: str, version: str, cargo: dict, work: Path | None = None,
@@ -286,7 +286,7 @@ def package_manifest(mod_id: str, version: str, cargo: dict, work: Path | None =
             lines.append(f'{name} = {{ path = "{api}" }}')
         elif isinstance(spec, str):
             lines.append(f'{name} = "{spec}"')
-        elif mod_id in OFFICIAL and spec.get("path") == f"../../crates/{name}":
+        elif mod_id.startswith(OFFICIAL) and spec.get("path") == f"../../crates/{name}":
             # Doge Client's own mods name the game itself, which this build is.
             fields = "".join(f", {key} = {json.dumps(value)}" for key, value in spec.items() if key != "path")
             lines.append(f'{name} = {{ path = "{(ROOT / "crates" / name).as_posix()}"{fields} }}')

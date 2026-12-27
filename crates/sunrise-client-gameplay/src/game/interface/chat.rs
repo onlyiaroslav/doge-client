@@ -856,7 +856,10 @@ impl crate::game::ClientGame<'_> {
             return;
         }
         if self.client.remote.is_some() {
-            self.send_signed_chat_input(&message);
+            // Doge Client: an official mod may keep a message here. It is in the history: up brings it back.
+            if self.chat_may_go(&message) {
+                self.send_signed_chat_input(&message);
+            }
             return;
         }
         if let Some(command) = message.strip_prefix('/') {

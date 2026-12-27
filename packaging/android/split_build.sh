@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Doge Client's APK as players get it: the game in libraries of its own, beside which native mods open, and the
-# official mods (official-mods/), which are not in it.
+# official mods, which are not in it: their repository, put or linked at official-mods/ (or DOGE_OFFICIAL_MODS).
 #
 #   packaging/android/split_build.sh WORK            # stages HEAD into WORK and builds everything
 #   SKIP_GAME=1 packaging/android/split_build.sh WORK     # the APK again, for the game WORK already holds
@@ -13,6 +13,7 @@ set -euo pipefail
 work=$(mkdir -p "$1" && cd "$1" && pwd)
 source=$(cd "$(dirname "$0")/../.." && pwd)
 game=$work/game
+export DOGE_OFFICIAL_MODS=$(realpath "${DOGE_OFFICIAL_MODS:-$source/official-mods}")
 build=$(git -C "$source" rev-parse HEAD)
 [ -z "$(git -C "$source" status --porcelain)" ] || { echo "split_build: commit first: a build is named by its commit"; exit 1; }
 # The build's name, which the game and every library of a mod carry: a mod opens in this very build alone.

@@ -1388,6 +1388,7 @@ const MOUSE_AND_ACTION_ITEMS: &[(&str, &str)] = &[
     ("Action: Screenshot (F2)", "action:key.screenshot"),
     ("Action: Debug Info (F3)", "action:key.debug.overlay"),
     ("Action: Perspective (F5)", "action:key.togglePerspective"),
+    ("Free Look (Alt)", "key.keyboard.left.alt"),
     ("Action: Advancements (L)", "action:key.advancements"),
 ];
 

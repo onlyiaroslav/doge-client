@@ -51,3 +51,6 @@
 # Visual Studio editor state.
 .vs/
 /.android-patch/
+
+# Doge Client: the official mods have a repository of their own, put or linked here to build them.
+/official-mods

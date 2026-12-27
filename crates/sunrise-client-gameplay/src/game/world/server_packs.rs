@@ -84,7 +84,7 @@ pub struct ServerPackState {
     /// Doge Client: the account the queue's folder is for, with a folder for each.
     queue_account: Option<u128>,
     pub prompt: Option<PackPrompt>,
-    /// Doge Client: every account keeps its own downloads (the OpSec mod's choice).
+    /// Doge Client: every account keeps its own downloads (a mod's choice).
     pub(in crate::game) own_cache: bool,
     /// The server list entry the setting is saved to (none: a direct join).
     pub(in crate::game) address: Option<String>,

@@ -39,6 +39,10 @@ pub trait Addon: Send {
     fn signs_chat(&mut self, _game: &Game<'_>) -> Option<bool> {
         None
     }
+    /// Whether what the player wrote goes to the server; `false` keeps it here.
+    fn chat_may_go(&mut self, _game: &mut Game<'_>, _message: &str) -> bool {
+        true
+    }
     /// Whether its button is on the title screen too, before any server is joined.
     fn on_title(&self) -> bool {
         false
@@ -173,6 +177,40 @@ impl Game<'_> {
         for addon in &self.client.addons.0 {
             addon.world_shapes(self, alpha, camera, g);
         }
+    }
+
+    /// Whether `message` goes to the server joined; the game's own world hears everything.
+    pub(in crate::game) fn chat_may_go(&mut self, message: &str) -> bool {
+        let mut goes = true;
+        if self.client.integrated.is_none() {
+            self.each_addon(|addon, game, _| goes = goes && addon.chat_may_go(game, message));
+        }
+        goes
+    }
+
+    /// The other players near, by entity, as their name tags say them.
+    pub fn players_near(&self) -> Vec<(u32, String)> {
+        self.remote_player_names()
+    }
+
+    /// Where the player last died, in the dimension they are in.
+    pub fn death_here(&self) -> Option<[i32; 3]> {
+        let (dimension, at) = self.common.level.last_death.as_ref()?;
+        (sunrise_gameplay_common::game::Dim::from_id(dimension) == self.common.dim).then_some(*at)
+    }
+
+    /// Whether the server joined checks accounts, and so encrypts what it is sent; `None` with
+    /// none joined.
+    pub fn server_encrypts(&self) -> Option<bool> {
+        let remote = self.client.remote.as_ref()?;
+        (self.client.integrated.is_none()).then_some(remote.online_mode)
+    }
+
+    /// Whether the player sees the world and the game's own overlay, with no menu over them.
+    pub fn plays_in_view(&self) -> bool {
+        self.client.title.0.is_none()
+            && self.client.screen == Screen::Playing
+            && !self.client.chat_ui.hide_gui
     }
 
     /// Whether the account's key signs chat on the server joined: as Minecraft does, unless a mod

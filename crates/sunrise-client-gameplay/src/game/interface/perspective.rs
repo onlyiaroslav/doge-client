@@ -332,6 +332,7 @@ impl crate::game::ClientGame<'_> {
     /// Neither callback runs for the title panorama.
     pub fn frame_camera(&mut self, partial: f32) -> Option<(glam::DVec3, f32, f32, f32)> {
         self.apply_requested_camera_type();
+        self.follow_free_look();
         let run_hooks = !self.shows_panorama();
         let source = self.camera_alignment_source(partial)?;
         let (mut yaw, mut pitch, mut roll) = (
@@ -339,6 +340,9 @@ impl crate::game::ClientGame<'_> {
             source.entity.view_x_rot(partial),
             0.0,
         );
+        if let Some(look) = &self.client.free_look {
+            (yaw, pitch) = look.angles();
+        }
         if run_hooks && !source.interpolating_minecart {
             self.native_compute_camera_angles(partial, &mut yaw, &mut pitch, &mut roll);
             self.apply_requested_camera_type();
@@ -722,6 +726,11 @@ impl crate::game::ClientGame<'_> {
     /// The model's old pitch is the player's `xRotO`, which the turn moves
     /// with `xRot` (`turn_rotation`).
     pub(in crate::game::client_side) fn apply_player_turn(&mut self, mut xo: f64, mut yo: f64) {
+        // Doge Client: the camera turns, and the player stays as they are (`free_look`).
+        if let Some(look) = &mut self.client.free_look {
+            look.turn(xo, yo);
+            return;
+        }
         if self.common.player.is_some() && mod_api::__private::listened(mod_api::HookId::PlayerTurn)
         {
             let (orig_x, orig_y) = (xo, yo);

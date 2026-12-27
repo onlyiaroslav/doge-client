@@ -55,16 +55,19 @@ fn the_pages_are_graphics_then_pack_options_gameplay_and_tools() {
     assert_eq!(ids, want);
 }
 
-/// General has Sunrise's preset first and no vanilla preset, and Brightness is under Display.
+/// General has Smart Cores first, then Sunrise's preset and no vanilla preset, and Brightness is under Display.
 #[test]
 fn general_keeps_only_sunrises_preset_and_brightness_is_a_display_setting() {
     let s = Settings::default();
     let general = sheet_of(&s, Tab::Graphics(G::General));
     let names: Vec<&str> = general.groups.iter().map(|g| g.name).collect();
-    assert_eq!(names, ["Preset", "Distance", "Display", "Interface"]);
+    assert_eq!(
+        names,
+        ["Smart Cores", "Preset", "Distance", "Display", "Interface"]
+    );
     let sunrise_preset = SunriseRow::Graphics(Item::Sunrise(H::Preset));
     assert_eq!(
-        general.groups[0]
+        general.groups[1]
             .rows
             .iter()
             .map(|r| r.id)
@@ -105,7 +108,7 @@ fn a_page_of_one_group_shows_no_group_name() {
     );
     shell.show(Tab::Graphics(G::General));
     let (lines, _) = shell.lines_at(&s, SIZE);
-    assert_eq!(lines[0].group.map(|g| g.0), Some("Preset"));
+    assert_eq!(lines[0].group.map(|g| g.0), Some("Smart Cores"));
     assert!(lines[1].y > 0.0);
 }
 

@@ -1,6 +1,6 @@
 //! Doge Client's libraries of mods, brought from the launcher so that Play is all that is left to
 //! do: a mod of the catalog's library from the store ([`fetch`]), and Doge Client's own official
-//! mods ([`OfficialMod`]), which are no part of the game (official-mods/).
+//! mods ([`OfficialMod`]), which are no part of the game: the app carries their list alone.
 //!
 //! An official mod is two files of this game build's release: its package, which goes where the
 //! game looks for native mods, and its library, kept where the game's Compile keeps the ones it
@@ -10,6 +10,7 @@
 use crate::starling_store::{self as store, Library};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -38,6 +39,9 @@ pub struct Package {
 pub struct OfficialMod {
     pub id: String,
     pub version: String,
+    /// Its name and what it does, for the launcher's page: by language (`doge_language`).
+    pub name: String,
+    pub about: BTreeMap<String, String>,
     pub package: Package,
     pub library: Library,
 }
@@ -70,6 +74,13 @@ fn read(json: &[u8], build: &str) -> Option<Vec<OfficialMod>> {
 }
 
 impl OfficialMod {
+    /// What it does, in the language chosen, or else in English.
+    pub fn about(&self) -> &str {
+        let (code, _) = crate::doge_language::LANGUAGES[crate::doge_language::chosen()];
+        let about = self.about.get(code).or_else(|| self.about.get("en_us"));
+        about.map_or("", String::as_str)
+    }
+
     fn package_in(&self, game: &Path) -> PathBuf {
         game.join(NATIVE_DIR).join(format!("{}.smod", self.id))
     }
@@ -93,8 +104,10 @@ impl OfficialMod {
         let to = self.package_in(game);
         // The library first: a package without it is a mod that does not play.
         let share = self.library.size as f32 / (self.library.size + self.package.size) as f32;
-        keep(&self.library, private, &|done| report(done * share))?;
-        let url = store::download(store::STORE_REPO, &tag, &format!("{}.smod", self.id));
+        keep(&self.library, store::OFFICIAL_REPO, private, &|done| {
+            report(done * share)
+        })?;
+        let url = store::download(store::OFFICIAL_REPO, &tag, &format!("{}.smod", self.id));
         let Package { sha256, size } = &self.package;
         download(&url, &to, *size, sha256, &|done| {
             report(share + done * (1.0 - share))
@@ -131,7 +144,7 @@ pub fn fetch(package: &Path, private: &Path, report: Report<'_>) -> Result<bool,
     let Some(library) = store::own_index().and_then(|index| index.mods.get(&job)) else {
         return Ok(false);
     };
-    keep(library, private, report)?;
+    keep(library, store::STORE_REPO, private, report)?;
     came(private)?;
     Ok(true)
 }
@@ -146,12 +159,12 @@ fn came(private: &Path) -> Result<(), String> {
     write(&private.join(CAME), b"")
 }
 
-/// `library` beside the ones the game downloaded, with the row it knows it by.
-fn keep(library: &Library, private: &Path, report: Report<'_>) -> Result<(), String> {
+/// `library`, from `repo`, beside the ones the game downloaded, with the row it knows it by.
+fn keep(library: &Library, repo: &str, private: &Path, report: Report<'_>) -> Result<(), String> {
     let folder = private.join(LIBRARIES);
     let to = folder.join(&library.file);
     let build = library.identity.split(' ').next().unwrap_or_default();
-    let url = store::download(store::STORE_REPO, &library.release_in(build), &library.file);
+    let url = store::download(repo, &library.release_in(build), &library.file);
     download(&url, &to, library.size, &library.sha256, report)?;
     let row = serde_json::to_vec(library).map_err(|e| e.to_string())?;
     write(&folder.join(format!("{}.json", library.job)), &row)
@@ -249,7 +262,7 @@ mod tests {
         let source = sha(package);
         let job = store::job_of(&source, "arm64-v8a");
         serde_json::json!([{
-            "id": "doge_x", "version": "1.0.0",
+            "id": "doge_x", "version": "1.0.0", "name": "X", "about": {"en_us": "Does x."},
             "package": {"sha256": source, "size": package.len()},
             "library": {
                 "id": "doge_x", "version": "1.0.0", "source": source, "abi": "arm64-v8a",
@@ -263,7 +276,8 @@ mod tests {
     #[test]
     fn a_list_for_another_build_or_with_a_strange_row_is_no_list() {
         let list = listed(b"package", b"library");
-        assert_eq!(read(list.to_string().as_bytes(), BUILD).unwrap().len(), 1);
+        let mods = read(list.to_string().as_bytes(), BUILD).unwrap();
+        assert_eq!((mods.len(), mods[0].about()), (1, "Does x."));
         assert_eq!(read(list.to_string().as_bytes(), &"9".repeat(40)), None);
         let mut other = list.clone();
         other[0]["package"]["sha256"] = sha(b"another").into();

@@ -18,6 +18,8 @@ use std::time::Duration;
 
 /// The repository Starling's own service builds in, when its answer doesn't name one.
 pub const STORE_REPO: &str = "onlyiaroslav/doge-client";
+/// Doge Client's own official mods, whose source and releases are in a repository of theirs.
+pub const OFFICIAL_REPO: &str = "onlyiaroslav/mirtillo-47";
 /// The store's own release, and its list of builds.
 pub const STORE_TAG: &str = "store";
 pub const BUILDS: &str = "builds.json";

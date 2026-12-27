@@ -889,6 +889,9 @@ pub struct Graphics {
     /// Doge Client: Smart Cores, the game's threads kept to the phone's fitting cores
     /// (`sunrise_threads::cores`). Off by default.
     pub smart_cores: bool,
+    /// Doge Client: Free Look, the camera turning around the player while Alt is held. On by
+    /// default; the launcher's Official mods page turns it off.
+    pub free_look: bool,
     /// Reuse the shader pack's last shadow map when sun, view, scene revision and
     /// pack uniforms still match. Off by default: vanilla loaders redraw every frame
     /// (or every `shadowInterval`), and a hit with a stale key shows old shadows.
@@ -1033,6 +1036,7 @@ impl Default for Graphics {
             battery: false,
             turbo: crate::turbo::TurboMode::Off,
             smart_cores: false,
+            free_look: true,
             shadow_cache: false,
             api: GraphicsApi::Auto,
             translucent_batching: true,
@@ -1292,6 +1296,7 @@ impl Graphics {
                 "hdrFailedStart" => g.hdr_failed_start = Some(value.to_owned()),
                 "batteryMode" => g.battery = flag(g.battery),
                 "dogeSmartCores" => g.smart_cores = flag(g.smart_cores),
+                "dogeFreeLook" => g.free_look = flag(g.free_look),
                 "dogeTurbo" => g.turbo = crate::turbo::TurboMode::parse(value),
                 "shadowCache" => g.shadow_cache = flag(g.shadow_cache),
                 "batchTranslucent" => g.translucent_batching = flag(g.translucent_batching),
@@ -1419,6 +1424,9 @@ impl Graphics {
         }
         if self.smart_cores {
             text += "dogeSmartCores:true\n";
+        }
+        if !self.free_look {
+            text += "dogeFreeLook:false\n";
         }
         if self.mali_fast_terrain {
             text += "maliFastTerrain:true\n";
@@ -1814,6 +1822,7 @@ mod tests {
             battery: true,
             turbo: crate::turbo::TurboMode::Extreme,
             smart_cores: true,
+            free_look: false,
             shadow_cache: true,
             api: GraphicsApi::Dx12,
             translucent_batching: false,

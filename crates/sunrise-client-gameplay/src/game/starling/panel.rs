@@ -198,6 +198,273 @@ pub(super) fn lines(ui: &Ui<'_>, size: f32, text: &str, max: f32) -> Vec<String>
     lines
 }
 
+/// The official mods' own pages: a rail of shelves at the left, the shelf's rows at the right. One
+/// ground, one gold for what is on, rules between rows; nothing that is there only to be looked at.
+pub(super) mod kit {
+    use super::{Face, Ui, color, fit, hit};
+    use std::cell::{Cell, RefCell};
+    use std::collections::HashMap;
+    use std::time::Instant;
+
+    pub const NIGHT: u32 = color::hex(0x121214, 255);
+    pub const RAIL: u32 = color::hex(0x0c0c0e, 255);
+    pub const CARD: u32 = color::hex(0x202023, 255);
+    pub const RULE: u32 = color::hex(0x35353a, 255);
+    pub const INK: u32 = color::hex(0xf6f2e9, 255);
+    pub const SOFT: u32 = color::hex(0xa8a39a, 255);
+    pub const GOLD: u32 = color::hex(0xf2b63a, 255);
+    pub const ON_GOLD: u32 = color::hex(0x1b1408, 255);
+    pub const RED: u32 = color::hex(0xff6b5e, 255);
+    pub const GREEN: u32 = color::hex(0x7fd069, 255);
+
+    const ROUND: f32 = 8.0;
+
+    pub type Drawn<A> = Vec<([f32; 4], A)>;
+
+    /// `a` to `b`, `t` of the way.
+    pub fn blend(a: u32, b: u32, t: f32) -> u32 {
+        let part = |shift: u32| {
+            let (a, b) = ((a >> shift & 255) as f32, (b >> shift & 255) as f32);
+            ((a + (b - a) * t.clamp(0.0, 1.0)).round() as u32) << shift
+        };
+        part(0) | part(8) | part(16) | part(24)
+    }
+
+    /// What moves on a page: each thing goes to where it should be in a few frames.
+    #[derive(Default)]
+    pub struct Motion {
+        at: RefCell<HashMap<&'static str, f32>>,
+        last: Cell<Option<Instant>>,
+        step: Cell<f32>,
+    }
+
+    impl Motion {
+        /// Once a frame, before anything is drawn.
+        pub fn frame(&self) {
+            let now = Instant::now();
+            let passed = (self.last.replace(Some(now)))
+                .map_or(0.0, |last| now.duration_since(last).as_secs_f32());
+            self.step.set(1.0 - (-passed.min(0.1) * 16.0).exp());
+        }
+
+        /// Where `id` is on its way to `to`; the first time it is there already.
+        pub fn to(&self, id: &'static str, to: f32) -> f32 {
+            let mut at = self.at.borrow_mut();
+            let v = at.entry(id).or_insert(to);
+            *v += (to - *v) * self.step.get();
+            if (to - *v).abs() < 0.004 {
+                *v = to;
+            }
+            *v
+        }
+
+        /// `id` starts from `v`.
+        pub fn set(&self, id: &'static str, v: f32) {
+            self.at.borrow_mut().insert(id, v);
+        }
+    }
+
+    /// Pixel art in a square of `size`: `ink` says each letter's colour, and `.` is empty.
+    pub fn pixels(ui: &mut Ui<'_>, [x, y, size]: [f32; 3], art: &[&str], ink: impl Fn(u8) -> u32) {
+        let cells = art.len().max(art.first().map_or(1, |l| l.len())) as f32;
+        let cell = size / cells;
+        for (row, line) in art.iter().enumerate() {
+            let line = line.as_bytes();
+            let mut from = 0;
+            while from < line.len() {
+                let run = (line[from..].iter())
+                    .take_while(|c| **c == line[from])
+                    .count();
+                if line[from] != b'.' {
+                    let at = [x + from as f32 * cell, y + row as f32 * cell];
+                    ui.fill(at[0], at[1], run as f32 * cell, cell, ink(line[from]));
+                }
+                from += run;
+            }
+        }
+    }
+
+    /// A switch whose knob is `t` of the way to on.
+    pub fn flip(ui: &mut Ui<'_>, [x, y, w, h]: [f32; 4], t: f32) {
+        ui.rounded(x, y, w, h, h / 2.0, blend(RULE, GOLD, t));
+        let d = h - 8.0;
+        let kx = x + 4.0 + (w - d - 8.0) * t;
+        ui.rounded(kx, y + 4.0, d, d, d / 2.0, blend(SOFT, ON_GOLD, t));
+    }
+
+    /// A flat button; the lit one is gold.
+    pub fn plate<A>(
+        ui: &mut Ui<'_>,
+        drawn: &mut Drawn<A>,
+        rect: [f32; 4],
+        text: &str,
+        act: A,
+        lit: bool,
+    ) {
+        let [x, y, w, h] = rect;
+        let (ground, ink) = if lit { (GOLD, ON_GOLD) } else { (CARD, INK) };
+        ui.rounded(x, y, w, h, ROUND, ground);
+        let mut size = 16.0;
+        while size > 12.0 && ui.measure(Face::Semibold, size, text) > w - 16.0 {
+            size -= 0.5;
+        }
+        let text = fit(ui, Face::Semibold, size, text, w - 10.0);
+        let ty = y + (h - size * 1.45) / 2.0;
+        ui.text_centered(Face::Semibold, size, x + w / 2.0, ty, ink, &text);
+        drawn.push((rect, act));
+    }
+
+    /// One choice of a few, side by side in one plate.
+    pub fn segments<A>(
+        ui: &mut Ui<'_>,
+        drawn: &mut Drawn<A>,
+        [x, y, w, h]: [f32; 4],
+        choices: Vec<(String, A, bool)>,
+    ) {
+        ui.rounded(x, y, w, h, ROUND, CARD);
+        let each = (w - 8.0) / choices.len().max(1) as f32;
+        for (i, (text, act, lit)) in choices.into_iter().enumerate() {
+            let rect = [x + 4.0 + i as f32 * each, y + 4.0, each, h - 8.0];
+            if lit {
+                ui.rounded(rect[0], rect[1], rect[2], rect[3], ROUND - 2.0, GOLD);
+            }
+            let mut size = 15.0;
+            while size > 11.0 && ui.measure(Face::Semibold, size, &text) > each - 8.0 {
+                size -= 0.5;
+            }
+            let text = fit(ui, Face::Semibold, size, &text, each - 4.0);
+            let ink = if lit { ON_GOLD } else { SOFT };
+            let ty = rect[1] + (rect[3] - size * 1.45) / 2.0;
+            ui.text_centered(Face::Semibold, size, rect[0] + each / 2.0, ty, ink, &text);
+            drawn.push((rect, act));
+        }
+    }
+
+    /// A shelf in the rail: its name, and how many things are on in it.
+    pub struct Entry<A> {
+        pub name: String,
+        pub count: usize,
+        pub lit: bool,
+        pub act: A,
+    }
+
+    pub const RAIL_W: f32 = 264.0;
+    pub const PAD: f32 = 26.0;
+
+    /// The page's ground and its rail: `name` of the mod, `place` where it plays (gold when all is
+    /// well), its shelves, and what is at the foot. What is left at the right, for the shelf.
+    pub fn rail<A>(
+        ui: &mut Ui<'_>,
+        drawn: &mut Drawn<A>,
+        name: &str,
+        (place, good): (&str, bool),
+        entries: Vec<Entry<A>>,
+        foot: Vec<(String, A)>,
+    ) -> [f32; 4] {
+        ui.fill(0.0, 0.0, ui.w, ui.h, NIGHT);
+        ui.fill(0.0, 0.0, RAIL_W, ui.h, RAIL);
+        ui.fill(RAIL_W, 0.0, 1.0, ui.h, RULE);
+        ui.text(Face::Semibold, 23.0, PAD, 22.0, INK, name);
+        let place = fit(ui, Face::Regular, 15.0, place, RAIL_W - 2.0 * PAD);
+        let ink = if good { GOLD } else { SOFT };
+        ui.text(Face::Regular, 15.0, PAD, 56.0, ink, &place);
+        let mut y = 104.0;
+        for entry in entries {
+            let rect = [0.0, y, RAIL_W, 52.0];
+            if entry.lit {
+                ui.fill(0.0, y, RAIL_W, 52.0, CARD);
+                ui.fill(0.0, y, 4.0, 52.0, GOLD);
+            }
+            let ink = if entry.lit { INK } else { SOFT };
+            let name = fit(
+                ui,
+                Face::Semibold,
+                17.0,
+                &entry.name,
+                RAIL_W - 2.0 * PAD - 30.0,
+            );
+            ui.text(Face::Semibold, 17.0, PAD, y + 13.5, ink, &name);
+            if entry.count > 0 {
+                let text = entry.count.to_string();
+                let w = ui.measure(Face::Semibold, 15.0, &text);
+                ui.text(
+                    Face::Semibold,
+                    15.0,
+                    RAIL_W - PAD - w,
+                    y + 15.0,
+                    GOLD,
+                    &text,
+                );
+            }
+            drawn.push((rect, entry.act));
+            y += 52.0;
+        }
+        let mut y = ui.h - 18.0 - foot.len() as f32 * 54.0;
+        for (text, act) in foot {
+            plate(ui, drawn, [16.0, y, RAIL_W - 32.0, 46.0], &text, act, false);
+            y += 54.0;
+        }
+        let x = RAIL_W + PAD + 6.0;
+        [x, 22.0, ui.w - x - PAD, ui.h - 44.0]
+    }
+
+    /// One thing to switch, on a row of a list with a rule under it: its name, what it does, and
+    /// its switch at the right, the whole row switching it. `more` is the room kept before the
+    /// switch, whose left edge is given back.
+    pub fn switch_row<A>(
+        ui: &mut Ui<'_>,
+        drawn: &mut Drawn<A>,
+        [x, y, w, h]: [f32; 4],
+        (name, about): (&str, &str),
+        act: A,
+        knob: f32,
+        more: f32,
+    ) -> f32 {
+        let left = x + w - 62.0;
+        flip(ui, [left, y + (h - 34.0) / 2.0, 62.0, 34.0], knob);
+        let room = w - 62.0 - more - 28.0;
+        let top = y + (h - 47.0) / 2.0;
+        let ink = blend(SOFT, INK, 0.55 + 0.45 * knob);
+        let name = fit(ui, Face::Semibold, 18.0, name, room);
+        ui.text(Face::Semibold, 18.0, x, top, ink, &name);
+        let about = fit(ui, Face::Regular, 15.0, about, room);
+        ui.text(Face::Regular, 15.0, x, top + 26.0, SOFT, &about);
+        ui.fill(x, y + h - 1.0, w, 1.0, RULE);
+        drawn.push(([x, y, w, h], act));
+        left - more
+    }
+
+    /// A shelf's name, what it is for, and the page's way out; how far down its things start.
+    pub fn title<A>(
+        ui: &mut Ui<'_>,
+        drawn: &mut Drawn<A>,
+        [x, y, w, _]: [f32; 4],
+        name: &str,
+        about: &str,
+        close: A,
+    ) -> f32 {
+        ui.text(Face::Semibold, 27.0, x, y - 4.0, INK, name);
+        let about = fit(ui, Face::Regular, 15.0, about, w - 90.0);
+        ui.text(Face::Regular, 15.0, x, y + 34.0, SOFT, &about);
+        let rect = [x + w - 54.0, y, 54.0, 54.0];
+        ui.rounded(rect[0], rect[1], rect[2], rect[3], ROUND, CARD);
+        let (l, t) = (rect[0] + 19.0, rect[1] + 19.0);
+        ui.stroke([l, t], [l + 16.0, t + 16.0], 2.6, INK);
+        ui.stroke([l + 16.0, t], [l, t + 16.0], 2.6, INK);
+        // The finger may miss it a little.
+        let wide = [rect[0] - 10.0, 0.0, rect[2] + 40.0, rect[1] + rect[3] + 6.0];
+        drawn.push((wide, close));
+        y + 74.0
+    }
+
+    /// What a finger at `p` is on: the last drawn there, over the others.
+    pub fn at<A: Copy>(drawn: &[([f32; 4], A)], p: [f32; 2]) -> Option<A> {
+        (drawn.iter().rev())
+            .find(|(r, _)| hit(*r, p))
+            .map(|(_, act)| *act)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     /// Every string of these pages in both languages, with the same places to fill.

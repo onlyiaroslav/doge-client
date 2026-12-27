@@ -487,6 +487,25 @@ impl<'a> Ui<'a> {
         );
         self.raw_fill(x0, y0, x1, y1, color);
     }
+    /// A straight line in dp, `width` across, at any angle.
+    pub fn stroke(&mut self, from: [f32; 2], to: [f32; 2], width: f32, color: u32) {
+        let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
+        let long = dx.hypot(dy);
+        if color >> 24 == 0 || long <= f32::EPSILON {
+            return;
+        }
+        let half = width / 2.0 / long;
+        let (nx, ny) = (-dy * half, dx * half);
+        let k = self.density / self.scale;
+        let corners = [
+            [from[0] + nx, from[1] + ny],
+            [to[0] + nx, to[1] + ny],
+            [to[0] - nx, to[1] - ny],
+            [from[0] - nx, from[1] - ny],
+        ];
+        let corners = corners.map(|p| p.map(|v| v * k));
+        self.batch.fill_quad(self.atlas, corners, color);
+    }
     fn corner_quad(&mut self, rect: Rect, x: f32, y: f32, r: f32, flip: (bool, bool), color: u32) {
         let (u0, u1) = if flip.0 {
             (rect.u1, rect.u0)

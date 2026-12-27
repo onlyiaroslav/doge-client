@@ -336,6 +336,7 @@ pub(super) enum Action {
     CycleGraphicsPreset,
     ToggleVsync,
     ToggleSmartCores,
+    ToggleFreeLook,
     ToggleSmoothLighting,
     CycleClouds,
     ToggleMenuBlur,
@@ -517,7 +518,7 @@ pub(super) fn button_rounded(
     }
 }
 
-fn toggle(
+pub(super) fn toggle(
     ui: &mut Ui,
     targets: &mut Vec<([f32; 4], Action)>,
     rect: [f32; 4],
@@ -5516,6 +5517,9 @@ impl Launcher {
             }
             Some(Action::ToggleSmartCores) => {
                 self.modify_game_settings(|s| s.sunrise.smart_cores = !s.sunrise.smart_cores);
+            }
+            Some(Action::ToggleFreeLook) => {
+                self.modify_game_settings(|s| s.sunrise.free_look = !s.sunrise.free_look);
             }
             Some(Action::ToggleVsync) => {
                 self.modify_game_settings(|s| s.vsync = !s.vsync);

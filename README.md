@@ -1,7 +1,5 @@
 # Doge Client
 
-[Italiano](README.it.md)
-
 A free, **unofficial** client for playing Minecraft: Java Edition 26.3 on Android, written in Rust, with no Java
 virtual machine while you play. It is a fork of [Starling](https://github.com/starling-client/starling) by JuanLuci and
 Vasysik, built on [Sunrise](https://github.com/sunrise-org/sunrise) and
@@ -12,9 +10,9 @@ Vasysik, built on [Sunrise](https://github.com/sunrise-org/sunrise) and
 
 ## Download
 
-[**Doge Client 0.6.1 for Android (APK, 101 MB)**](https://github.com/onlyiaroslav/doge-client/releases/download/v0.6.1/doge-client-0.6.1-arm64-v8a.apk)
+[**Doge Client 0.6.2 for Android (APK, 101 MB)**](https://github.com/onlyiaroslav/doge-client/releases/download/v0.6.2/doge-client-0.6.2-arm64-v8a.apk)
 
-[![APK downloads](https://img.shields.io/github/downloads/onlyiaroslav/doge-client/v0.6.1/doge-client-0.6.1-arm64-v8a.apk?label=APK%20downloads)](https://github.com/onlyiaroslav/doge-client/releases)
+[![APK downloads](https://img.shields.io/github/downloads/onlyiaroslav/doge-client/v0.6.2/doge-client-0.6.2-arm64-v8a.apk?label=APK%20downloads)](https://github.com/onlyiaroslav/doge-client/releases)
 
 Needs a 64-bit phone with Android 8 or newer. The first start downloads about 1.5 GB of game files from Mojang. Other
 versions are in [Releases](https://github.com/onlyiaroslav/doge-client/releases). GitHub counts the downloads: the app
@@ -27,13 +25,13 @@ Questions, ideas and bugs: [Discord](https://discord.gg/Zc86ftzMrz).
 - **Doge Turbo**: when frames slow down or the phone gets hot, the world is drawn less far, without rebuilding chunks.
   It goes back by itself.
 - **Smart Cores**: keeps the game on the phone's fast cores.
+- **Free Look**: hold Alt, or a touch button for it, to look around yourself without turning.
 - **Schematics**: opens `.litematic` and `.schem` files and shows in the world what is left to build. It places nothing.
 - **Java mods on the phone**: blocks, items, recipes, loot, tags, textures and world generation of a Fabric, NeoForge,
   Forge or Quilt `.jar` are converted. A mod's code (mixins, machines, new mobs, screens) is not.
 - **Catalog mods**: native mods from the Sunrise registry, already compiled for this version when they can be.
-- **Official mods**: OpSec (privacy) and Cheats are **not part of the game**. They are two separate mods in
-  [`official-mods/`](official-mods) that a player may download from the launcher. Every cheat starts turned off, and on a
-  server none works until the player states that the server allows them.
+- **Official mods**: mods made by Doge Client's own developers. They are not part of the game: who wants them downloads
+  them from the launcher's *Official mods* page.
 - Its own look, touch controls, and a small game of fetch while files download.
 
 ## Accounts
@@ -48,7 +46,7 @@ Questions, ideas and bugs: [Discord](https://discord.gg/Zc86ftzMrz).
 The idea, the choices and the phone testing are Iaroslav Derevenskikh's. Most of the code added to Starling is written by
 Claude, Anthropic's AI, under his direction.
 
-Full documentation, in Italian: [docs/DOGE_CLIENT.md](docs/DOGE_CLIENT.md). To build the APK as it is released:
+Full documentation: [docs/DOGE_CLIENT.md](docs/DOGE_CLIENT.md). To build the APK as it is released:
 `packaging/android/split_build.sh WORK`.
 
 ## Licence

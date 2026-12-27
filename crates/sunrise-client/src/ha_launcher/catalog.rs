@@ -17,15 +17,6 @@ pub fn source_only_mod(project: &Project) -> bool {
         && project.loaders.iter().any(|loader| loader == "hnmod")
 }
 
-/// An official mod's name, as its page and its download say it.
-pub fn official_name(id: &str) -> &'static str {
-    match id {
-        "doge_cheats" => "Cheats",
-        "doge_opsec" => "OpSec",
-        _ => "Mod",
-    }
-}
-
 /// An error once the player cancelled the download.
 fn cancelled_yet(cancelled: &AtomicBool) -> Result<(), String> {
     if cancelled.load(Ordering::Relaxed) {
@@ -2020,7 +2011,7 @@ impl Catalog {
         }
         let game = self.config.game_home(home);
         self.downloading = Some((browser::SourceId::Sunrise, one.id.clone()));
-        self.downloading_title = official_name(&one.id).to_owned();
+        self.downloading_title = one.name.clone();
         self.downloading_size_mib =
             (one.package.size + one.library.size) as f32 / (1024.0 * 1024.0);
         self.transfer.reset();

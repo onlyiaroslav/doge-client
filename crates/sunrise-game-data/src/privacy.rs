@@ -1,6 +1,6 @@
 //! Doge Client: what may stand between the player and a server below the game. The game itself
-//! puts nothing there and answers as Sunrise does; the official OpSec mod
-//! (official-mods/doge_opsec) stands guard once the player installs it.
+//! puts nothing there and answers as Sunrise does; a mod the player installs
+//! may stand guard.
 use std::{
     net::{SocketAddr, ToSocketAddrs},
     sync::OnceLock,

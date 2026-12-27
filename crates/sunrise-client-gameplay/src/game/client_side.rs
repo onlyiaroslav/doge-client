@@ -1227,6 +1227,9 @@ pub use native_builds::{
 #[cfg(feature = "client")]
 #[path = "starling/addons.rs"]
 pub(in crate::game) mod addons;
+#[cfg(feature = "client")]
+#[path = "starling/free_look.rs"]
+pub mod free_look;
 #[cfg(all(feature = "client", feature = "official-mods"))]
 #[path = "starling/official.rs"]
 mod official;
@@ -2052,6 +2055,8 @@ pub struct ClientState {
     pub schematics: schematics::Schematics,
     /// Doge Client's official mods, none in the game itself (starling/addons.rs).
     pub addons: addons::Addons,
+    /// Doge Client: the camera while it turns apart from the player.
+    pub free_look: Option<free_look::FreeLook>,
     /// Files handed to the game from outside (game/starling/imports.rs).
     pub imports: imports::Imports,
     /// The offer of the Starling folder in shared storage (game/starling/files_offer.rs).
@@ -2570,6 +2575,7 @@ impl ClientState {
             perf_lab: Default::default(),
             schematics: Default::default(),
             addons: Default::default(),
+            free_look: None,
             imports: Default::default(),
             #[cfg(target_os = "android")]
             files_offer: Default::default(),

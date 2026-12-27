@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Doge Client's official mods (official-mods/), which are no part of the game: their packages, and the list of them
-the app carries.
+"""Doge Client's official mods, which are no part of the game: their packages, and the list of them the app carries.
+Their source is in a repository of its own, put or linked at `official-mods/` (or named by DOGE_OFFICIAL_MODS).
 
     python3 packaging/android/official_mods.py pack OUT BUILD    # OUT/<id>.smod, for the game build BUILD (a commit)
     python3 packaging/android/official_mods.py list PACKAGES LIBRARIES ABI RESULT
@@ -12,13 +12,14 @@ takes no file whose SHA-256 is not in it (crates/sunrise-client/src/doge_mods.rs
 """
 import hashlib
 import json
+import os
 import shutil
 import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-MODS = ROOT / "official-mods"
+MODS = Path(os.environ.get("DOGE_OFFICIAL_MODS") or ROOT / "official-mods")
 NO_BUILD = "0" * 40
 
 
@@ -60,7 +61,7 @@ def listed(packages, libraries, abi, result):
         shutil.copyfile(package, result / package.name)
         shutil.copyfile(library, result / f"{job}.so")
         rows.append({
-            "id": mod_id, "version": version,
+            "id": mod_id, "version": version, **json.loads((MODS / mod_id / "launcher.json").read_text()),
             "package": {"sha256": source, "size": package.stat().st_size},
             "library": {"id": mod_id, "version": version, "source": source, "abi": abi, "job": job,
                         "file": f"{job}.so", "library": built["file"], "sha256": built["sha256"],

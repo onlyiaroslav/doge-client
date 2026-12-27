@@ -1,29 +1,17 @@
-//! The Official mods page: Doge Client's own mods, which the game does not contain. Each is
-//! downloaded here and plays from the next Play (`doge_mods`).
+//! The Official mods page: Doge Client's own mods. Free Look is in the game, with its switch here;
+//! the others are not, and each is downloaded here and plays from the next Play (`doge_mods`).
 use super::Launcher;
-use super::pages::{Action, button, my3_border, my3_muted, my3_text, wrap_text_lines};
-use crate::ha_launcher::catalog::official_name;
+use super::pages::{Action, button, my3_border, my3_muted, my3_text, toggle, wrap_text_lines};
 use crate::ha_launcher::client::ui_theme::{Face, Ui};
 use sunrise_client::doge_mods::{self, OfficialMod, State};
 
-const INTRO: &str =
-    "They are not part of the game. What you download here is on from the next Play.";
-const NONE: &str = "This build of Doge Client comes without them.";
-
-/// What a mod does, and what to know before it is downloaded.
-fn about(id: &str) -> &'static str {
-    match id {
-        "doge_cheats" => {
-            "Flight, player and chest finders, aura, totems. They work in single player and on \
-             servers you say allow them; elsewhere they can get you banned."
-        }
-        "doge_opsec" => {
-            "Refuses resource packs aimed at your home network, hides your mods and keys from \
-             servers, and signs chat only where a server requires it."
-        }
-        _ => "",
-    }
-}
+const INTRO: &str = "Mods made by Doge Client's own developers. Free Look comes with the game; the \
+     others are on from the next Play once you download them.";
+const FREE_LOOK: &str = "Hold Alt to look around yourself in third person while you keep facing the \
+     same way. On touch, add a button for it: Customize Controls, Add, Free Look (Alt). Some servers \
+     don't allow it.";
+const NONE: &str =
+    "Mods made by Doge Client's own developers. This build comes with Free Look alone.";
 
 fn megabytes(one: &OfficialMod) -> String {
     let bytes = one.package.size + one.library.size;
@@ -47,6 +35,20 @@ impl Launcher {
         let beside = w >= 420.0;
         let bw = 148.0;
         let room = if beside { w - bw - 24.0 } else { w };
+        ui.fill(x, y, w, 1.0, my3_border());
+        y += 14.0;
+        let switch = [x + w - 128.0, y - 6.0, 128.0, 38.0];
+        let on = crate::ha_launcher::client::settings::Settings::load(&game.join("options.txt"))
+            .sunrise
+            .free_look;
+        toggle(ui, &mut self.targets, switch, on, Action::ToggleFreeLook);
+        ui.text(Face::SemiBold, 17.0, x, y, my3_text(), "Free Look");
+        y += if beside { 25.0 } else { 38.0 };
+        for line in wrap_text_lines(ui, Face::Regular, 13.5, FREE_LOOK, room) {
+            ui.text(Face::Regular, 13.5, x, y, my3_muted(), &line);
+            y += 19.0;
+        }
+        y += 14.0;
         for one in mods {
             if y > h {
                 break;
@@ -55,10 +57,9 @@ impl Launcher {
             y += 14.0;
             let start = y;
             let state = one.state(&game, &private);
-            let name = official_name(&one.id);
-            ui.text(Face::SemiBold, 17.0, x, y, my3_text(), name);
+            ui.text(Face::SemiBold, 17.0, x, y, my3_text(), &one.name);
             y += 25.0;
-            for line in wrap_text_lines(ui, Face::Regular, 13.5, about(&one.id), room) {
+            for line in wrap_text_lines(ui, Face::Regular, 13.5, one.about(), room) {
                 ui.text(Face::Regular, 13.5, x, y, my3_muted(), &line);
                 y += 19.0;
             }
