@@ -198,7 +198,7 @@ phone it also limits FPS to 45, then 30.
 leave the fastest one free. No thread is tied to one core. It is off at first, as its gain depends on the phone: play the
 same place with it off, then on, and compare in the performance page. On a phone with equal cores it is greyed out.
 
-**FPS counter.** Options → Video Settings → Advanced → Performance Overlay: *FPS*, or *FPS and Graph*.
+**FPS counter.** Options → Sunrise Settings → Advanced → Performance Overlay: *FPS*, or *FPS and Graph*.
 
 **Doge Extreme preset.** 6 chunks, simulation 5, no clouds, entity shadows or drawn rain, few particles, Turbo on Extreme.
 
