@@ -1714,6 +1714,8 @@ pub struct TouchPointer {
     scroll_only: bool,
     /// The finger landed on a slider in a list ([`TouchPointer::prefer_slider`]).
     slider: bool,
+    /// ...on its track, which a tap sets.
+    slider_tap: bool,
     /// A finger held still presses ([`TouchPointer::set_hold_presses`]).
     hold_presses: bool,
 }
@@ -1723,6 +1725,9 @@ const WHEEL_PIXELS_PER_STEP: f32 = 30.0;
 /// ...and a wheel step moves a list this many GUI pixels (vanilla's lists, the options pages, the
 /// pack lists and the world list alike).
 const LIST_PIXELS_PER_STEP: f32 = 18.0;
+
+/// How many times farther sideways than up or down a finger on a slider's row moves to take it.
+const SLIDER_SLANT: f32 = 1.2;
 
 impl TouchPointer {
     /// The GUI's scale (window pixels per GUI pixel) and the wheel sensitivity the game applies:
@@ -1747,12 +1752,15 @@ impl TouchPointer {
     }
 
     /// The finger that just landed is on a slider in a list: it takes the slider only moving
-    /// clearly sideways (more than twice as far as up or down), and scrolls the list otherwise; a
-    /// tap leaves the slider where it was. A list of sliders scrolls under a thumb that starts a
-    /// little askew, which the plain rule (sideways if more sideways than not) handed to the
-    /// slider. Lifting the finger ends that.
-    pub fn prefer_slider(&mut self) {
+    /// clearly sideways ([`SLIDER_SLANT`]) or once held still past [`HOLD`], and scrolls the list
+    /// otherwise. A tap sets the slider on its track (`on_track`), and leaves it where it was on
+    /// the row's name. Lifting the finger ends that.
+    ///
+    /// Doge Client: it took more than twice as far sideways as up or down and no tap at all, so a
+    /// thumb's arc or a press lit the row and changed nothing: settings read as stuck.
+    pub fn prefer_slider(&mut self, on_track: bool) {
         self.slider = true;
+        self.slider_tap = on_track;
     }
 
     /// Whether a finger held still presses, which a carried item's drag needs. Elsewhere it would
@@ -1794,7 +1802,8 @@ impl TouchPointer {
                 if self.gesture == Gesture::Undecided && dist(p, self.start) > slop {
                     let (dx, dy) = (p[0] - self.start[0], p[1] - self.start[1]);
                     let sideways = if self.slider {
-                        dx.abs() > 2.0 * dy.abs()
+                        dx.abs() > SLIDER_SLANT * dy.abs()
+                            || self.down.is_some_and(|d| now - d >= HOLD)
                     } else {
                         dy.abs() <= dx.abs()
                     };
@@ -1822,9 +1831,10 @@ impl TouchPointer {
                 self.finger = None;
                 self.drag = false;
                 self.scroll_only = false;
-                let slider = std::mem::take(&mut self.slider);
+                let slider =
+                    std::mem::take(&mut self.slider) && !std::mem::take(&mut self.slider_tap);
                 match self.gesture {
-                    // A tap on a slider leaves it be: it was likely meant for the list.
+                    // A tap on a slider's name leaves it be: it was likely meant for the list.
                     Gesture::Undecided if phase == TouchPhase::Ended && !slider => {
                         vec![Pointer::Press, Pointer::Release]
                     }
@@ -1878,6 +1888,7 @@ impl TouchPointer {
         self.drag = false;
         self.scroll_only = false;
         self.slider = false;
+        self.slider_tap = false;
         match (held, self.device) {
             (true, Some(device)) => vec![window_event(Pointer::Release, device)],
             _ => Vec::new(),
@@ -2204,35 +2215,50 @@ mod tests {
     fn a_finger_on_a_slider_takes_it_only_moving_clearly_sideways() {
         let now = Instant::now();
         let mut p = TouchPointer::default();
-        // Askew (30 across, 20 down): the plain rule would take the slider; this scrolls.
-        p.prefer_slider();
+        // Askew (22 across, 20 down): the plain rule would take the slider; this scrolls.
+        p.prefer_slider(true);
         p.step(1, TouchPhase::Started, [100.0, 500.0], 20.0, now);
         assert_eq!(
-            p.step(1, TouchPhase::Moved, [130.0, 520.0], 20.0, now),
+            p.step(1, TouchPhase::Moved, [122.0, 520.0], 20.0, now),
             vec![Pointer::Scroll(10.0)]
         );
         assert!(
-            p.step(1, TouchPhase::Ended, [130.0, 520.0], 20.0, now)
+            p.step(1, TouchPhase::Ended, [122.0, 520.0], 20.0, now)
                 .is_empty()
         );
-        // Clearly sideways (more than twice across): it takes the slider.
-        p.prefer_slider();
+        // Clearly sideways, a thumb's arc (50 across, 30 down): it takes the slider.
+        p.prefer_slider(false);
         p.step(2, TouchPhase::Started, [100.0, 500.0], 20.0, now);
         assert_eq!(
-            p.step(2, TouchPhase::Moved, [150.0, 510.0], 20.0, now),
-            vec![Pointer::Press, Pointer::Move([150.0, 510.0])]
+            p.step(2, TouchPhase::Moved, [150.0, 530.0], 20.0, now),
+            vec![Pointer::Press, Pointer::Move([150.0, 530.0])]
         );
         assert_eq!(
-            p.step(2, TouchPhase::Ended, [150.0, 510.0], 20.0, now),
-            vec![Pointer::Move([150.0, 510.0]), Pointer::Release]
+            p.step(2, TouchPhase::Ended, [150.0, 530.0], 20.0, now),
+            vec![Pointer::Move([150.0, 530.0]), Pointer::Release]
         );
-        // A tap leaves the slider be.
-        p.prefer_slider();
+        // A tap on the row's name leaves the slider be.
+        p.prefer_slider(false);
         p.step(3, TouchPhase::Started, [100.0, 500.0], 20.0, now);
         assert!(
             p.step(3, TouchPhase::Ended, [100.0, 500.0], 20.0, now)
                 .is_empty()
         );
+        // On the track it sets the slider.
+        p.prefer_slider(true);
+        p.step(5, TouchPhase::Started, [100.0, 500.0], 20.0, now);
+        assert_eq!(
+            p.step(5, TouchPhase::Ended, [100.0, 500.0], 20.0, now),
+            vec![Pointer::Press, Pointer::Release]
+        );
+        // Held still first, the finger has the slider whichever way it then goes.
+        p.prefer_slider(false);
+        p.step(6, TouchPhase::Started, [100.0, 500.0], 20.0, now);
+        assert_eq!(
+            p.step(6, TouchPhase::Moved, [115.0, 530.0], 20.0, now + HOLD),
+            vec![Pointer::Press, Pointer::Move([115.0, 530.0])]
+        );
+        p.step(6, TouchPhase::Ended, [115.0, 530.0], 20.0, now + HOLD);
         // The next finger, off the sliders, taps as before.
         p.step(4, TouchPhase::Started, [100.0, 500.0], 20.0, now);
         assert_eq!(

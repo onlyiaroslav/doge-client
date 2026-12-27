@@ -1,6 +1,6 @@
 # Doge Client: how it works
 
-For players, for programmers, and for whoever continues the work. Version 0.6.2.
+For players, for programmers, and for whoever continues the work. Version 0.6.3.
 
 **Author:** Iaroslav Derevenskikh. Most of the code is written with Claude, Anthropic's AI, under his direction.
 
@@ -35,7 +35,7 @@ Rust, so no Java virtual machine runs while you play.
 | | |
 |---|---|
 | Android identifier | `io.github.onlyiaroslav.dogeclient` |
-| Version | 0.6.2 (code 8) |
+| Version | 0.6.3 (code 9) |
 | Minecraft | Java Edition 26.3 |
 | Android | 8.0 (API 26) or later, 64-bit phones (`arm64-v8a`) |
 | Made from | Starling 0.9.3 |
@@ -47,7 +47,7 @@ What it adds to Starling:
 - Free Look, and official mods downloaded from the launcher;
 - native mods of Sunrise's catalogue, installed from the launcher;
 - Doge Turbo and Smart Cores;
-- new touch controls, in Doge or Bedrock style, and buttons of your own;
+- new touch controls, in Doge, Arc or Bedrock style, and buttons of your own;
 - a new title screen, launcher and theme;
 - a bone to throw to the doge while the files download;
 - Java mods' content converted on the phone;
@@ -87,6 +87,7 @@ What the code asks:
 | 0.6.0 | The *Official mods* page; the game split into libraries, so native mods install; a simpler launcher |
 | 0.6.1 | Letters no longer missing after a frame that is not shown; Smart Cores first in Video Settings; the right names in the texts |
 | 0.6.2 | Free Look; official mods in a repository of their own, with new parts for their pages |
+| 0.6.3 | Sliders that answer a tap; the Arc touch style; hotbar slots before the stick; schematics seen twice as far, with the next block to place |
 
 ## 4. Installing
 
@@ -141,6 +142,7 @@ it. Main colours: night `#10111A`, gold `#F2B63A`, cream `#FFF1D6`.
 | Style | |
 |---|---|
 | **Doge Client** | Round buttons, made for two thumbs |
+| **Arc** | Sprint and Jump in an arc over the stick; a wheel to aim and turn round the attack button; a small menu |
 | **Bedrock** | The classic squares, in the classic place |
 | **GoyControl** | Fully customised, from Starling |
 
@@ -148,6 +150,12 @@ A button you moved stays where you put it when you change style.
 
 The Doge stick appears under your thumb in the left 42% of the screen and follows it. Past the circle you run; up to the
 lock, you keep running by yourself. Dragging from jump, use, attack or sneak also turns the view. A tap on sneak holds it.
+Over the hotbar a finger always picks a slot.
+
+In **Arc**, hold **Turn** to keep turning, and drag on **Aim** to look around. A tap on **Aim** uses or places; holding it
+eats, drinks or draws a bow. The round button attacks and digs. **+** opens use, sneak, drop and inventory, and the tab at the
+top opens pause, chat and the rest. Moving the stick, the attack button or the inventory button in **Customize Controls**
+moves its whole group. In menus, and on narrow screens, the round buttons come back.
 
 In **Customize Controls**, drag a button to move it and its corners to resize it. **Add** makes your own, which presses up to
 3 things together (keys, mouse buttons or game actions, such as `Ctrl` + `Q`), held or as a switch. **Save** keeps a preset
@@ -161,9 +169,13 @@ A building shown in the world to copy, block by block. It **places nothing** and
 2. Pick `.litematic`, `.schem` or `.schematic` files. `DogeClient/schematics` works too.
 3. **Load**, then **Place it here**.
 
-A see-through block is to be placed, a red box is a wrong block, a yellow box a right block turned the wrong way.
+The card at the top left names the **next block**, the nearest one still to place, how far it is and how many are left around
+you; that block has a gold box. A tap on the card takes it in your hand, if it is in your hotbar. *Layers* turns the card off.
 
-- **Layers:** all, one, up to here, from here, or where you stand, with a plan from above.
+A see-through block is to be placed, up to 40 blocks away, a red box is a wrong block, a yellow box a right block turned the wrong way.
+
+- **Layers:** all, one, up to here, from here, or where you stand, with a plan from above. With one layer shown, the next comes by itself once
+  it is done.
 - **Materials:** what you need and what you carry, in blocks, stacks and shulker boxes.
 - **Measures:** sizes, volume, corners, centre, chunks, distance.
 

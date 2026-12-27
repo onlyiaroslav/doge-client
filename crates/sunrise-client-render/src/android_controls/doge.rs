@@ -23,6 +23,17 @@ const PLACES: [(Control, [f32; 2], f32, f32, bool, bool); 7] = [
     (Control::Shield, [0.955, 0.36], 0.12, 0.85, true, false),
 ];
 
+/// The looks of the built-in buttons.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Look {
+    /// Doge Client's round buttons, the default.
+    Doge,
+    /// Doge Client's wheel for the right thumb (`arc`).
+    Arc,
+    /// Bedrock's squares.
+    Bedrock,
+}
+
 impl Settings {
     /// Gives the factory layout Doge Client's places, once: only what still stands where the
     /// factory put it moves.
@@ -30,61 +41,95 @@ impl Settings {
         if std::mem::replace(&mut self.doge_controls, true) {
             return;
         }
-        let doge = std::mem::replace(&mut self.doge_look, false);
-        self.take_look(doge);
-        if doge {
+        let look = self.look();
+        self.doge_look = false;
+        self.take_look(look);
+        if look != Look::Bedrock {
             // Pushing the stick past its ring runs, so no thumb leaves its place for it.
             self.sprint_with_joystick = true;
         }
     }
 
-    /// Gives the built-in buttons Doge Client's look and places, or classic Bedrock's. One the
-    /// player moved, resized or made fainter stays as they left it.
-    pub fn take_look(&mut self, doge: bool) {
-        if std::mem::replace(&mut self.doge_look, doge) == doge {
+    pub fn look(&self) -> Look {
+        match (self.doge_look, self.arc_look) {
+            (false, _) => Look::Bedrock,
+            (true, false) => Look::Doge,
+            (true, true) => Look::Arc,
+        }
+    }
+
+    /// Gives the built-in buttons a look and its places. One the player moved, resized or made
+    /// fainter stays as they left it.
+    pub fn take_look(&mut self, look: Look) {
+        let old = self.look();
+        if old == look {
             return;
+        }
+        (self.doge_look, self.arc_look) = (look != Look::Bedrock, look == Look::Arc);
+        // The Arc wheel aims at the middle of the screen; the D-pad has no stick for it.
+        if look == Look::Arc && self.mode == Mode::Dpad {
+            self.mode = Mode::Crosshair;
         }
         let factory = Self::default();
         for (mode, row) in self.layouts.iter_mut().enumerate() {
-            for (control, center, size, opacity, turns, stays) in PLACES {
+            for control in Control::ALL {
                 let i = control as usize;
-                // The D-pad has its own middle button and jump.
-                if mode == Mode::Dpad.index() && matches!(control, Control::Jump | Control::Sneak) {
-                    continue;
-                }
                 let bedrock = factory.layouts[mode][i];
-                let ours = super::Placement {
-                    center,
-                    size,
-                    opacity,
-                    passthrough: bedrock.passthrough || turns,
-                    toggleable: bedrock.toggleable || stays,
-                    ..bedrock
-                };
-                let (from, to) = if doge {
-                    (bedrock, ours)
-                } else {
-                    (ours, bedrock)
-                };
+                let from = placed(old, mode, control, bedrock);
+                let to = placed(look, mode, control, bedrock);
                 let p = &mut row[i];
-                if (p.center, p.size, p.opacity) != (from.center, from.size, from.opacity) {
+                if from == to
+                    || (p.center, p.size, p.opacity) != (from.center, from.size, from.opacity)
+                {
                     continue;
                 }
                 (p.center, p.size, p.opacity) = (to.center, to.size, to.opacity);
-                if doge {
-                    p.passthrough |= turns;
-                    p.toggleable |= stays;
-                } else {
+                if look == Look::Bedrock {
                     p.passthrough = to.passthrough;
                     p.toggleable = to.toggleable;
+                } else {
+                    p.passthrough |= to.passthrough;
+                    p.toggleable |= to.toggleable;
                 }
             }
         }
-        let areas = [factory.dynamic_area_x, 0.42];
-        let [from, to] = if doge { areas } else { [areas[1], areas[0]] };
-        if self.dynamic_area_x == from {
-            self.dynamic_area_x = to;
+        let area = |look| match look {
+            Look::Bedrock => factory.dynamic_area_x,
+            _ => 0.42,
+        };
+        if self.dynamic_area_x == area(old) {
+            self.dynamic_area_x = area(look);
         }
+    }
+}
+
+/// Where `look` puts `control`, whose Bedrock place is `bedrock`.
+fn placed(
+    look: Look,
+    mode: usize,
+    control: Control,
+    bedrock: super::Placement,
+) -> super::Placement {
+    if look == Look::Bedrock {
+        return bedrock;
+    }
+    // The D-pad has its own middle button and jump.
+    let own = mode == Mode::Dpad.index() && matches!(control, Control::Jump | Control::Sneak);
+    let ours = PLACES.iter().find(|(c, ..)| *c == control && !own).map_or(
+        bedrock,
+        |&(_, center, size, opacity, turns, stays)| super::Placement {
+            center,
+            size,
+            opacity,
+            passthrough: bedrock.passthrough || turns,
+            toggleable: bedrock.toggleable || stays,
+            ..bedrock
+        },
+    );
+    if look == Look::Arc && mode != Mode::Dpad.index() {
+        super::arc::placed(control, ours)
+    } else {
+        ours
     }
 }
 
@@ -304,7 +349,7 @@ pub(super) fn draw_stick(
 #[cfg(test)]
 mod tests {
     use super::super::*;
-    use super::{FOLLOW, LOCK};
+    use super::{FOLLOW, LOCK, Look};
 
     fn controls() -> TouchControls {
         let mut settings = Settings::default();
@@ -371,7 +416,7 @@ mod tests {
         let ours = settings.clone();
         let moved = Control::Use as usize;
         settings.layouts[0][moved].center = [0.5, 0.5];
-        settings.take_look(false);
+        settings.take_look(Look::Bedrock);
         for (mode, row) in settings.layouts.iter().enumerate() {
             for control in Control::ALL {
                 let i = control as usize;
@@ -386,9 +431,24 @@ mod tests {
         let json = serde_json::to_string(&settings).unwrap();
         let read: Settings = serde_json::from_str(&json).unwrap();
         assert!(!read.doge_look && read.doge_controls);
-        settings.take_look(true);
+        settings.take_look(Look::Doge);
         settings.layouts[0][moved] = ours.layouts[0][moved];
         assert_eq!(settings.layouts, ours.layouts);
+    }
+
+    #[test]
+    fn the_moving_stick_gives_way_to_the_hotbar_and_a_button_does_not() {
+        for look in [Look::Doge, Look::Arc, Look::Bedrock] {
+            let mut tc = controls();
+            tc.settings.take_look(look);
+            // The hotbar's first slot, at the bottom inside the area the stick comes to.
+            let slot = [0.24, 0.98];
+            assert_eq!(tc.control_at(slot), Some(Control::Move), "{look:?}");
+            assert!(tc.stick_gives_way(slot), "{look:?}");
+            assert!(!tc.stick_gives_way(tc.placement(Control::Attack).center));
+            tc.settings.dynamic_joystick = false;
+            assert!(!tc.stick_gives_way(tc.placement(Control::Move).center));
+        }
     }
 
     #[test]

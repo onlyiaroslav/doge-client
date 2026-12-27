@@ -1,0 +1,664 @@
+//! Doge Client's Arc touch style: a stick with Sprint and Jump in an arc over it, and for the
+//! right thumb a wheel round the attack button (turn left, aim, turn right) and a small menu of
+//! actions that opens round its button. Three groups, each standing where the layout has the
+//! stick, the attack button and the inventory button, so moving one of those moves its group.
+//!
+//! Shapes are drawn as geometry, with an edge that fades over a pixel, so they stay clean at any
+//! size; the icons are the Doge UI pack's, and without it the style draws nothing (Doge Client's
+//! own look and Bedrock's are for that).
+use super::{Control, ControlStyle, Mode, Placement, Role, TouchControls};
+use crate::hud::{HudAtlas, HudBatch, rgba};
+use std::f32::consts::{PI, TAU};
+use std::time::Instant;
+
+/// Where the groups stand, and the row the tab opens: control, centre, size.
+pub(super) const PLACES: [(Control, [f32; 2], f32); 8] = [
+    (Control::Move, [0.105, 0.775], 0.252),
+    (Control::Attack, [0.92, 0.868], 0.166),
+    (Control::Inventory, [0.955, 0.345], 0.08),
+    (Control::Debug, [0.63, 0.055], 0.075),
+    (Control::Chat, [0.67, 0.055], 0.075),
+    (Control::Pause, [0.71, 0.055], 0.075),
+    (Control::Settings, [0.75, 0.055], 0.075),
+    (Control::Perspective, [0.79, 0.055], 0.075),
+];
+
+/// How fast a turn wedge turns the camera, in degrees a second, and how long it takes to get there.
+const TURN: f32 = 150.0;
+const EASE: f32 = 0.18;
+/// Narrower screens than this keep Doge Client's round buttons: the wheel would lie on the hotbar.
+const NARROWEST: f32 = 1.25;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Part {
+    Sprint,
+    Jump,
+    TurnLeft,
+    Aim,
+    TurnRight,
+    Attack,
+    /// The button that opens the small menu.
+    Menu,
+    Use,
+    Shield,
+    Sneak,
+    Drop,
+    Inventory,
+    /// The tab at the top that opens the row of pause, chat and the others.
+    Tab,
+}
+impl Part {
+    /// The control it presses, if it is one of the layout's.
+    pub(super) fn control(self) -> Option<Control> {
+        Some(match self {
+            Part::Sprint => Control::Sprint,
+            Part::Jump => Control::Jump,
+            Part::Attack => Control::Attack,
+            Part::Use => Control::Use,
+            Part::Shield => Control::Shield,
+            Part::Sneak => Control::Sneak,
+            Part::Inventory => Control::Inventory,
+            _ => return None,
+        })
+    }
+}
+
+/// A piece of a ring: middle, inner and outer radius, from one angle to another (clockwise from
+/// the right, as the screen's y goes down), in fractions of the surface's height.
+#[derive(Clone, Copy)]
+struct Wedge {
+    at: [f32; 2],
+    r: [f32; 2],
+    a: [f32; 2],
+}
+impl Wedge {
+    fn has(&self, p: [f32; 2]) -> bool {
+        let d = [p[0] - self.at[0], p[1] - self.at[1]];
+        let r = d[0].hypot(d[1]);
+        let turned = (d[1].atan2(d[0]) - self.a[0]).rem_euclid(TAU);
+        (self.r[0]..=self.r[1]).contains(&r) && turned <= self.a[1] - self.a[0]
+    }
+    /// The middle of the piece, `along` of the way out.
+    fn middle(&self, along: f32) -> [f32; 2] {
+        let a = (self.a[0] + self.a[1]) / 2.0;
+        let r = self.r[0] + (self.r[1] - self.r[0]) * along;
+        [self.at[0] + a.cos() * r, self.at[1] + a.sin() * r]
+    }
+}
+
+/// Everything the style puts on the screen, in fractions of the height on both axes.
+struct Layout {
+    stick: [f32; 2],
+    stick_r: f32,
+    attack: [f32; 2],
+    attack_r: f32,
+    menu: [f32; 2],
+    menu_r: f32,
+    tab: [f32; 4],
+    wedges: Vec<(Part, Wedge)>,
+}
+
+impl TouchControls {
+    /// Whether the Arc style draws and answers now: in the world, with a stick, on a screen wide
+    /// enough for it.
+    pub(super) fn arc(&self) -> bool {
+        self.settings.arc_look
+            && self.settings.control_style == ControlStyle::Mcpe
+            && self.settings.mode != Mode::Dpad
+            && self.editor.is_none()
+            && !self.inventory_mode
+            && !self.in_menu
+            && !self.auxiliary_only
+            && self.aspect() >= NARROWEST
+    }
+
+    /// Whether `control` shows in the Arc style as itself; the others are its wedges.
+    pub(super) fn arc_shows(&self, control: Control) -> bool {
+        match control {
+            Control::Move | Control::Attack | Control::Offhand => true,
+            c => Self::auxiliary_control(c) && self.arc_row,
+        }
+    }
+
+    /// How fast the turn wedges under a finger turn the camera now: degrees a second, right
+    /// positive. The caller turns the player by it each frame.
+    pub fn turn_rate(&self) -> f32 {
+        if !self.arc() {
+            return 0.0;
+        }
+        let rate = |(role, _): &(Role, [f32; 2])| match role {
+            Role::Turn { way, since } => {
+                way * TURN * (since.elapsed().as_secs_f32() / EASE).min(1.0)
+            }
+            _ => 0.0,
+        };
+        self.fingers
+            .values()
+            .map(rate)
+            .sum::<f32>()
+            .clamp(-TURN, TURN)
+            * self.settings.sensitivity
+            * self.settings.sensitivity_horizontal
+    }
+
+    fn arc_layout(&self) -> Layout {
+        let aspect = self.aspect();
+        let place = |c: Control| {
+            let p = self.placement(c);
+            ([p.center[0] * aspect, p.center[1]], p.size / 2.0)
+        };
+        let mirrored = self.settings.left_handed;
+        // The surface the player keeps clear of the camera, in heights.
+        let safe = if self.settings.avoid_cutout {
+            self.safe
+        } else {
+            [0.0; 4]
+        };
+        let [left, right] = [safe[0] * aspect, aspect - safe[2] * aspect];
+        // A group whose drawing reaches `near` towards the edge it stands at, kept on the screen.
+        let kept = |[x, y]: [f32; 2], near: f32| {
+            let near = near.min((right - left) / 2.0);
+            [x.clamp(left + near, right - near), y]
+        };
+        let (stick, stick_r) = place(Control::Move);
+        let stick = kept(stick, stick_r * 1.55);
+        let (attack, attack_r) = place(Control::Attack);
+        let k = attack_r / 0.083;
+        let attack = kept(attack, 0.115 * k);
+        let (menu, menu_r) = place(Control::Inventory);
+        let m = menu_r / 0.04;
+        let menu = kept(menu, 0.075 * m);
+
+        let deg = PI / 180.0;
+        let wedge = |at: [f32; 2], r: [f32; 2], a: [f32; 2]| {
+            let a = if mirrored {
+                [180.0 - a[1], 180.0 - a[0]]
+            } else {
+                a
+            };
+            Wedge {
+                at,
+                r,
+                a: a.map(|v| v * deg),
+            }
+        };
+        let over = [stick_r * 1.14, stick_r * 1.76];
+        let round = [0.112 * k, 0.325 * k];
+        let mut wedges = vec![
+            // Sprint is the outer one on both hands.
+            (Part::Sprint, wedge(stick, over, [212.0, 268.0])),
+            (Part::Jump, wedge(stick, over, [272.0, 328.0])),
+            (Part::TurnLeft, wedge(attack, round, [165.0, 201.5])),
+            (Part::Aim, wedge(attack, round, [203.5, 254.0])),
+            (Part::TurnRight, wedge(attack, round, [256.0, 288.0])),
+        ];
+        if mirrored {
+            // The stick is at the right, so its wedges and the turns change sides, not meaning.
+            wedges[2].0 = Part::TurnRight;
+            wedges[4].0 = Part::TurnLeft;
+        }
+        if self.arc_menu {
+            let mut parts = vec![Part::Use];
+            if self.shield_available && self.settings.shield_button {
+                parts.push(Part::Shield);
+            }
+            parts.extend([Part::Sneak, Part::Drop, Part::Inventory]);
+            // From straight up, a little past it, round the side of the screen's middle.
+            let step = 184.0 / parts.len() as f32;
+            for (i, part) in parts.into_iter().enumerate() {
+                let to = 294.0 - i as f32 * step;
+                let r = [0.056 * m, 0.17 * m];
+                wedges.push((part, wedge(menu, r, [to - step + 1.0, to - 1.0])));
+            }
+        }
+        let tab_x = if mirrored { 0.105 } else { 0.895 } * aspect;
+        let tab_x = tab_x.clamp(left + 0.14, right - 0.14);
+        Layout {
+            stick,
+            stick_r,
+            attack,
+            attack_r,
+            menu,
+            menu_r,
+            tab: [tab_x - 0.13, 0.0, 0.26, 0.075],
+            wedges,
+        }
+    }
+
+    /// The stick's middle, for a finger that lands on it.
+    pub(super) fn arc_stick(&self, point: [f32; 2]) -> Option<[f32; 2]> {
+        let l = self.arc_layout();
+        let p = [point[0] * self.aspect() - l.stick[0], point[1] - l.stick[1]];
+        (p[0].hypot(p[1]) <= l.stick_r * 1.14).then(|| [l.stick[0] / self.aspect(), l.stick[1]])
+    }
+
+    /// What of the style is at `point`, the stick aside.
+    pub(super) fn arc_at(&self, point: [f32; 2]) -> Option<Part> {
+        if !self.arc() {
+            return None;
+        }
+        let l = self.arc_layout();
+        let p = [point[0] * self.aspect(), point[1]];
+        let within = |c: [f32; 2], r: f32| (p[0] - c[0]).hypot(p[1] - c[1]) <= r;
+        // The round buttons first, a little larger than they look: a wedge begins past them.
+        if within(l.attack, l.attack_r * 1.15) {
+            return Some(Part::Attack);
+        }
+        if within(l.menu, l.menu_r * 1.2) {
+            return Some(Part::Menu);
+        }
+        if super::layout::contains(l.tab, p) {
+            return Some(Part::Tab);
+        }
+        l.wedges
+            .iter()
+            .find(|(_, w)| w.has(p))
+            .map(|(part, _)| *part)
+    }
+
+    /// A finger landed on `part`, which is none of the layout's own controls.
+    pub(super) fn arc_press(&mut self, part: Part) -> Role {
+        match part {
+            Part::TurnLeft | Part::TurnRight => Role::Turn {
+                way: if part == Part::TurnLeft { -1.0 } else { 1.0 },
+                since: Instant::now(),
+            },
+            Part::Aim => Role::Aim {
+                start: [0.0; 2],
+                since: Instant::now(),
+                dragged: false,
+                held_use: self.hold_uses_item,
+            },
+            Part::Menu => {
+                self.clicked = true;
+                self.arc_menu ^= true;
+                Role::Ignore
+            }
+            Part::Tab => {
+                self.clicked = true;
+                self.arc_row ^= true;
+                Role::Ignore
+            }
+            Part::Drop => {
+                self.clicked = true;
+                for down in [true, false] {
+                    self.custom_events.push(("action:key.drop".into(), down));
+                }
+                Role::Ignore
+            }
+            _ => Role::Ignore,
+        }
+    }
+
+    /// Draws the style; false without the Doge UI pack, whose icons it uses.
+    pub(super) fn draw_arc(&self, b: &mut HudBatch, a: &HudAtlas, opacity: f32) -> bool {
+        if a.gui_rect("doge/touch/drop").is_none() {
+            return false;
+        }
+        let l = self.arc_layout();
+        let h = b.height;
+        let mut pen = Pen { b, a, h, opacity };
+        let touched = |part: Part| {
+            self.fingers.values().any(|(role, point)| match role {
+                Role::Turn { way, .. } => {
+                    part == if *way < 0.0 {
+                        Part::TurnLeft
+                    } else {
+                        Part::TurnRight
+                    }
+                }
+                Role::Aim { .. } => part == Part::Aim,
+                Role::Shield => part == Part::Shield,
+                Role::Button(button) => part
+                    .control()
+                    .is_some_and(|c| c != Control::Shield && Self::button(c) == Some(*button)),
+                Role::Ignore => self.arc_at(*point) == Some(part),
+                _ => false,
+            })
+        };
+        let state = self.state();
+        for (part, w) in &l.wedges {
+            let on = match part {
+                Part::Sprint => self.sprinting || self.sprint_latched || self.run_locked,
+                Part::Sneak => self.sneaking,
+                Part::Use => state.triggers[0] > 0.0,
+                // The wedge the right thumb rests on stands out from its neighbours.
+                Part::Aim => true,
+                _ => false,
+            };
+            pen.wedge(w, touched(*part), on);
+            let ink = if touched(*part) { DARK } else { ICE };
+            match part {
+                Part::TurnLeft | Part::TurnRight => {
+                    let way = if *part == Part::TurnLeft { -1.0 } else { 1.0 };
+                    let at = w.middle(0.5);
+                    for i in 0..3 {
+                        let x = at[0] + way * (i as f32 - 1.0) * 0.022;
+                        let faint = 0.45 + 0.275 * i as f32;
+                        pen.chevron([x, at[1] - 0.012], [way, 0.0], 0.013, fade(ink, faint));
+                    }
+                    pen.label("starling.touch.turn", [at[0], at[1] + 0.03], ink);
+                }
+                Part::Aim => {
+                    let at = w.middle(0.52);
+                    let r = 0.034 * l.attack_r / 0.083;
+                    pen.circle(at, r, fade(ink, 0.30), fade(ink, 1.0));
+                    pen.cross(at, [r * 0.25, r * 0.75], ink);
+                    pen.label("starling.touch.aim", w.middle(0.87), ink);
+                }
+                _ => {
+                    let size = match part {
+                        Part::Sprint | Part::Jump => 0.056 * l.stick_r / 0.126,
+                        _ => 0.040 * l.menu_r / 0.04,
+                    };
+                    pen.icon(self.arc_icon(*part), w.middle(0.52), size, ink);
+                }
+            }
+        }
+        // Attack: the crosshair in its ring.
+        let held = touched(Part::Attack);
+        let ink = if held { DARK } else { ICE };
+        let fill = if held { LIT } else { GLASS };
+        pen.circle(l.attack, l.attack_r, fill, MINT);
+        pen.ring(l.attack, l.attack_r * 0.42, ink);
+        pen.cross(l.attack, [0.0, l.attack_r * 0.14], ink);
+        pen.cross(l.attack, [l.attack_r * 0.30, l.attack_r * 0.62], ink);
+        // The small menu's button: plus while closed, minus while open.
+        let held = touched(Part::Menu);
+        let ink = if held { DARK } else { ICE };
+        pen.circle(l.menu, l.menu_r, if held { LIT } else { GLASS }, EDGE);
+        let arm = l.menu_r * 0.42;
+        pen.line(
+            [l.menu[0] - arm, l.menu[1]],
+            [l.menu[0] + arm, l.menu[1]],
+            ink,
+        );
+        if !self.arc_menu {
+            pen.line(
+                [l.menu[0], l.menu[1] - arm],
+                [l.menu[0], l.menu[1] + arm],
+                ink,
+            );
+        }
+        // The tab: an arrow down to open its row, up to close it.
+        let [x, y, w, th] = l.tab;
+        let slant = 0.03;
+        let corners = [
+            [x, y - 0.01],
+            [x + w, y - 0.01],
+            [x + w - slant, y + th * 0.78],
+            [x + slant, y + th * 0.78],
+        ];
+        pen.shape(&corners, if touched(Part::Tab) { LIT } else { GLASS }, EDGE);
+        let way = if self.arc_row { -1.0 } else { 1.0 };
+        let ink = if touched(Part::Tab) { DARK } else { ICE };
+        pen.chevron([x + w / 2.0, y + th * 0.37], [0.0, way], 0.016, ink);
+        self.draw_arc_stick(&mut pen, &l);
+        true
+    }
+
+    fn draw_arc_stick(&self, pen: &mut Pen, l: &Layout) {
+        let raw = self.raw_stick();
+        let at = self
+            .move_anchor()
+            .map_or(l.stick, |p| [p[0] * self.aspect(), p[1]]);
+        let running = self.run_locked || self.sprinting && raw.is_some();
+        pen.circle(at, l.stick_r, GLASS, if running { MINT } else { EDGE });
+        for way in [[0.0, -1.0], [0.0, 1.0], [-1.0, 0.0], [1.0, 0.0]] {
+            let far = l.stick_r * 0.76;
+            let tip = [at[0] + way[0] * far, at[1] + way[1] * far];
+            pen.chevron(tip, way, 0.013, fade(ICE, 0.75));
+        }
+        let v = raw.unwrap_or(if self.run_locked {
+            [0.0, 1.0]
+        } else {
+            [0.0; 2]
+        });
+        let length = v[0].hypot(v[1]).max(1.0);
+        let reach = l.stick_r * 0.58;
+        let knob = [at[0] + v[0] / length * reach, at[1] - v[1] / length * reach];
+        let fill = if raw.is_some() { LIT } else { KNOB };
+        pen.circle(knob, l.stick_r * 0.40, fill, ICE);
+    }
+
+    fn arc_icon(&self, part: Part) -> &'static str {
+        let lifted = self.swimming || self.vertical_movement;
+        match part {
+            Part::Sprint => "doge/touch/run_man",
+            Part::Jump if lifted => "doge/touch/rise",
+            Part::Jump => "doge/touch/up",
+            Part::Sneak if lifted => "doge/touch/sink",
+            Part::Sneak if self.mounted => "doge/touch/leave",
+            Part::Sneak => "doge/touch/sneak",
+            Part::Use => "doge/touch/use",
+            Part::Shield => "doge/touch/shield",
+            Part::Drop => "doge/touch/drop",
+            _ => "doge/touch/inventory",
+        }
+    }
+}
+
+type Ink = [u8; 4];
+const GLASS: Ink = [12, 24, 32, 150];
+const PICKED: Ink = [24, 92, 112, 150];
+const LIT: Ink = [150, 232, 245, 225];
+const KNOB: Ink = [150, 205, 218, 150];
+const EDGE: Ink = [128, 214, 232, 150];
+const ICE: Ink = [214, 244, 250, 255];
+const MINT: Ink = [92, 232, 190, 255];
+const DARK: Ink = [8, 34, 44, 255];
+
+fn fade([r, g, b, a]: Ink, by: f32) -> Ink {
+    [r, g, b, (f32::from(a) * by).round() as u8]
+}
+
+/// Draws in fractions of the surface's height.
+struct Pen<'a> {
+    b: &'a mut HudBatch,
+    a: &'a HudAtlas,
+    h: f32,
+    opacity: f32,
+}
+impl Pen<'_> {
+    fn color(&self, [r, g, b, a]: Ink, by: f32) -> u32 {
+        rgba(r, g, b, (f32::from(a) * self.opacity * by).round() as u8)
+    }
+    /// One pixel of the screen.
+    fn pixel(&self) -> f32 {
+        1.0 / (self.b.scale * self.h)
+    }
+    /// A quad whose corners are as opaque as `by` says.
+    fn quad(&mut self, p: [[f32; 2]; 4], by: [f32; 4], ink: Ink) {
+        let Some(white) = self.a.sprites.get("sunrise/white").copied() else {
+            return;
+        };
+        let uv = [(white.u0 + white.u1) / 2.0, (white.v0 + white.v1) / 2.0];
+        let start = self.b.vertices.len();
+        let h = self.h;
+        self.b.quad(p.map(|p| p.map(|v| v * h)), [uv; 4], u32::MAX);
+        for (vertex, corner) in self.b.vertices[start..].iter_mut().zip([0, 1, 2, 0, 2, 3]) {
+            let [r, g, b, a] = ink;
+            let a = f32::from(a) * self.opacity * by[corner];
+            vertex.color = rgba(r, g, b, a.round() as u8);
+        }
+    }
+    /// A line along `points`, `wide` pixels thick, fading over a pixel at both sides.
+    fn stroke(&mut self, points: &[[f32; 2]], closed: bool, wide: f32, ink: Ink) {
+        let n = points.len();
+        if n < 2 {
+            return;
+        }
+        let px = self.pixel();
+        let half = wide * px / 2.0;
+        let rows = [-half - px, -half, half, half + px];
+        let across = |i: usize| {
+            let (before, after) = if closed {
+                (points[(i + n - 1) % n], points[(i + 1) % n])
+            } else {
+                (points[i.saturating_sub(1)], points[(i + 1).min(n - 1)])
+            };
+            let unit = |p: [f32; 2], q: [f32; 2]| {
+                let d = [q[0] - p[0], q[1] - p[1]];
+                let l = d[0].hypot(d[1]).max(1e-6);
+                [d[0] / l, d[1] / l]
+            };
+            let (u, v) = (unit(before, points[i]), unit(points[i], after));
+            let normal = |d: [f32; 2]| [-d[1], d[0]];
+            let (u, v) = if before == points[i] {
+                (v, v)
+            } else if after == points[i] {
+                (u, u)
+            } else {
+                (u, v)
+            };
+            let m = [u[0] + v[0], u[1] + v[1]];
+            let l = m[0].hypot(m[1]).max(1e-6);
+            let m = normal([m[0] / l, m[1] / l]);
+            // As thick at a corner as along the line, up to a sharp one.
+            let long = 1.0 / (m[0] * normal(u)[0] + m[1] * normal(u)[1]).max(0.5);
+            rows.map(|r| {
+                let r = r * long;
+                [points[i][0] + m[0] * r, points[i][1] + m[1] * r]
+            })
+        };
+        let columns: Vec<_> = (0..n).map(across).collect();
+        for i in 0..if closed { n } else { n - 1 } {
+            let (p, q) = (columns[i], columns[(i + 1) % n]);
+            for (row, by) in [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0]].into_iter().enumerate() {
+                self.quad(
+                    [p[row], q[row], q[row + 1], p[row + 1]],
+                    [by[0], by[0], by[1], by[1]],
+                    ink,
+                );
+            }
+        }
+    }
+    fn line(&mut self, p: [f32; 2], q: [f32; 2], ink: Ink) {
+        let wide = (self.h * self.b.scale * 0.0042).max(2.0);
+        self.stroke(&[p, q], false, wide, ink);
+    }
+    /// The edge's thickness in pixels.
+    fn edge(&self) -> f32 {
+        (self.h * self.b.scale * 0.0026).max(1.5)
+    }
+    fn round(c: [f32; 2], r: f32) -> Vec<[f32; 2]> {
+        (0..48)
+            .map(|i| {
+                let a = i as f32 / 48.0 * TAU;
+                [c[0] + a.cos() * r, c[1] + a.sin() * r]
+            })
+            .collect()
+    }
+    fn ring(&mut self, c: [f32; 2], r: f32, ink: Ink) {
+        let edge = self.edge();
+        self.stroke(&Self::round(c, r), true, edge, ink);
+    }
+    fn circle(&mut self, c: [f32; 2], r: f32, fill: Ink, edge: Ink) {
+        let points = Self::round(c, r);
+        self.shape(&points, fill, edge);
+    }
+    /// A filled shape without hollows, and its edge.
+    fn shape(&mut self, points: &[[f32; 2]], fill: Ink, edge: Ink) {
+        let n = points.len();
+        for i in (1..n - 1).step_by(2) {
+            let last = points[(i + 2).min(n - 1)];
+            self.quad([points[0], points[i], points[i + 1], last], [1.0; 4], fill);
+        }
+        let wide = self.edge();
+        self.stroke(points, true, wide, edge);
+    }
+    /// A piece of a ring with rounded corners.
+    fn wedge(&mut self, w: &Wedge, touched: bool, on: bool) {
+        let (fill, edge) = if touched {
+            (LIT, ICE)
+        } else if on {
+            (PICKED, fade(EDGE, 1.6))
+        } else {
+            (GLASS, EDGE)
+        };
+        let [inner, outer] = w.r;
+        let corner = ((outer - inner) * 0.16).min(0.018);
+        let mut angles = Vec::new();
+        // Close together where the corners turn.
+        let bend = corner / inner * 1.02;
+        let steps = [0.0, 0.03, 0.10, 0.22, 0.40, 0.65, 1.0];
+        angles.extend(steps.iter().map(|s| w.a[0] + s * bend));
+        let [from, to] = [w.a[0] + bend, w.a[1] - bend];
+        angles.extend((1..16).map(|i| from + (to - from) * i as f32 / 16.0));
+        angles.extend(steps.iter().rev().map(|s| w.a[1] - s * bend));
+        let rows: Vec<[[f32; 2]; 2]> = angles
+            .iter()
+            .map(|&t| {
+                let side = (t - w.a[0]).min(w.a[1] - t).max(0.0);
+                let cut = |r: f32| {
+                    let d = (corner - side * r).max(0.0);
+                    corner - (corner * corner - d * d).max(0.0).sqrt()
+                };
+                let at = |r: f32| [w.at[0] + t.cos() * r, w.at[1] + t.sin() * r];
+                [at(inner + cut(inner)), at(outer - cut(outer))]
+            })
+            .collect();
+        for pair in rows.windows(2) {
+            let ([p, q], [r, s]) = (pair[0], pair[1]);
+            self.quad([p, q, s, r], [1.0; 4], fill);
+        }
+        let path: Vec<_> = rows
+            .iter()
+            .map(|r| r[1])
+            .chain(rows.iter().rev().map(|r| r[0]))
+            .collect();
+        let wide = self.edge() * if on || touched { 1.4 } else { 1.0 };
+        self.stroke(&path, true, wide, edge);
+    }
+    /// An arrow head pointing `way`, its tip at `at`.
+    fn chevron(&mut self, at: [f32; 2], way: [f32; 2], size: f32, ink: Ink) {
+        let end = |side: f32| {
+            [
+                at[0] - way[0] * size * 0.7 + way[1] * side * size,
+                at[1] - way[1] * size * 0.7 + way[0] * side * size,
+            ]
+        };
+        let wide = (self.h * self.b.scale * 0.0042).max(2.0);
+        self.stroke(&[end(-1.0), at, end(1.0)], false, wide, ink);
+    }
+    /// Four arms from `from` to `to` away from `c`.
+    fn cross(&mut self, c: [f32; 2], [from, to]: [f32; 2], ink: Ink) {
+        for d in [[0.0, -1.0], [0.0, 1.0], [-1.0, 0.0], [1.0, 0.0]] {
+            let at = |r: f32| [c[0] + d[0] * r, c[1] + d[1] * r];
+            self.line(at(from), at(to), ink);
+        }
+    }
+    fn icon(&mut self, name: &str, c: [f32; 2], size: f32, ink: Ink) {
+        let color = self.color(ink, 1.0);
+        let [x, y] = [(c[0] - size / 2.0) * self.h, (c[1] - size / 2.0) * self.h];
+        let size = size * self.h;
+        self.b.sprite_scaled(self.a, name, x, y, size, size, color);
+    }
+    fn label(&mut self, key: &str, c: [f32; 2], ink: Ink) {
+        let text = crate::lang::get(key);
+        // Whole pixels to a letter's: blurred otherwise.
+        let scale = (self.h * self.b.scale * 0.0026).round().max(1.0) / self.b.scale;
+        let start = self.b.vertices.len();
+        let [x, y] = c.map(|v| v * self.h);
+        let width = HudBatch::text_width(self.a, &text);
+        let color = self.color(ink, 1.0);
+        self.b
+            .text(self.a, &text, x - width / 2.0, y - 4.0, color, false);
+        self.b.scale_since(start, x, y, scale, scale);
+    }
+}
+
+/// A placement of the style's, on top of Doge Client's own.
+pub(super) fn placed(control: Control, doge: Placement) -> Placement {
+    PLACES
+        .iter()
+        .find(|(c, ..)| *c == control)
+        .map_or(doge, |&(_, center, size)| Placement {
+            center,
+            size,
+            ..doge
+        })
+}
+
+#[cfg(test)]
+mod tests;

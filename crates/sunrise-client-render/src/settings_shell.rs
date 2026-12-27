@@ -498,6 +498,16 @@ pub(crate) fn slider_step(pos: f64, steps: Option<u32>, width: f32, forward: boo
     }
 }
 
+/// Doge Client: the player uses a touch screen, where nothing hovers a row: its slider shows at
+/// all times, so a finger sees what to drag or tap.
+static TOUCH: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(cfg!(target_os = "android"));
+
+/// Whether the sliders show at all times (`TOUCH`).
+pub(crate) fn set_touch(on: bool) {
+    TOUCH.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// A setting's row as the screen reads it.
 pub(crate) struct RowView<'a> {
     /// The whole caption ("Render Distance: 12 chunks"), for the narrator.
@@ -575,6 +585,7 @@ pub(crate) fn row(batch: &mut HudBatch, atlas: &HudAtlas, cols: &Columns, y: f32
     if live {
         crate::widgets::target_as(rect, kind);
     }
+    let track_shown = active || live && TOUCH.load(std::sync::atomic::Ordering::Relaxed);
     let color = if live { style::WHITE } else { style::muted() };
     let soft = if live { style::soft() } else { style::muted() };
     let ty = y + ((style::ROW - 8.0) / 2.0).floor();
@@ -590,16 +601,17 @@ pub(crate) fn row(batch: &mut HudBatch, atlas: &HudAtlas, cols: &Columns, y: f32
         // Where the control starts, and the value's text for a slider at rest.
         let start = match (switch, slider) {
             (Some(_), _) => right - style::CONTROL_H,
-            (None, Some(_)) if active => tx,
+            (None, Some(_)) if track_shown => tx,
             (None, Some(_)) => right - vw,
             (None, None) => right - vw - 18.0,
         };
         match (switch, slider) {
             (Some(on), _) => style::checkbox(batch, atlas, right, y, on, (lit, live)),
-            // A slider shows its track, the value on it, while it is pointed at, focused or held.
+            // A slider shows its track, the value on it, while it is pointed at, focused or held
+            // (on a touch screen at all times).
             (None, Some(position)) => {
                 let value = Text::literal(value);
-                if active {
+                if track_shown {
                     let states = style::SliderState {
                         hover,
                         focused,
@@ -1592,8 +1604,9 @@ pub(crate) trait Hosted {
     /// menus' other lists (`OptionsUi::list_button_at`).
     fn pressable_at(&mut self, s: &Settings, size: (f32, f32), at: (f32, f32)) -> bool;
     /// Starling: whether a finger at `at` is on a slider's row: it takes the slider only when it
-    /// moves clearly sideways, and scrolls the list otherwise (touch.rs, `prefer_slider`).
-    fn slider_at(&mut self, s: &Settings, size: (f32, f32), at: (f32, f32)) -> bool;
+    /// moves clearly sideways, and scrolls the list otherwise (touch.rs, `prefer_slider`). True
+    /// inside on the track itself, which a tap sets.
+    fn slider_at(&mut self, s: &Settings, size: (f32, f32), at: (f32, f32)) -> Option<bool>;
     /// `waiting`: the binding the host waits on.
     fn discard_draw(&mut self);
     fn draw_background(
@@ -1757,6 +1770,9 @@ pub(crate) struct Shell<S: Screen> {
     pub(crate) screen: S,
     scroll: ui::Scroll,
     dragging: Option<S::Row>,
+    /// Doge Client: the slider row pressed on its name, where, and its value then: a drag from
+    /// there moves the value by as much as the pointer moves.
+    grab: Option<(S::Row, f32, f64)>,
     focus: Option<Target<S::Page, S::Row>>,
     /// The focus came from this screen's keys, so it shows. A click only leaves it for the next
     /// key to go on from: a controller presses with a click and moves its own focus, which would
@@ -1808,6 +1824,7 @@ impl<S: Screen + Default> Default for Shell<S> {
             screen: S::default(),
             scroll: ui::Scroll::default(),
             dragging: None,
+            grab: None,
             focus: None,
             keyed: false,
             can_change_value: false,
@@ -2799,10 +2816,11 @@ impl<S: Screen + Default> Hosted for Shell<S> {
             )
         })
     }
-    fn slider_at(&mut self, s: &Settings, size: (f32, f32), at: (f32, f32)) -> bool {
+    fn slider_at(&mut self, s: &Settings, size: (f32, f32), at: (f32, f32)) -> Option<bool> {
         let view = self.view(s, size);
         self.row_at(&view, at)
-            .is_some_and(|(row, _)| matches!(row.value, Value::Slider { .. }))
+            .filter(|(row, _)| matches!(row.value, Value::Slider { .. }))
+            .map(|_| at.0 >= view.cols.track().0)
     }
     fn discard_draw(&mut self) {
         self.frame_draw = None;
@@ -3074,6 +3092,10 @@ impl<S: Screen + Default> Hosted for Shell<S> {
             self.focus = Some(Target::Row(row.id));
             // A press on the track sets the value there; on the name, only focuses.
             let track = (x >= cols.track().0).then(|| cols.slider_at(x));
+            self.grab = match row.value {
+                Value::Slider { position, .. } if track.is_none() => Some((row.id, x, position)),
+                _ => None,
+            };
             return (self.activate(s, row, shift, track, false), true);
         }
         (Vec::new(), false)
@@ -3094,6 +3116,18 @@ impl<S: Screen + Default> Hosted for Shell<S> {
             self.picked = None;
             self.scroll.drag(y, cols.top, cols.bottom, view.content);
             return (true, Vec::new());
+        }
+        if let Some((row, from, position)) = self.grab {
+            let room = f64::from(cols.track().1) - 10.0;
+            let moved = f64::from(x - from) / room;
+            if self.dragging.is_none() && moved == 0.0 {
+                return (false, Vec::new());
+            }
+            self.dragging = Some(row);
+            self.screen
+                .slide(s, row, (position + moved).clamp(0.0, 1.0));
+            self.did(&[DRAGGED]);
+            return (true, vec![DRAGGED]);
         }
         if let Some(row) = self.dragging {
             self.screen.slide(s, row, cols.slider_at(x));
@@ -3121,6 +3155,7 @@ impl<S: Screen + Default> Hosted for Shell<S> {
     fn release_with_outcome(&mut self) -> (Option<Vec<Output>>, bool) {
         let scrolled = self.scroll.held();
         self.scroll.release();
+        self.grab = None;
         if self.dragging.take().is_some() {
             (Some(self.screen.slider_released()), true)
         } else {
@@ -3129,6 +3164,7 @@ impl<S: Screen + Default> Hosted for Shell<S> {
     }
     fn cancel_drag(&mut self) {
         self.dragging = None;
+        self.grab = None;
         self.scroll.release();
     }
     fn reveal(&mut self, s: &Settings, size: (f32, f32), [x, y, w, h]: [f32; 4]) -> Option<f32> {

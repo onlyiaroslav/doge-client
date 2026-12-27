@@ -962,8 +962,8 @@ impl crate::game::ClientGame<'_> {
                 self.client.touch.pointer.prefer_drag();
             } else if self.on_options_button(p) {
                 self.client.touch.pointer.prefer_scroll();
-            } else if self.on_options_slider(p) {
-                self.client.touch.pointer.prefer_slider();
+            } else if let Some(on_track) = self.on_options_slider(p) {
+                self.client.touch.pointer.prefer_slider(on_track);
             }
         }
         let gui_scale =
@@ -1007,6 +1007,7 @@ impl crate::game::ClientGame<'_> {
 
     /// Once per loop iteration, before the pads are read.
     pub(super) fn touch_frame(&mut self, event_loop: &dyn EventLoopCtl) {
+        sunrise_client::options_ui::OptionsUi::set_touch(self.touch_shown());
         self.touch_keys_flush(event_loop);
         #[cfg(target_os = "android")]
         if self.mobile_controls_enabled() {
@@ -1419,10 +1420,11 @@ impl crate::game::ClientGame<'_> {
     }
 
     /// Whether a finger landing at window pixel `p` is on a slider of the settings pages, which
-    /// it takes only moving clearly sideways (`TouchPointer::prefer_slider`).
-    fn on_options_slider(&mut self, p: [f32; 2]) -> bool {
+    /// it takes only moving clearly sideways (`TouchPointer::prefer_slider`); true inside on the
+    /// slider's track.
+    fn on_options_slider(&mut self, p: [f32; 2]) -> Option<bool> {
         if self.client.screen != Screen::Options {
-            return false;
+            return None;
         }
         let size = self
             .client

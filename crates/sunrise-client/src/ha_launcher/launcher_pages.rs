@@ -384,7 +384,7 @@ pub(super) enum Action {
     ToggleTouchUiVibrate,
     ToggleControlHub,
     ToggleAutoJump,
-    /// The built-in buttons' look: Doge Client's or classic Bedrock's.
+    /// The built-in buttons' look: Doge Client's, its Arc wheel or classic Bedrock's.
     TouchLook,
     ToggleInventoryControls,
     // Theme customization actions (Settings -> Launcher Settings -> Theme)
@@ -4720,10 +4720,11 @@ impl Launcher {
 
                 let style = touch_cfg.control_style;
                 let is_mcpe = style == crate::ha_launcher::client::touch::ControlStyle::Mcpe;
-                let look_str = if touch_cfg.doge_look {
-                    "Doge Client ›"
-                } else {
-                    "Bedrock ›"
+                use crate::ha_launcher::client::touch::Look;
+                let look_str = match touch_cfg.look() {
+                    Look::Doge => "Doge Client ›",
+                    Look::Arc => "Arc ›",
+                    Look::Bedrock => "Bedrock ›",
                 };
                 let is_goy = style == crate::ha_launcher::client::touch::ControlStyle::GoyControl;
                 let sys_name = style.label();
@@ -4904,7 +4905,7 @@ impl Launcher {
                     ),
                     (
                         "Button style",
-                        "Doge Client's round buttons, or classic Bedrock squares",
+                        "Doge Client's round buttons, the Arc aim wheel or classic Bedrock squares",
                         SettingControl::Button(look_str, Action::TouchLook, false),
                     ),
                     (
@@ -5553,6 +5554,7 @@ impl Launcher {
                     self.catalog.config.super_perf_mode || self.catalog.config.battery_perf_mode,
                 );
                 self.catalog.config.save(&self.home)?;
+                self.catalog.config.apply_modes_to_game(&self.home);
                 self.catalog.config.apply_experimental_to_game(&self.home);
                 self.catalog.status = if self.catalog.config.super_perf_mode {
                     "Super Performance Mode enabled: fast chunk culling, minimal particles & Vulkan batching."
@@ -5571,6 +5573,7 @@ impl Launcher {
                     self.catalog.config.super_perf_mode || self.catalog.config.battery_perf_mode,
                 );
                 self.catalog.config.save(&self.home)?;
+                self.catalog.config.apply_modes_to_game(&self.home);
                 self.catalog.config.apply_experimental_to_game(&self.home);
                 self.catalog.status = if self.catalog.config.battery_perf_mode {
                     "Battery Performance Mode enabled: 60 FPS cap with VSync and balanced workers."
@@ -5585,6 +5588,7 @@ impl Launcher {
                     self.catalog.config.battery_perf_mode = false;
                 }
                 self.catalog.config.save(&self.home)?;
+                self.catalog.config.apply_modes_to_game(&self.home);
                 self.catalog.config.apply_experimental_to_game(&self.home);
                 self.catalog.status = if self.catalog.config.max_fps_mode {
                     "Max FPS Mode enabled: 260 FPS uncapped with VSync disabled."
@@ -5848,7 +5852,14 @@ impl Launcher {
                 self.modify_touch_settings(|t| t.vibrate = !t.vibrate);
             }
             Some(Action::TouchLook) => {
-                self.modify_touch_settings(|t| t.take_look(!t.doge_look));
+                use crate::ha_launcher::client::touch::Look;
+                self.modify_touch_settings(|t| {
+                    t.take_look(match t.look() {
+                        Look::Doge => Look::Arc,
+                        Look::Arc => Look::Bedrock,
+                        Look::Bedrock => Look::Doge,
+                    });
+                });
             }
             Some(Action::ToggleAutoJump) => {
                 self.modify_game_settings(|s| s.auto_jump = !s.auto_jump);
@@ -6325,6 +6336,7 @@ impl Launcher {
                 self.catalog.config.disable_game_animations = next;
                 crate::ha_launcher::client::ui_theme::motion::set_game_animations_disabled(next);
                 self.catalog.config.save(&self.home)?;
+                self.catalog.config.apply_modes_to_game(&self.home);
                 self.catalog.config.apply_experimental_to_game(&self.home);
                 self.modify_touch_settings(|t| t.disable_game_animations = next);
                 self.catalog.status = if next {

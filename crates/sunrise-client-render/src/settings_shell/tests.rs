@@ -372,6 +372,31 @@ fn a_press_on_the_track_slides_and_on_the_name_only_focuses() {
 }
 
 #[test]
+fn a_drag_from_a_slider_s_name_moves_its_value_by_as_much_and_can_be_done_again() {
+    let mut s = Settings::default();
+    let mut shell = Shell::<Probe>::default();
+    let at = middle_of(&mut shell, SLIDER, SIZE);
+    let (_, width) = Columns::of(SIZE.0, SIZE.1).track();
+    let quarter = (width - 10.0) / 4.0;
+    for expected in [0.25, 0.5] {
+        assert!(
+            shell
+                .click(&mut s, at, SIZE, false, false, false)
+                .is_empty()
+        );
+        let to = (at.0 + quarter, at.1);
+        assert_eq!(
+            shell.click(&mut s, to, SIZE, true, false, false),
+            vec![DRAGGED]
+        );
+        assert!((shell.screen.slider - expected).abs() < 1e-3);
+        assert!(shell.release().is_some());
+        // Let go, the pointer moves nothing.
+        assert!(shell.click(&mut s, at, SIZE, true, false, false).is_empty());
+    }
+}
+
+#[test]
 fn the_keyboard_walks_the_live_rows_past_the_view_and_presses_them() {
     let mut s = Settings::default();
     let mut shell = Shell::<Probe>::default();

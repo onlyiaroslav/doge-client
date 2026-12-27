@@ -43,8 +43,8 @@ LABEL = "Doge Client"
 # CI builds, signed with that repository's test key: the release key stays out of it.
 DEV_SUFFIX = ".dev"
 VARIANTS = {"dev": (DEV_SUFFIX, " Dev"), "preview": (".preview", " Preview")}
-VERSION_NAME = "0.6.2"
-VERSION_CODE = 8
+VERSION_NAME = "0.6.3"
+VERSION_CODE = 9
 MIN_SDK = 26  # AAudio (cpal)
 TARGET_SDK = 35
 PLATFORM = 36

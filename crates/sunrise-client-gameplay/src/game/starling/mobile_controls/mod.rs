@@ -273,6 +273,12 @@ impl crate::game::ClientGame<'_> {
     pub(in crate::game) fn mobile_frame(&mut self, events: &dyn super::event_loop::EventLoopCtl) {
         self.mobile_init();
         self.client.mobile.ui.hub_visible = self.client.mobile.controls.settings.show_control_hub;
+        // The hub's Auto Jump shows the game's own option, not the copy the controls' file keeps:
+        // once Options or the launcher changed it the two differed, and a tap on the hub's row
+        // only set the value the game already had.
+        let auto_jump = self.client.settings.auto_jump;
+        self.client.mobile.controls.settings.auto_jump = auto_jump;
+        self.client.settings.touch.auto_jump = auto_jump;
         self.client.mobile.ui.pause_in_background =
             self.client.settings.file.bool("pauseOnLostFocus");
         let title = self.client.title.0.as_ref().filter(|t| {
@@ -439,6 +445,16 @@ impl crate::game::ClientGame<'_> {
             }
         }
         self.touch_gyro();
+        // The Arc style's turn wedges: the camera turns for as long as a finger is on one.
+        let rate = self.client.mobile.controls.turn_rate();
+        if rate != 0. && !in_menu && !editing && self.client.focused {
+            let way = if self.client.settings.invert_x {
+                -1.
+            } else {
+                1.
+            };
+            self.turn_player(f64::from(rate * way * dt) / 0.15, 0.);
+        }
     }
     pub(in crate::game) fn mobile_draw(&self, b: &mut HudBatch) {
         use sunrise_client::android_control_ui as ui;
@@ -647,7 +663,9 @@ impl crate::game::ClientGame<'_> {
         }
         let [left, top, right, bottom] = self.hud_safe_insets(&b);
         if t.phase == TouchPhase::Started
-            && !self.client.mobile.controls.control_at_point(n)
+            // The stick comes to a finger anywhere at its side, but not over the slots.
+            && (!self.client.mobile.controls.control_at_point(n)
+                || self.client.mobile.controls.stick_gives_way(n))
             && let Some(slot) = sunrise_client::android_controls::hotbar_slot(
                 b.width - left - right,
                 b.height - top - bottom,
@@ -1666,14 +1684,14 @@ impl crate::game::ClientGame<'_> {
                     self.android_sync_pointer();
                 }
                 InGameMenuAction::SetControlStyle(style) => self.set_control_style(style),
-                InGameMenuAction::SetDogeLook(doge) => {
+                InGameMenuAction::SetLook(look) => {
                     use sunrise_client::android_controls::ControlStyle;
                     if self.client.mobile.controls.settings.control_style != ControlStyle::Mcpe {
                         self.set_control_style(ControlStyle::Mcpe);
                     }
                     self.client.mobile.controls.clear();
                     let settings = &mut self.client.mobile.controls.settings;
-                    settings.take_look(doge);
+                    settings.take_look(look);
                     let _ = settings.save();
                 }
                 InGameMenuAction::SelectPreset(preset_id) => {
@@ -1848,7 +1866,7 @@ impl crate::game::ClientGame<'_> {
                     }
                 }
                 InGameMenuAction::ToggleAutoJump => {
-                    let next = !self.client.mobile.controls.settings.auto_jump;
+                    let next = !self.client.settings.auto_jump;
                     self.client.mobile.controls.settings.auto_jump = next;
                     self.client.settings.auto_jump = next;
                     if let Some(player) = &mut self.player {

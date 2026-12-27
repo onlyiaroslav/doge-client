@@ -188,10 +188,13 @@ impl Loading {
     }
 
     /// Whether `touch` lands on a slider of the options' settings pages, which it takes only
-    /// moving clearly sideways (`TouchPointer::prefer_slider`).
-    pub(in crate::game) fn menu_options_slider_at(&mut self, touch: &winit::event::Touch) -> bool {
+    /// moving clearly sideways (`TouchPointer::prefer_slider`); true inside on the slider's track.
+    pub(in crate::game) fn menu_options_slider_at(
+        &mut self,
+        touch: &winit::event::Touch,
+    ) -> Option<bool> {
         if !self.menu.options_open || self.gui.is_none() {
-            return false;
+            return None;
         }
         let batch = HudBatch::new(
             self.menu_size(),

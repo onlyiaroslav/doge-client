@@ -636,13 +636,24 @@ impl OptionsUi {
     }
 
     /// Whether `cursor` is on a slider of the settings shell's pages, which a finger takes only
-    /// moving clearly sideways (touch.rs, `prefer_slider`).
-    pub fn list_slider_at(&mut self, s: &Settings, size: (f32, f32), cursor: (f32, f32)) -> bool {
+    /// moving clearly sideways (touch.rs, `prefer_slider`); true inside on the slider's track,
+    /// which a tap sets.
+    pub fn list_slider_at(
+        &mut self,
+        s: &Settings,
+        size: (f32, f32),
+        cursor: (f32, f32),
+    ) -> Option<bool> {
         if self.resource_error.is_some() || self.painting() {
-            return false;
+            return None;
         }
         self.shell_mut()
-            .is_some_and(|shell| shell.slider_at(s, size, cursor))
+            .and_then(|shell| shell.slider_at(s, size, cursor))
+    }
+
+    /// Whether the player uses a touch screen: the settings pages then show every slider's track.
+    pub fn set_touch(on: bool) {
+        crate::settings_shell::set_touch(on);
     }
 
     /// A lifted finger no longer hovers a button. Text editing retains its focus.

@@ -173,7 +173,7 @@ pub enum InGameMenuAction {
     OpenControlEditor,
     SetControlStyle(crate::android_controls::ControlStyle),
     /// The built-in buttons, as Doge Client draws and places them or as classic Bedrock does.
-    SetDogeLook(bool),
+    SetLook(crate::android_controls::Look),
     SelectPreset(String),
     /// The system's file picker, for another launcher's layout (Zalith Launcher 2, MojoLauncher):
     /// the imports make a GoyControl preset of it and the controls take it.
@@ -2649,16 +2649,18 @@ impl TouchUi {
                 // Tab 1: Controls
                 let mode_y = body_y + 18.0;
                 let half_w = (cw - 10.0) * 0.5;
-                let third = (cw - 16.0) / 3.0;
+                let quarter = (cw - 24.0) / 4.0;
+                use crate::android_controls::Look;
                 for (i, action) in [
-                    InGameMenuAction::SetDogeLook(true),
-                    InGameMenuAction::SetDogeLook(false),
+                    InGameMenuAction::SetLook(Look::Doge),
+                    InGameMenuAction::SetLook(Look::Arc),
+                    InGameMenuAction::SetLook(Look::Bedrock),
                     InGameMenuAction::SetControlStyle(ControlStyle::GoyControl),
                 ]
                 .into_iter()
                 .enumerate()
                 {
-                    if inside([cx + i as f32 * (third + 8.0), mode_y, third, 46.0]) {
+                    if inside([cx + i as f32 * (quarter + 8.0), mode_y, quarter, 46.0]) {
                         return Some(action);
                     }
                 }
@@ -3372,25 +3374,28 @@ impl TouchUi {
                 ui.text(Face::SemiBold, 10.2, cx, body_y, muted_c, "CONTROL MODE");
                 let mode_y = body_y + 18.0;
                 let half_w = (cw - 10.0) * 0.5;
-                let third = (cw - 16.0) / 3.0;
+                let quarter = (cw - 24.0) / 4.0;
                 let is_mcpe = settings.control_style == ControlStyle::Mcpe;
+                use crate::android_controls::Look;
+                let look = settings.look();
                 for (i, (title, sub, sel)) in [
+                    ("Doge", "Round buttons", is_mcpe && look == Look::Doge),
+                    ("Arc", "Aim wheel", is_mcpe && look == Look::Arc),
                     (
-                        "Doge Client",
-                        "Round, two thumbs",
-                        is_mcpe && settings.doge_look,
+                        "Bedrock",
+                        "Classic squares",
+                        is_mcpe && look == Look::Bedrock,
                     ),
-                    ("Bedrock", "Classic squares", is_mcpe && !settings.doge_look),
                     ("GoyControl", "All your own", !is_mcpe),
                 ]
                 .into_iter()
                 .enumerate()
                 {
-                    let rx = cx + i as f32 * (third + 8.0);
+                    let rx = cx + i as f32 * (quarter + 8.0);
                     ui.rounded(
                         rx,
                         mode_y,
-                        third,
+                        quarter,
                         46.0,
                         11.0,
                         if sel { card_sel } else { card_bg },
@@ -3398,7 +3403,7 @@ impl TouchUi {
                     ui.stroke_rounded(
                         rx,
                         mode_y,
-                        third,
+                        quarter,
                         46.0,
                         11.0,
                         if sel { 1.6 } else { 1.0 },
@@ -3418,8 +3423,17 @@ impl TouchUi {
                     if sel {
                         ui.rounded(rad_x + 3.5, rad_y + 3.5, 7.0, 7.0, 3.5, accent_hi);
                     }
-                    ui.text(Face::SemiBold, 11.0, rx + 31.0, mode_y + 7.0, text_c, title);
-                    ui.text(Face::Regular, 9.0, rx + 31.0, mode_y + 25.0, muted_c, sub);
+                    let title = ui.fit_text(Face::SemiBold, 11.0, title, quarter - 35.0);
+                    ui.text(
+                        Face::SemiBold,
+                        11.0,
+                        rx + 31.0,
+                        mode_y + 7.0,
+                        text_c,
+                        &title,
+                    );
+                    let sub = ui.fit_text(Face::Regular, 9.0, sub, quarter - 35.0);
+                    ui.text(Face::Regular, 9.0, rx + 31.0, mode_y + 25.0, muted_c, &sub);
                 }
 
                 // 2. Dynamic System Controls Section

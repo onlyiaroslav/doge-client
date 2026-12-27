@@ -598,6 +598,9 @@ pub struct Settings {
     /// How the built-in buttons look, stand and answer: Doge Client's way, or classic Bedrock's.
     #[serde(default = "default_true")]
     pub doge_look: bool,
+    /// Doge Client's Arc style over that look (`arc`): a wheel for the right thumb, and wedges.
+    #[serde(default)]
+    pub arc_look: bool,
     #[serde(default = "default_floating_pos")]
     pub floating_menu_pos: [f32; 2],
     #[serde(default)]
@@ -741,6 +744,7 @@ impl Default for Settings {
             joystick_style: JoystickStyle::default(),
             doge_controls: false,
             doge_look: true,
+            arc_look: false,
             floating_menu_pos: default_floating_pos(),
             snap_to_grid: false,
             layouts,
@@ -1413,7 +1417,7 @@ impl Settings {
         loaded.invert_y = prev_invert_y;
         loaded.virtual_mouse_enabled = prev_vm_enabled;
         loaded.keyboard_button = self.keyboard_button;
-        loaded.take_look(self.doge_look);
+        loaded.take_look(self.look());
         loaded.avoid_cutout = self.avoid_cutout;
         loaded.virtual_mouse_sensitivity = prev_vm_sens;
         loaded.virtual_mouse_pointer_scale = prev_pointer_scale;

@@ -35,9 +35,11 @@ use sunrise_world::registry::BlockStateId;
 use winit::event::{Touch, TouchPhase};
 
 /// How far the overlay reaches from the player, in blocks, and how many blocks and boxes at most.
-const REACH: [i32; 3] = [20, 16, 20];
-const MOST_GHOSTS: usize = 1200;
+const REACH: [i32; 3] = [40, 28, 40];
+const MOST_GHOSTS: usize = 2000;
 const MOST_MARKS: usize = 250;
+/// How many places are compared in one frame: a big building takes a few frames, not one long one.
+const LOOKS: i32 = 32_000;
 /// How often the world is compared again while nothing moves.
 const COMPARE_EVERY: Duration = Duration::from_millis(500);
 /// A ghost is a hair smaller than a block, so it never fights with a face beside it.
@@ -166,6 +168,9 @@ struct Placement {
     #[serde(default)]
     layers: Layers,
     shown: bool,
+    /// The card with the next block to place is put away.
+    #[serde(default)]
+    guide_off: bool,
 }
 
 /// A place in the turned box, back in the file's.
@@ -212,6 +217,27 @@ struct Overlay {
     made: Option<Instant>,
     ghosts: Vec<Vertex>,
     marks: Vec<([i32; 3], u32)>,
+    /// The nearest block still to place, its item and its name.
+    next: Option<Next>,
+    /// How many are still to place in reach.
+    left: usize,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Next {
+    at: [i32; 3],
+    item: String,
+    name: String,
+}
+
+/// The world being compared around `anchor`, up to layer `y`.
+#[derive(Default)]
+struct Scan {
+    anchor: [i32; 3],
+    y: Option<i32>,
+    missing: Vec<(i32, [i32; 3], BlockStateId)>,
+    marks: Vec<([i32; 3], u32)>,
+    left: usize,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -248,6 +274,10 @@ enum Act {
     Layer(i32),
     /// The lowest layer with something still to place.
     Unfinished,
+    /// Takes the next block to place in the hand, from the hotbar.
+    Pick,
+    /// The card about it, or none.
+    Guide,
     /// Materials of the shown layers alone, or of them all.
     Shown,
 }
@@ -307,6 +337,7 @@ pub struct Schematics {
     /// How many rows the page drawn last had room for.
     rows: Cell<usize>,
     overlay: Overlay,
+    scan: Option<Scan>,
     /// The world and dimension whose placement was looked for.
     looked: Option<[String; 2]>,
     buttons: RefCell<Vec<([f32; 4], Act)>>,
@@ -349,6 +380,18 @@ fn list_files() -> Vec<String> {
         .unwrap_or_default();
     files.sort_by_key(|n| n.to_lowercase());
     files
+}
+
+/// An item's name in the game's language.
+fn item_name(item: &str) -> String {
+    let key = item.replace(':', ".");
+    let short = item.rsplit(':').next().unwrap_or(item).replace('_', " ");
+    let name = lang::get_or(&format!("item.{key}"), "");
+    if name.is_empty() {
+        lang::get_or(&format!("block.{key}"), &short)
+    } else {
+        name
+    }
 }
 
 /// The items `block` takes, when `item` is the one that places it: none for the half of a door, a
@@ -625,30 +668,32 @@ impl crate::game::ClientGame<'_> {
         }
     }
 
-    /// The overlay made again around `anchor`: what is missing, nearest first when there is too
-    /// much, and the blocks in the way.
-    fn make_schematic_overlay(&self, anchor: [i32; 3], slots: &mut Vec<u32>) -> Overlay {
-        let mut overlay = Overlay {
-            anchor,
-            made: Some(Instant::now()),
-            ..Overlay::default()
-        };
+    /// Compares some more of the world with the building, about `most` places of it; true once
+    /// all in reach is compared.
+    fn scan_schematic(&self, scan: &mut Scan, most: i32) -> bool {
         let Some(building) = self.schematic_here() else {
-            return overlay;
+            return true;
         };
+        let anchor = scan.anchor;
         let origin = building.placement.origin;
         let size = building.size();
         let feet = self.schematic_feet();
         let low: [i32; 3] = std::array::from_fn(|i| (anchor[i] - REACH[i] - origin[i]).max(0));
         let high: [i32; 3] =
             std::array::from_fn(|i| (anchor[i] + REACH[i] - origin[i]).min(size[i] - 1));
-        let mut missing: Vec<(i32, [i32; 3], BlockStateId)> = Vec::new();
+        if (0..3).any(|i| low[i] > high[i]) {
+            return true;
+        }
         let far = |at: [i32; 3]| {
             (0..3)
                 .map(|i| (at[i] + origin[i] - anchor[i]).pow(2))
                 .sum::<i32>()
         };
-        for y in (low[1]..=high[1]).filter(|&y| building.shows(y, feet[1])) {
+        let from = scan.y.unwrap_or(low[1]).max(low[1]);
+        let slice = ((high[0] - low[0] + 1) * (high[2] - low[2] + 1)).max(1);
+        let to = from.saturating_add((most / slice).max(1)).min(high[1] + 1);
+        scan.y = Some(to);
+        for y in (from..to).filter(|&y| building.shows(y, feet[1])) {
             for z in low[2]..=high[2] {
                 for x in low[0]..=high[0] {
                     let at = [x, y, z];
@@ -666,6 +711,7 @@ impl crate::game::ClientGame<'_> {
                         Verdict::Wrong => RED,
                         Verdict::Turned => YELLOW,
                         Verdict::Missing => {
+                            scan.left += 1;
                             // Nothing shows of one with ghosts on every side.
                             let buried = [
                                 [1, 0, 0],
@@ -684,21 +730,58 @@ impl crate::game::ClientGame<'_> {
                                     })
                             });
                             if !buried {
-                                missing.push((far(at), at, wanted));
+                                scan.missing.push((far(at), at, wanted));
                             }
                             continue;
                         }
                     };
-                    overlay.marks.push(([wx, wy, wz], mark));
+                    scan.marks.push(([wx, wy, wz], mark));
                 }
             }
         }
-        if overlay.marks.len() > MOST_MARKS {
-            overlay
-                .marks
-                .sort_by_key(|(at, _)| (0..3).map(|i| (at[i] - anchor[i]).pow(2)).sum::<i32>());
-            overlay.marks.truncate(MOST_MARKS);
+        to > high[1]
+    }
+
+    /// What was compared, made ready to draw: what is missing, nearest first when there is too
+    /// much, and the blocks in the way.
+    fn make_schematic_overlay(&self, scan: Scan, slots: &mut Vec<u32>) -> Overlay {
+        let Scan {
+            anchor,
+            mut missing,
+            mut marks,
+            left,
+            ..
+        } = scan;
+        let mut overlay = Overlay {
+            anchor,
+            made: Some(Instant::now()),
+            left,
+            ..Overlay::default()
+        };
+        let Some(building) = self.schematic_here() else {
+            return overlay;
+        };
+        let origin = building.placement.origin;
+        if marks.len() > MOST_MARKS {
+            marks.sort_by_key(|(at, _)| (0..3).map(|i| (at[i] - anchor[i]).pow(2)).sum::<i32>());
+            marks.truncate(MOST_MARKS);
         }
+        overlay.marks = marks;
+        let next = missing
+            .iter()
+            .min_by_key(|m| m.0)
+            .and_then(|&(_, at, state)| {
+                let block = building.schematic.palette.get(building.index(at))?;
+                let item = &self.common.res.behaviours().data(state).item;
+                let item =
+                    items_of(block, item).map_or_else(|| block.name.clone(), |(item, _)| item);
+                Some(Next {
+                    at: std::array::from_fn(|i| at[i] + origin[i]),
+                    name: item_name(&item),
+                    item,
+                })
+            });
+        overlay.next = next;
         if missing.len() > MOST_GHOSTS {
             missing.select_nth_unstable_by_key(MOST_GHOSTS, |m| m.0);
             missing.truncate(MOST_GHOSTS);
@@ -752,10 +835,28 @@ impl crate::game::ClientGame<'_> {
         }
         let eye = camera.floor().as_ivec3().to_array();
         let old = &self.client.schematics.overlay;
-        let moved = (0..3).any(|i| (eye[i] - old.anchor[i]).abs() > 3);
-        if moved || old.made.is_none_or(|t| t.elapsed() >= COMPARE_EVERY) {
-            self.client.schematics.overlay = self.make_schematic_overlay(eye, slots);
+        // The player changed something of the building: all of it now, not over some frames.
+        let changed = old.made.is_none();
+        let due = (0..3).any(|i| (eye[i] - old.anchor[i]).abs() > 3)
+            || old.made.is_some_and(|t| t.elapsed() >= COMPARE_EVERY);
+        let had = old.left;
+        let mut scan = match self.client.schematics.scan.take() {
+            Some(scan) if !changed => Some(scan),
+            _ => (changed || due).then(|| Scan {
+                anchor: eye,
+                ..Scan::default()
+            }),
+        };
+        let most = if changed { i32::MAX } else { LOOKS };
+        if scan.as_mut().is_some_and(|s| self.scan_schematic(s, most)) {
+            if let Some(scan) = scan.take() {
+                self.client.schematics.overlay = self.make_schematic_overlay(scan, slots);
+            }
+            if had > 0 && !changed && self.client.schematics.overlay.left == 0 {
+                self.finish_schematic_layer();
+            }
         }
+        self.client.schematics.scan = scan;
         let overlay = &self.client.schematics.overlay;
         if overlay.ghosts.is_empty() {
             return;
@@ -771,6 +872,37 @@ impl crate::game::ClientGame<'_> {
         out.push(f32::MAX, 0, start..out.verts.len());
     }
 
+    /// The last block of the one layer shown was placed: on to the next with something to place.
+    fn finish_schematic_layer(&mut self) {
+        let Some(building) = self.schematic_here() else {
+            return;
+        };
+        let Layers::One(layer) = building.placement.layers else {
+            return;
+        };
+        let count = self.count_schematic();
+        let open = |l: &[u32; 2]| l[0] < l[1];
+        if count.layers.get(layer as usize).is_some_and(open) {
+            return;
+        }
+        let next = (layer as usize + 1..count.layers.len()).find(|&y| open(&count.layers[y]));
+        if let (Some(y), Some(building)) = (next, &mut self.client.schematics.building) {
+            building.placement.layers = Layers::One(y as i32);
+            self.client.schematics.overlay.made = None;
+            self.save_schematic();
+        }
+    }
+
+    /// The hotbar's slot with the next block to place.
+    fn next_block_slot(&self) -> Option<usize> {
+        let next = self.client.schematics.overlay.next.as_ref()?;
+        (0..9).find(|&slot| {
+            self.common
+                .stack_in(slot)
+                .is_some_and(|s| *s.item == *next.item)
+        })
+    }
+
     /// The building's box and the blocks that are not as they should be.
     pub(in crate::game::client_side) fn schematic_gizmos(&self, g: &mut Gizmos) {
         let Some(building) = self.schematic_here() else {
@@ -780,6 +912,12 @@ impl crate::game::ClientGame<'_> {
         let size = building.size();
         let high = std::array::from_fn(|i| low[i] + f64::from(size[i]));
         g.cuboid(low, high, GOLD, 2.5);
+        if let Some(next) = &self.client.schematics.overlay.next
+            && !building.placement.guide_off
+        {
+            let low = next.at.map(|v| f64::from(v) - 0.004);
+            g.cuboid_on_top(low, low.map(|v| v + 1.008), GOLD, 3.5);
+        }
         for (at, ink) in &self.client.schematics.overlay.marks {
             let low = at.map(|v| f64::from(v) - 0.004);
             g.cuboid_on_top(low, low.map(|v| v + 1.008), *ink, 2.5);
@@ -857,32 +995,23 @@ impl crate::game::ClientGame<'_> {
         }
         let mut materials: Vec<Material> = by_item
             .into_iter()
-            .map(|(item, [placed, wanted])| {
-                let key = item.replace(':', ".");
-                let short = item.rsplit(':').next().unwrap_or(&item).replace('_', " ");
-                let name = lang::get_or(&format!("item.{key}"), "");
-                Material {
-                    name: if name.is_empty() {
-                        lang::get_or(&format!("block.{key}"), &short)
-                    } else {
-                        name
-                    },
-                    carried: (0..OWN_SLOTS)
-                        .filter_map(|slot| self.common.stack_in(slot))
-                        .chain(self.common.offhand.as_ref())
-                        .filter(|s| *s.item == *item)
-                        .map(|s| s.count)
-                        .sum(),
-                    stack: self
-                        .common
-                        .res
-                        .items()
-                        .get(&item)
-                        .map_or(64, |i| i.max_stack),
-                    item,
-                    placed,
-                    wanted,
-                }
+            .map(|(item, [placed, wanted])| Material {
+                name: item_name(&item),
+                carried: (0..OWN_SLOTS)
+                    .filter_map(|slot| self.common.stack_in(slot))
+                    .chain(self.common.offhand.as_ref())
+                    .filter(|s| *s.item == *item)
+                    .map(|s| s.count)
+                    .sum(),
+                stack: self
+                    .common
+                    .res
+                    .items()
+                    .get(&item)
+                    .map_or(64, |i| i.max_stack),
+                item,
+                placed,
+                wanted,
             })
             .collect();
         materials.sort_by_key(|m| std::cmp::Reverse(m.left()));
@@ -1026,6 +1155,12 @@ impl crate::game::ClientGame<'_> {
                 }
                 return;
             }
+            Act::Pick => {
+                if let Some(slot) = self.next_block_slot() {
+                    self.selected = slot;
+                }
+                return;
+            }
             Act::Shown => {
                 self.client.schematics.only_shown ^= true;
                 self.client.schematics.page = 0;
@@ -1046,6 +1181,7 @@ impl crate::game::ClientGame<'_> {
                     turns: 0,
                     layers: Layers::All,
                     shown: true,
+                    guide_off: false,
                 });
                 return;
             }
@@ -1067,6 +1203,7 @@ impl crate::game::ClientGame<'_> {
                     p.shown = true;
                 }
                 Act::Show => p.shown = !p.shown,
+                Act::Guide => p.guide_off = !p.guide_off,
                 Act::Shift([ahead, right, up]) => {
                     let [a, r] = ways(yaw);
                     p.origin[0] += a[0] * ahead + r[0] * right;
@@ -1133,6 +1270,14 @@ impl crate::game::ClientGame<'_> {
         true
     }
 
+    /// The card with the next block shows: a building is here and something of it is missing.
+    fn guides(&self) -> bool {
+        self.schematic_here()
+            .is_some_and(|b| !b.placement.guide_off)
+            && self.client.schematics.overlay.next.is_some()
+            && !self.client.chat_ui.hide_gui
+    }
+
     /// A page is over the pause menu: the other buttons give way.
     pub(in crate::game) fn schematics_open(&self) -> bool {
         !matches!(self.client.schematics.panel, Panel::Closed | Panel::Moving)
@@ -1140,6 +1285,10 @@ impl crate::game::ClientGame<'_> {
 
     pub(in crate::game) fn draw_schematics(&mut self, batch: &mut HudBatch) {
         self.poll_schematics();
+        // Back in the game with a page open: the page is done with.
+        if self.client.screen == Screen::Playing && self.schematics_open() {
+            self.client.schematics.panel = Panel::Closed;
+        }
         let schematics = &self.client.schematics;
         schematics.buttons.borrow_mut().clear();
         schematics.area.set([0.0; 4]);
@@ -1149,6 +1298,7 @@ impl crate::game::ClientGame<'_> {
         let paused = self.client.screen == Screen::Paused && !self.addon_page_open();
         match schematics.panel {
             Panel::Moving if self.client.screen == Screen::Playing => {}
+            Panel::Closed if self.client.screen == Screen::Playing && self.guides() => {}
             _ if !paused => return,
             _ => {}
         }
@@ -1162,7 +1312,18 @@ impl crate::game::ClientGame<'_> {
             Panel::Moving if paused => Panel::Closed,
             panel => panel,
         };
+        let slot = self.next_block_slot();
         let area = match panel {
+            Panel::Closed if !paused => {
+                let icon = 16.0 * ui.batch.scale / ui.density;
+                schematics.draw_guide(
+                    &mut ui,
+                    &mut drawn,
+                    (feet, slot.is_some()),
+                    icon,
+                    &mut icons,
+                )
+            }
             Panel::Closed => {
                 let title = tr("title");
                 super::panel::corner(
@@ -1375,11 +1536,15 @@ impl Schematics {
         progress(ui, [x, y, left, 8.0], placed, wanted);
         y += 24.0;
         let unfinished = self.count.layers.iter().any(|[p, n]| p < n);
+        let half = (left - 8.0) / 2.0;
         if unfinished {
-            let rect = [x, y, left, TALL];
+            let rect = [x, y, half, TALL];
             button(ui, drawn, rect, &tr("unfinished"), Act::Unfinished, false);
-            y += TALL + 12.0;
         }
+        let on = !building.placement.guide_off;
+        let rect = [x + half + 8.0, y, half, TALL];
+        button(ui, drawn, rect, &tr("guide"), Act::Guide, on);
+        y += TALL + 12.0;
         for line in lines(ui, 15.0, &tr("plan_note"), left) {
             if y + 22.0 > ui.h {
                 break;
@@ -1574,6 +1739,60 @@ impl Schematics {
     }
 
     /// Two rows at the top, in the middle: the game goes on around them.
+    /// Over the game: the next block to place, how far it is and how many are left around. A tap
+    /// takes it in the hand, when the hotbar has it.
+    fn draw_guide(
+        &self,
+        ui: &mut Ui<'_>,
+        drawn: &mut Drawn,
+        (feet, carried): ([i32; 3], bool),
+        icon: f32,
+        icons: &mut Vec<(String, [f32; 2])>,
+    ) -> [f32; 4] {
+        let Some(next) = &self.overlay.next else {
+            return [0.0; 4];
+        };
+        let far = (0..3)
+            .map(|i| f64::from(next.at[i] - feet[i]).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        let away = format!("{far:.0}");
+        let left = self.overlay.left.to_string();
+        let line = trf("guide.left", &[&away, &left]);
+        let name = fit(ui, Face::Semibold, 15.0, &next.name, 220.0);
+        let hint = tr(if carried {
+            "guide.pick"
+        } else {
+            "guide.not_carried"
+        });
+        let wide = [
+            (Face::Semibold, 15.0, &name),
+            (Face::Regular, 12.0, &line),
+            (Face::Regular, 12.0, &hint),
+        ]
+        .map(|(face, size, text)| ui.measure(face, size, text))
+        .into_iter()
+        .fold(0.0, f32::max);
+        let rect = [8.0, 8.0, wide + icon + 30.0, 66.0];
+        let [x, y, w, h] = rect;
+        ui.rounded(x, y, w, h, 8.0, color::with_alpha(color::bg(), 0.72));
+        icons.push((next.item.clone(), [x + 10.0, y + (h - icon) / 2.0]));
+        let tx = x + icon + 20.0;
+        ui.text(Face::Semibold, 15.0, tx, y + 6.0, color::text(), &name);
+        ui.text(Face::Regular, 12.0, tx, y + 27.0, color::muted(), &line);
+        let ink = if carried {
+            color::accent()
+        } else {
+            color::muted()
+        };
+        ui.text(Face::Regular, 12.0, tx, y + 44.0, ink, &hint);
+        if carried {
+            drawn.push((rect, Act::Pick));
+        }
+        // Fingers go through a card with nothing to press.
+        if carried { rect } else { [0.0; 4] }
+    }
+
     fn draw_row(&self, ui: &mut Ui<'_>, drawn: &mut Vec<([f32; 4], Act)>) -> [f32; 4] {
         let Some(building) = &self.building else {
             return [0.0; 4];

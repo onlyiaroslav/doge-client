@@ -360,6 +360,42 @@ impl Config {
         settings.sunrise.api = renderer_api(self.renderer);
         settings.save(&options_path);
     }
+    /// The options a performance mode and "Disable in-game animations" set, written once when the
+    /// player switches one: they are ordinary game settings, which the player may change after.
+    /// Every Play wrote them again, so the FPS limit, the render distance or the clouds went back
+    /// to the mode's however often they were changed.
+    pub fn apply_modes_to_game(&self, home: &Path) {
+        self.update_game_settings(home, |settings| {
+            if self.disable_game_animations {
+                settings.sunrise.animated_textures = false;
+                settings.chunk_fade = 0.0;
+                settings.view_bobbing = false;
+                settings.menu_blur = 0;
+            }
+            if self.super_perf_mode {
+                settings.render_distance = settings.render_distance.min(8);
+                settings.simulation_distance = settings.simulation_distance.min(6);
+                settings.menu_blur = 0;
+                settings.clouds = "false".into();
+                settings.particles = 2;
+                settings.entity_shadows = false;
+                settings.cutout_leaves = false;
+                settings.smooth_lighting = false;
+                settings.graphics_preset = "fast".into();
+                settings.sunrise.upload_budget_kib = 1536;
+            } else if self.battery_perf_mode {
+                settings.render_distance = settings.render_distance.min(8);
+                settings.simulation_distance = settings.simulation_distance.min(5);
+                settings.max_fps = 60;
+                settings.vsync = true;
+                settings.menu_blur = 0;
+            } else if self.max_fps_mode {
+                settings.max_fps = 260;
+                settings.vsync = false;
+            }
+        });
+    }
+
     pub fn apply_experimental_to_game(&self, home: &Path) {
         crate::ha_launcher::client::android_runtime::set_experimental_leaf_culling(
             self.experimental_leaf_culling,
@@ -371,33 +407,6 @@ impl Config {
         crate::ha_launcher::client::ui_theme::motion::set_game_animations_disabled(
             self.disable_game_animations,
         );
-        if self.disable_game_animations {
-            settings.sunrise.animated_textures = false;
-            settings.chunk_fade = 0.0;
-            settings.view_bobbing = false;
-            settings.menu_blur = 0;
-        }
-        if self.super_perf_mode {
-            settings.render_distance = settings.render_distance.min(8);
-            settings.simulation_distance = settings.simulation_distance.min(6);
-            settings.menu_blur = 0;
-            settings.clouds = "false".into();
-            settings.particles = 2;
-            settings.entity_shadows = false;
-            settings.cutout_leaves = false;
-            settings.smooth_lighting = false;
-            settings.graphics_preset = "fast".into();
-            settings.sunrise.upload_budget_kib = 1536;
-        } else if self.battery_perf_mode {
-            settings.render_distance = settings.render_distance.min(8);
-            settings.simulation_distance = settings.simulation_distance.min(5);
-            settings.max_fps = 60;
-            settings.vsync = true;
-            settings.menu_blur = 0;
-        } else if self.max_fps_mode {
-            settings.max_fps = 260;
-            settings.vsync = false;
-        }
         if self.fast_chunk_upload {
             settings.sunrise.upload_budget_kib = settings.sunrise.upload_budget_kib.max(4096);
         }
@@ -2530,5 +2539,27 @@ mod package_id_tests {
         std::fs::write(&jar, b"not a zip").unwrap();
         assert_eq!(package_mod_id(&jar, "sodium.jar"), "sodium");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod mode_tests {
+    use super::Config;
+
+    #[test]
+    fn a_performance_mode_leaves_what_the_player_changes_after_it() {
+        let home = std::env::temp_dir().join(format!("doge-modes-{}", std::process::id()));
+        std::fs::create_dir_all(&home).unwrap();
+        let config = Config {
+            battery_perf_mode: true,
+            ..Config::default()
+        };
+        config.apply_modes_to_game(&home);
+        assert_eq!(config.game_settings(&home).max_fps, 60);
+        config.update_game_settings(&home, |s| s.max_fps = 120);
+        // Play.
+        config.apply_experimental_to_game(&home);
+        assert_eq!(config.game_settings(&home).max_fps, 120);
+        let _ = std::fs::remove_dir_all(&home);
     }
 }

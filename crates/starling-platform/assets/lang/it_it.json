@@ -139,5 +139,11 @@
   "This device's cores all run at the same speed.": "I core di questo dispositivo vanno tutti alla stessa velocità.",
   "starling.credits.doge": "Doge Client di Iaroslav Derevenskikh",
   "starling.title.secret": "Complimenti, l'hai trovato! Grazie per usare il mio launcher. Iaroslav Derevenskikh",
-  "starling.account.app_change": "Cambia ID"
+  "starling.account.app_change": "Cambia ID",
+  "starling.touch.turn": "Gira",
+  "starling.touch.aim": "Mira",
+  "starling.schematics.guide": "Prossimo blocco",
+  "starling.schematics.guide.left": "A %1$s blocchi, %2$s da piazzare qui",
+  "starling.schematics.guide.pick": "Tocca per prenderlo",
+  "starling.schematics.guide.not_carried": "Non è nella barra"
 }

@@ -438,5 +438,11 @@
   "This device's cores all run at the same speed.": "This device's cores all run at the same speed.",
   "starling.credits.doge": "Doge Client by Iaroslav Derevenskikh",
   "starling.title.secret": "Congrats, you found this! Thanks for using my launcher. Iaroslav Derevenskikh",
-  "starling.account.app_change": "Change the ID"
+  "starling.account.app_change": "Change the ID",
+  "starling.touch.turn": "Turn",
+  "starling.touch.aim": "Aim",
+  "starling.schematics.guide": "Next block card",
+  "starling.schematics.guide.left": "%1$s blocks away, %2$s left around you",
+  "starling.schematics.guide.pick": "Tap to hold it",
+  "starling.schematics.guide.not_carried": "Not in your hotbar"
 }

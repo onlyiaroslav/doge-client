@@ -384,9 +384,9 @@ impl Loading {
                     self.touch_pointer.prefer_scroll();
                 } else if touch.phase == winit::event::TouchPhase::Started
                     && !self.touch_pointer.down()
-                    && self.menu_options_slider_at(touch)
+                    && let Some(on_track) = self.menu_options_slider_at(touch)
                 {
-                    self.touch_pointer.prefer_slider();
+                    self.touch_pointer.prefer_slider(on_track);
                 }
                 self.touch_pointer.event(touch, slop, Instant::now())
             }

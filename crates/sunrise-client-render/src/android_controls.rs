@@ -31,11 +31,13 @@ pub fn set_current_hud_opacity_scale(scale: f32) {
     LAST_HUD_OPACITY_BITS.store(clamped.to_bits(), Ordering::Relaxed);
 }
 
+mod arc;
 pub mod custom;
 mod doge;
 pub mod editor;
 pub mod foreign;
 pub use custom::CustomButton;
+pub use doge::Look;
 pub use editor::{Editor, EditorDragKind, PickerStep};
 pub mod layout;
 pub use layout::{
@@ -182,6 +184,18 @@ enum Role {
         held_use: bool,
         committed: bool,
     },
+    /// Doge Client's Arc style: a turn wedge, -1 to the left and 1 to the right.
+    Turn {
+        way: f32,
+        since: Instant,
+    },
+    /// Its aim wedge: a drag looks around, a tap uses, a hold uses what is held to be used.
+    Aim {
+        start: [f32; 2],
+        since: Instant,
+        dragged: bool,
+        held_use: bool,
+    },
     Ignore,
     Shield,
     Button(Button),
@@ -242,6 +256,9 @@ pub struct TouchControls {
     sprint_latched: bool,
     /// Doge Client: the stick was let go past its lock: the player runs on until it is touched.
     run_locked: bool,
+    /// Doge Client's Arc style: its small menu is open, and the row of pause, chat and the others.
+    arc_menu: bool,
+    arc_row: bool,
 }
 
 impl Default for TouchControls {
@@ -291,6 +308,8 @@ impl Default for TouchControls {
             last_sneak_tap: None,
             sprint_latched: false,
             run_locked: false,
+            arc_menu: true,
+            arc_row: false,
         }
     }
 }
@@ -388,10 +407,14 @@ impl TouchControls {
             || Control::ALL.into_iter().any(|c| {
                 Self::auxiliary_control(c)
                     && self.visible(c)
+                    && (!self.arc() || self.arc_shows(c))
                     && layout::contains(self.placement(c).rect(self.aspect()), point)
             })
     }
     pub fn control_at(&self, point: [f32; 2]) -> Option<Control> {
+        if let Some(part) = self.arc_at(point) {
+            return part.control();
+        }
         Control::ALL.into_iter().rev().find(|c| {
             let vis = if self.editor.is_some() || self.inventory_mode {
                 self.visible(*c)
@@ -420,8 +443,18 @@ impl TouchControls {
             && self.settings.mode != Mode::Dpad
             && self.settings.joystick_style.move_area != JoystickMoveArea::AbsoluteFixed
     }
+    /// Whether the stick would only come to a finger at `point`, not stand there already: what the
+    /// game has at that place, the hotbar's slots, goes first.
+    pub fn stick_gives_way(&self, point: [f32; 2]) -> bool {
+        self.custom_at(point).is_none()
+            && self.control_at(point) == Some(Control::Move)
+            && self.dynamic_joystick()
+            && !(self.arc() && self.arc_stick(point).is_some())
+    }
     pub fn control_at_point(&self, point: [f32; 2]) -> bool {
-        self.custom_at(point).is_some() || self.control_at(point).is_some()
+        self.custom_at(point).is_some()
+            || self.control_at(point).is_some()
+            || self.arc_at(point).is_some()
     }
     /// Inventory overlays retain custom key holds, but never apply world gestures.
     pub fn clear_world_gesture(&mut self) {
@@ -484,6 +517,9 @@ impl TouchControls {
         }
         if self.editor.is_some() || self.inventory_mode {
             return true;
+        }
+        if self.arc() && !self.arc_shows(c) {
+            return false;
         }
         let p = self.placement(c);
         if in_menu {
@@ -620,7 +656,11 @@ impl TouchControls {
             self.draw_editor_toolbar(b, a);
         }
         let state = self.state();
+        let arc = self.arc() && self.draw_arc(b, a, self.opacity(Control::Attack));
         for control in Control::ALL {
+            if arc && matches!(control, Control::Move | Control::Attack) {
+                continue;
+            }
             if !self.visible_for_state(control, self.in_menu) {
                 continue;
             }
@@ -957,6 +997,12 @@ impl TouchControls {
             [touched, on],
         )
     }
+    /// Whether a finger dragging on `c` turns the camera: not on the Arc style's Sprint and Jump,
+    /// which are the stick's thumb's.
+    fn turns(&self, c: Control) -> bool {
+        self.placement(c).passthrough
+            && !(self.arc() && matches!(c, Control::Sprint | Control::Jump))
+    }
     pub fn shield_held(&self) -> bool {
         self.settings.shield_button
             && self.shield_available
@@ -992,6 +1038,12 @@ impl TouchControls {
             {
                 self.run_locked = true;
             }
+            if let Some((Role::Aim { since, dragged, .. }, _)) = self.fingers.get(&id)
+                && !dragged
+                && since.elapsed() < HOLD_DELAY
+            {
+                self.pending.triggers[0] = 1.0;
+            }
             if let Some((
                 Role::Look {
                     start,
@@ -1017,6 +1069,17 @@ impl TouchControls {
             return [0.0; 2];
         }
         if started {
+            // The Arc style's own parts; its others press the layout's controls.
+            if let Some(part) = self.arc_at(point)
+                && part.control().is_none()
+            {
+                let mut role = self.arc_press(part);
+                if let Role::Aim { start, .. } = &mut role {
+                    *start = point;
+                }
+                self.fingers.insert(id, (role, point));
+                return [0.0; 2];
+            }
             let mut control = self.control_at(point);
             let has_move = self
                 .fingers
@@ -1055,16 +1118,20 @@ impl TouchControls {
                         .values()
                         .any(|(r, _)| matches!(r, Role::Move(_))) =>
                 {
-                    let anchor = if self.settings.mode != Mode::Dpad
-                        && (self.dynamic_joystick()
-                            || (joy_zone_supported
-                                && self.settings.joystick_style.move_area
-                                    != JoystickMoveArea::AbsoluteFixed))
-                    {
-                        [point[0].clamp(0.02, 0.98), point[1].clamp(0.02, 0.98)]
-                    } else {
-                        self.placement(Control::Move).center
-                    };
+                    let anchor =
+                        if let Some(middle) = self.arc().then(|| self.arc_stick(point)).flatten() {
+                            // Its wedges stand round the ring, which stays where it is.
+                            middle
+                        } else if self.settings.mode != Mode::Dpad
+                            && (self.dynamic_joystick()
+                                || (joy_zone_supported
+                                    && self.settings.joystick_style.move_area
+                                        != JoystickMoveArea::AbsoluteFixed))
+                        {
+                            [point[0].clamp(0.02, 0.98), point[1].clamp(0.02, 0.98)]
+                        } else {
+                            self.placement(Control::Move).center
+                        };
                     Role::Move(anchor)
                 }
                 Some(Control::Shield) => {
@@ -1121,6 +1188,7 @@ impl TouchControls {
                 }
                 Some(Control::Sprint)
                     if self.settings.sprint_toggle
+                        || self.arc()
                         || self.placement(Control::Sprint).toggleable =>
                 {
                     self.sprint_latched = !self.sprint_latched;
@@ -1132,7 +1200,7 @@ impl TouchControls {
                     Role::Ignore
                 }
                 Some(c) => {
-                    if self.placement(c).passthrough {
+                    if self.turns(c) {
                         self.passthrough_fingers.insert(id);
                     }
                     Self::button(c).map_or(Role::Ignore, Role::Button)
@@ -1160,20 +1228,39 @@ impl TouchControls {
         }
         let aspect = self.aspect();
         let passthrough_at_point = self.passthrough_fingers.contains(&id)
-            || self
-                .control_at(point)
-                .is_some_and(|c| self.placement(c).passthrough);
+            || self.control_at(point).is_some_and(|c| self.turns(c));
         let attack_look =
             self.settings.attack_button_look && self.crosshair() && !self.inventory_mode;
         let radius = self.placement(Control::Move).size / 2.0;
-        let follows = self.settings.doge_look && self.dynamic_joystick();
+        let arc = self.arc();
+        let follows = self.settings.doge_look && self.dynamic_joystick() && !arc;
+        let on_aim = arc && self.arc_at(point) == Some(arc::Part::Aim);
         if let Some((role, previous)) = self.fingers.get_mut(&id) {
             if let Role::Move(anchor) = role
                 && follows
             {
                 *anchor = doge::followed(*anchor, point, radius, aspect);
             }
-            let delta = if let Role::Look {
+            // From a turn wedge onto the aim one: the finger looks around from there.
+            if matches!(role, Role::Turn { .. }) && on_aim {
+                *role = Role::Aim {
+                    start: point,
+                    since: Instant::now(),
+                    dragged: true,
+                    held_use: false,
+                };
+                *previous = point;
+            }
+            let delta = if let Role::Aim { start, dragged, .. } = role {
+                *dragged |= ((point[0] - start[0]) * aspect).hypot(point[1] - start[1]) > 0.010;
+                if *dragged {
+                    let d = [point[0] - previous[0], point[1] - previous[1]];
+                    *previous = point;
+                    d
+                } else {
+                    [0.0; 2]
+                }
+            } else if let Role::Look {
                 start,
                 dragged,
                 since,
@@ -1311,8 +1398,9 @@ impl TouchControls {
             state.left = [0.0, 1.0];
             state.set(Button::LeftStick, true);
         }
-        if (self.settings.sprint_toggle || self.placement(Control::Sprint).toggleable)
-            && self.settings.sprint_button
+        if (self.arc()
+            || (self.settings.sprint_toggle || self.placement(Control::Sprint).toggleable)
+                && self.settings.sprint_button)
             && self.sprint_latched
         {
             state.set(Button::LeftStick, true);
@@ -1359,6 +1447,13 @@ impl TouchControls {
                     }
                 }
                 Role::Button(Button::LeftTrigger) | Role::Shield => state.triggers[0] = 1.0,
+                // Eating, drinking, drawing a bow: held on, whether it then aims or not.
+                Role::Aim {
+                    since,
+                    held_use: true,
+                    dragged: false,
+                    ..
+                } if since.elapsed() >= HOLD_DELAY => state.triggers[0] = 1.0,
                 Role::Button(Button::RightTrigger) => state.triggers[1] = 1.0,
                 Role::Button(b) => state.set(*b, true),
                 _ => {}
