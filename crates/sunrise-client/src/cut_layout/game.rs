@@ -671,6 +671,17 @@ pub(crate) fn run_with(
                 log::warn!("Sunrise: {}: {e}", marker.display());
             }
         }
+        // Doge Client: the boosts a first start turns on, once for an installation from before.
+        let marker = std::path::Path::new(&private).join("doge-boost");
+        if !marker.exists() {
+            if !first_start && early_settings.sunrise.boost_an_old_start() {
+                early_settings.save(&options_txt);
+                log::info!("Doge Client: Doge Render and Doge Logic turned on");
+            }
+            if let Err(e) = std::fs::write(&marker, b"") {
+                log::warn!("Doge Client: {}: {e}", marker.display());
+            }
+        }
     }
     options
         .mods

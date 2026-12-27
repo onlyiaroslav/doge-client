@@ -40,30 +40,6 @@ fn category_icon(act: &Act) -> Option<&'static str> {
     })
 }
 
-/// "Name: value" with the value in its own ink: green when on, dim when off, else gold. None for
-/// a label that is no such pair, or has colours of its own.
-fn lit_value(label: &Text) -> Option<Text> {
-    let plain = label.plain();
-    let (name, value) = plain.split_once(": ")?;
-    if name.is_empty() || value.is_empty() || label.component().get("color").is_some() {
-        return None;
-    }
-    let ink = if value == tr("options.on").plain() {
-        0x7BE07B
-    } else if value == tr("options.off").plain() {
-        0x9A9AA8
-    } else {
-        0xF2B63A
-    };
-    // Known by the label it stands for: a press goes by a widget's name once a mod has a hand on
-    // the screen, and a renamed one took none.
-    Some(
-        Text::literal(format!("{name}: "))
-            .append(Text::colored(value.to_owned(), ink))
-            .standing_for(label),
-    )
-}
-
 impl OptionsUi {
     /// Discard a cancelled frame, including the hosted shell's prepared view.
     pub fn discard_draw(&mut self) {
@@ -424,12 +400,11 @@ impl OptionsUi {
                         None => {
                             let face = matches!(act, Act::SelectSkin(Some(_)));
                             let category = category_icon(act).filter(|_| doge && wd.w >= 90.0);
-                            let lit = doge.then(|| lit_value(label)).flatten();
                             ui::focused_button_padded(
                                 batch,
                                 atlas,
                                 [wd.x, wd.y, wd.w, wd.h],
-                                lit.as_ref().unwrap_or(label),
+                                label,
                                 *active,
                                 pointer_over,
                                 is_focused,
@@ -478,8 +453,6 @@ impl OptionsUi {
                 WKind::Slider { label, value, opt } => {
                     let dragging = self.dragging == Some(*opt);
                     let shown = self.slider_shown(*opt, *value);
-                    let lit = doge.then(|| lit_value(label)).flatten();
-                    let label = lit.as_ref().unwrap_or(label);
                     ui::slider_ext(
                         batch,
                         atlas,

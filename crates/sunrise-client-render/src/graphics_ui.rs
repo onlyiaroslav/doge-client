@@ -125,6 +125,9 @@ pub enum H {
     Turbo,
     /// Doge Client: Smart Cores (`sunrise_threads::cores`).
     SmartCores,
+    /// Doge Client: `Graphics::render_boost` and `Graphics::world_boost`.
+    RenderBoost,
+    WorldBoost,
     ShadowCache,
     GraphicsApi,
     TranslucentBatching,
@@ -210,6 +213,21 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                         None,
                         "Frames keep off slow cores; chunk work leaves the fastest one free.",
                     )],
+                ),
+                (
+                    "Doge Boost",
+                    vec![
+                        h(
+                            H::RenderBoost,
+                            Saves,
+                            "Skips mobs and particles behind walls, reuses chests and signs. Same picture.",
+                        ),
+                        h(
+                            H::WorldBoost,
+                            Saves,
+                            "Shares a heavy single player world among the cores. Same world, same rules.",
+                        ),
+                    ],
                 ),
                 (
                     "Preset",
@@ -1079,6 +1097,8 @@ impl H {
             H::BatteryMode => labelled("Battery Mode", on_off(g.battery)),
             H::Turbo => labelled("Doge Turbo", g.turbo.label()),
             H::SmartCores => labelled("Smart Cores", on_off(g.smart_cores)),
+            H::RenderBoost => labelled("Doge Render", on_off(g.render_boost())),
+            H::WorldBoost => labelled("Doge Logic", on_off(g.world_boost())),
             H::ShadowCache => labelled("Shadow Cache", on_off(g.shadow_cache)),
             H::GraphicsApi => labelled("Graphics API", g.api.label()),
             // These two are greyed out where the device can't (`Item::blocked`): Off, as
@@ -1223,6 +1243,8 @@ impl H {
             H::HdrLighting => g.hdr_lighting = !g.hdr_lighting,
             H::BatteryMode => g.battery = !g.battery,
             H::SmartCores => g.smart_cores = !g.smart_cores,
+            H::RenderBoost => g.set_render_boost(!g.render_boost()),
+            H::WorldBoost => g.set_world_boost(!g.world_boost()),
             H::Turbo => g.turbo = step(&crate::turbo::TurboMode::ALL, g.turbo, back),
             H::ShadowCache => g.shadow_cache = !g.shadow_cache,
             H::GraphicsApi => g.api = step(GraphicsApi::choices(), g.api, back),
@@ -1473,6 +1495,8 @@ impl Item {
                         | H::BatteryMode
                         | H::Turbo
                         | H::SmartCores
+                        | H::RenderBoost
+                        | H::WorldBoost
                         | H::ShadowCache
                         | H::GraphicsApi
                         | H::TranslucentBatching

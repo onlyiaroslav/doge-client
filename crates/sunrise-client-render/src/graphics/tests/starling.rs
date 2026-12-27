@@ -72,9 +72,41 @@ fn phones_start_lighter_by_tier() {
     );
     // The crowns' insides solid, their outer leaves cut out.
     assert_eq!(high.sunrise.leaf_culling, LeafCullingMode::Solid);
+    // Doge Client's boosts, on every tier.
+    for s in [&low, &high] {
+        assert!(s.sunrise.render_boost() && s.sunrise.world_boost());
+    }
     // What the options screens read back.
     let file = high.to_file();
     let back = crate::settings::Settings::from_file(file);
     assert_eq!(back.render_distance, 10);
     assert!(back.auto_jump);
+}
+
+#[test]
+fn the_boosts_turn_on_off_and_leave_a_players_own_choice() {
+    let plain = Graphics::default();
+    assert!(!plain.render_boost() && !plain.world_boost());
+    let mut g = plain.clone();
+    g.set_render_boost(true);
+    g.set_world_boost(true);
+    assert!(g.render_boost() && g.world_boost());
+    // Kept in the file, and off again as it was.
+    let dir = tempfile::tempdir().unwrap();
+    g.save(dir.path());
+    assert_eq!(Graphics::load(dir.path()), g);
+    g.set_render_boost(false);
+    g.set_world_boost(false);
+    assert_eq!(g, plain);
+    // An installation from before: on once, unless the player had a hand on it.
+    let mut old = plain.clone();
+    assert!(old.boost_an_old_start());
+    assert!(old.render_boost() && old.world_boost());
+    let mut own = Graphics {
+        entity_culling: EntityCullingMode::Synchronous,
+        parallel_tick: ParallelTickMode::On,
+        ..plain
+    };
+    assert!(!own.boost_an_old_start());
+    assert_eq!(own.entity_culling, EntityCullingMode::Synchronous);
 }

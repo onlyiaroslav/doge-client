@@ -935,3 +935,5 @@ Turn Speed = Velocità di rotazione
 Controls Size = Dimensione dei comandi
 Controls Opacity = Opacità dei comandi
 Tap left (−) or right (+) = Tocca a sinistra (−) o a destra (+)
+Skips what walls hide and reuses chests and signs, with the same picture = Salta ciò che i muri nascondono e riusa casse e cartelli, con la stessa immagine
+Shares a heavy single player world among the cores, with the same rules = Divide tra i core un mondo pesante in giocatore singolo, con le stesse regole

@@ -1,6 +1,6 @@
 # Doge Client: how it works
 
-For players, for programmers, and for whoever continues the work. Version 0.6.4.
+For players, for programmers, and for whoever continues the work. Version 0.6.5.
 
 **Author:** Iaroslav Derevenskikh. Most of the code is written with Claude, Anthropic's AI, under his direction.
 
@@ -35,7 +35,7 @@ Rust, so no Java virtual machine runs while you play.
 | | |
 |---|---|
 | Android identifier | `io.github.onlyiaroslav.dogeclient` |
-| Version | 0.6.4 (code 10) |
+| Version | 0.6.5 (code 11) |
 | Minecraft | Java Edition 26.3 |
 | Android | 8.0 (API 26) or later, 64-bit phones (`arm64-v8a`) |
 | Made from | Starling 0.9.3 |
@@ -46,7 +46,7 @@ What it adds to Starling:
 - schematics, picked from your Downloads;
 - Free Look, and official mods downloaded from the launcher;
 - native mods of Sunrise's catalogue, installed from the launcher;
-- Doge Turbo and Smart Cores;
+- Doge Render, Doge Logic, Doge Turbo and Smart Cores;
 - new touch controls, in Doge, Arc or Bedrock style, and buttons of your own;
 - a new title screen, launcher and theme;
 - a bone to throw to the doge while the files download;
@@ -89,6 +89,7 @@ What the code asks:
 | 0.6.2 | Free Look; official mods in a repository of their own, with new parts for their pages |
 | 0.6.3 | Settings no longer stuck while a mod runs; sliders that answer a tap; the Arc touch style; hotbar slots before the stick; schematics seen twice as far, with the next block to place |
 | 0.6.4 | Game rules and other buttons before a world opens answer while a mod runs; Arc: the wheel is one touchpad, the stick slides onto Jump and Sprint, place and break from Aim, a still screen beside the wheel, and its own settings |
+| 0.6.5 | Doge Render and Doge Logic, on from the start; the Doge UI pack only draws: it no longer relabels settings or turns mob and particle culling off |
 
 ## 4. Installing
 
@@ -211,6 +212,13 @@ downloaded again: the page says so.
 **Doge Turbo.** When frames slow down or the phone heats up, the world is drawn less far, without building chunks again, and
 comes back by itself. *Smooth* goes down to 60% of your distance, *Extreme* to 35%, never below 3 chunks. On a very hot
 phone it also limits FPS to 45, then 30.
+
+**Doge Render** and **Doge Logic.** On from the start, each with a switch (first page of Sunrise Settings, or the launcher's
+Video Settings). Doge Render doesn't draw mobs and particles behind walls and builds chests, signs, banners and the like once
+instead of each frame; the picture stays the same. Another resource pack than Doge UI turns the first half off, since it can
+make walls see-through. Doge Logic shares a heavy single player tick among the cores, and only while that is faster. How many
+chunks reach the screen in a frame is limited by itself, at most 2 ms of work. In a PC test, 236 mobs behind a wall and 272
+chests, Doge Render took a frame's CPU time from 17.0 to 14.9 ms (medians of 5); not measured on a phone yet.
 
 **Smart Cores.** Phones have cores of different speeds. Drawing and the world stay off the slow ones, and chunks and light
 leave the fastest one free. No thread is tied to one core. It is off at first, as its gain depends on the phone: play the

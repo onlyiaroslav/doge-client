@@ -336,6 +336,8 @@ pub(super) enum Action {
     CycleGraphicsPreset,
     ToggleVsync,
     ToggleSmartCores,
+    ToggleRenderBoost,
+    ToggleWorldBoost,
     ToggleFreeLook,
     ToggleSmoothLighting,
     CycleClouds,
@@ -4029,6 +4031,27 @@ impl Launcher {
                         SettingControl::Toggle(opts.sunrise.smart_cores, Action::ToggleSmartCores),
                     ),
                 );
+                rows.splice(
+                    0..0,
+                    [
+                        (
+                            "Doge Render",
+                            "Skips what walls hide and reuses chests and signs, with the same picture",
+                            SettingControl::Toggle(
+                                opts.sunrise.render_boost(),
+                                Action::ToggleRenderBoost,
+                            ),
+                        ),
+                        (
+                            "Doge Logic",
+                            "Shares a heavy single player world among the cores, with the same rules",
+                            SettingControl::Toggle(
+                                opts.sunrise.world_boost(),
+                                Action::ToggleWorldBoost,
+                            ),
+                        ),
+                    ],
+                );
                 let max_scroll =
                     (rows.len() as f32 * step_y + extra_ime - (list_bottom - list_top)).max(0.0);
                 self.catalog.scroll = self.catalog.scroll.clamp(0.0, max_scroll);
@@ -5518,6 +5541,16 @@ impl Launcher {
             }
             Some(Action::ToggleSmartCores) => {
                 self.modify_game_settings(|s| s.sunrise.smart_cores = !s.sunrise.smart_cores);
+            }
+            Some(Action::ToggleRenderBoost) => {
+                self.modify_game_settings(|s| {
+                    s.sunrise.set_render_boost(!s.sunrise.render_boost());
+                });
+            }
+            Some(Action::ToggleWorldBoost) => {
+                self.modify_game_settings(|s| {
+                    s.sunrise.set_world_boost(!s.sunrise.world_boost());
+                });
             }
             Some(Action::ToggleFreeLook) => {
                 self.modify_game_settings(|s| s.sunrise.free_look = !s.sunrise.free_look);

@@ -176,6 +176,13 @@ mod tests {
         let pack = pack().expect("its pack.mcmeta reads");
         assert!(pack.compatible, "made for this version");
         assert!(pack.icon_png().is_some());
+        // `Graphics::vanilla_models_with_server_packs` counts on it: no block, no model, no mob.
+        for (name, _) in FILES {
+            assert!(
+                name.starts_with("assets/minecraft/textures/gui/") || !name.contains('/'),
+                "{name}"
+            );
+        }
     }
 
     #[test]

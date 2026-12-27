@@ -242,6 +242,83 @@ pub fn apply_mobile_defaults(tier: crate::system_stats::Tier, s: &mut crate::set
     // took 18.7 to 15.5 ms of GPU on the Snapdragon 8 Gen 2, but its crowns showed the sky through
     // the outer leaves' gaps where the faces behind were gone, which players found ugly.
     g.leaf_culling = LeafCullingMode::Solid;
+    // Doge Client: nothing of these shows.
+    g.set_render_boost(true);
+    g.set_world_boost(true);
+}
+
+/// Doge Client's two boosts: what makes the game lighter and leaves the picture and the world's
+/// rules as they are. Each is a switch over settings of its own, which stay the player's.
+impl Graphics {
+    /// Mobs and particles behind walls aren't drawn, and chests, signs, banners and the like are
+    /// built once instead of each frame.
+    pub fn render_boost(&self) -> bool {
+        self.entity_culling != EntityCullingMode::Off
+            && self.particle_culling != ParticleCullingMode::Off
+            && self.block_entity_caches().into_iter().all(|on| on)
+    }
+    pub fn set_render_boost(&mut self, on: bool) {
+        self.entity_culling = if on {
+            EntityCullingMode::Asynchronous
+        } else {
+            EntityCullingMode::Off
+        };
+        self.particle_culling = if on {
+            ParticleCullingMode::Asynchronous
+        } else {
+            ParticleCullingMode::Off
+        };
+        self.cache_shulker_boxes = on;
+        self.cache_decorated_pots = on;
+        self.cache_bells = on;
+        self.cache_chests = on;
+        self.cache_banners = on;
+        self.cache_copper_golem_statues = on;
+        // On without the boost too: Sunrise's own default.
+        self.cache_signs = true;
+    }
+    fn block_entity_caches(&self) -> [bool; 7] {
+        [
+            self.cache_shulker_boxes,
+            self.cache_signs,
+            self.cache_decorated_pots,
+            self.cache_bells,
+            self.cache_chests,
+            self.cache_banners,
+            self.cache_copper_golem_statues,
+        ]
+    }
+    /// A heavy world tick is shared among cores, with the same result (`ParallelTickMode::Auto`).
+    pub fn world_boost(&self) -> bool {
+        self.parallel_tick != ParallelTickMode::Off
+    }
+    pub fn set_world_boost(&mut self, on: bool) {
+        self.parallel_tick = if on {
+            ParallelTickMode::Auto
+        } else {
+            ParallelTickMode::Off
+        };
+    }
+    /// Both, for an installation from before they came: on, where the player had left everything
+    /// they cover as it was. Whether it changed anything.
+    pub fn boost_an_old_start(&mut self) -> bool {
+        let before = self.clone();
+        let untouched = self.entity_culling == EntityCullingMode::Off
+            && self.particle_culling == ParticleCullingMode::Off
+            && self
+                .block_entity_caches()
+                .into_iter()
+                .filter(|on| *on)
+                .count()
+                <= 1;
+        if untouched {
+            self.set_render_boost(true);
+        }
+        if self.parallel_tick == ParallelTickMode::Off {
+            self.set_world_boost(true);
+        }
+        *self != before
+    }
 }
 
 /// A phone that started before every tier began at the window's own size: the 70% (Low tier) or

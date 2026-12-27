@@ -740,7 +740,8 @@ impl Graphics {
     pub fn lod_distance_on(&self, info: &wgpu::AdapterInfo) -> u32 {
         lod_distance_capped(self.lod_distance, info, self.far_detail)
     }
-    /// Whether the selected packs leave vanilla's block models in place.
+    /// Whether the selected packs leave vanilla's block models in place, as Doge Client's own
+    /// interface pack does (it draws menus only: `packs::doge_ui`).
     /// Entity culling assumes those; leaf culling checks leaf resources separately.
     /// The same check including packs overlaid by the connected server.
     /// Their ids are namespaced as `server/...`, so an active server pack
@@ -753,7 +754,7 @@ impl Graphics {
         resource_packs
             .into_iter()
             .chain(server_packs)
-            .all(|id| id == "vanilla")
+            .all(|id| id == "vanilla" || id == crate::packs::doge_ui::ID)
     }
     /// The leaf culling the mesher may apply. Packs that replace a leaf resource
     /// (see [`crate::packs::replaces_leaves`]) fall back to `Off`, which draws vanilla's leaves.
@@ -2232,6 +2233,10 @@ mod tests {
         assert!(!g.vanilla_models_with_server_packs(selected, applied_server_pack));
 
         assert!(g.vanilla_models_with_server_packs(selected, []));
+        // Doge Client's interface keeps the culling the player turned on; a pack of theirs may not.
+        let doge = ["vanilla", crate::packs::doge_ui::ID];
+        assert!(g.vanilla_models_with_server_packs(doge, []));
+        assert!(!g.vanilla_models_with_server_packs(["vanilla", "file/mine.zip"], []));
     }
 
     #[test]

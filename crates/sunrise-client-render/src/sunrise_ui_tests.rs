@@ -55,7 +55,7 @@ fn the_pages_are_graphics_then_pack_options_gameplay_and_tools() {
     assert_eq!(ids, want);
 }
 
-/// General has Smart Cores first, then Sunrise's preset and no vanilla preset, and Brightness is under Display.
+/// General has Smart Cores first, Doge Client's boosts, then Sunrise's preset and no vanilla preset, and Brightness is under Display.
 #[test]
 fn general_keeps_only_sunrises_preset_and_brightness_is_a_display_setting() {
     let s = Settings::default();
@@ -63,11 +63,18 @@ fn general_keeps_only_sunrises_preset_and_brightness_is_a_display_setting() {
     let names: Vec<&str> = general.groups.iter().map(|g| g.name).collect();
     assert_eq!(
         names,
-        ["Smart Cores", "Preset", "Distance", "Display", "Interface"]
+        [
+            "Smart Cores",
+            "Doge Boost",
+            "Preset",
+            "Distance",
+            "Display",
+            "Interface"
+        ]
     );
     let sunrise_preset = SunriseRow::Graphics(Item::Sunrise(H::Preset));
     assert_eq!(
-        general.groups[1]
+        general.groups[2]
             .rows
             .iter()
             .map(|r| r.id)
