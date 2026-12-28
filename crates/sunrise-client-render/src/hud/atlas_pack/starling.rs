@@ -205,6 +205,7 @@ impl HudAtlas {
                     });
             let touch = path.starts_with("gui/bedrock/")
                 || path.starts_with("gui/sprites/touch/")
+                || path.contains(crate::packs::doge_ui::TOUCH)
                 || path.starts_with("android-controls/");
             // Only remove a level of detail if the button still has at least its GUI size.
             // Smaller pack replacements and standard touch sheets are already pixel art.

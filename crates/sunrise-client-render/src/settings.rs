@@ -357,10 +357,14 @@ impl Settings {
         ));
         settings.describe_for_crashes();
         // Options.load: the backend asked for at startup, what a restart is measured from.
-        Self {
+        let mut settings = Self {
             startup_api: settings.sunrise.api,
             ..settings
+        };
+        if settings.splits_view() {
+            settings.sunrise.view_real = settings.render_distance;
         }
+        settings
     }
     /// The render settings and resource packs a crash report lists.
     fn describe_for_crashes(&self) {
@@ -906,8 +910,14 @@ pub enum Opt {
 impl Settings {
     /// GUI scaling inputs for this settings owner.
     pub fn gui_scale_inputs(&self) -> crate::hud::GuiScale {
+        // As large to the eye where the whole picture is drawn smaller (`Graphics::surface_scale`).
+        let surface = (self.sunrise).surface_scale(!self.sunrise.shader_pack.is_empty());
+        let requested = match self.gui_scale {
+            0 => 0,
+            scale => ((scale as f32 * surface).round() as u32).max(1),
+        };
         crate::hud::GuiScale {
-            requested: self.gui_scale,
+            requested,
             unicode: self.force_unicode,
         }
     }

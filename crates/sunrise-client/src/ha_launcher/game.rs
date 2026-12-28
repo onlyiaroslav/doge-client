@@ -5,7 +5,10 @@
 //! PowerVR GE8300, about 40 seconds of them).
 use crate::ha_launcher::client::{
     Result,
-    gfx::{boot::BootRenderer, panorama::Faces},
+    gfx::{
+        boot::BootRenderer,
+        panorama::{Faces, View},
+    },
     graphics::GraphicsApi,
     hud::{HudAtlas, HudBatch},
     sound_events::SoundRegistry,
@@ -28,6 +31,8 @@ pub struct Renderer {
     pub suspended: bool,
     pub config: Surface,
     pub info: wgpu::AdapterInfo,
+    /// How the doge's world is looked at behind the next frame; none with another background.
+    pub behind: Option<View>,
     /// The first frame reached the screen: StarlingActivity holds its window back until then.
     shown: bool,
 }
@@ -61,12 +66,11 @@ impl Renderer {
         self.suspended = true;
     }
     /// The GUI atlas the launcher draws with, once it is built.
-    pub fn set_loading_ui(&mut self, atlas: &HudAtlas, panorama: &Faces) -> Result<()> {
+    pub fn set_loading_ui(&mut self, atlas: &HudAtlas, panorama: &Arc<Faces>) -> Result<()> {
         atlas.font.reset_cache();
-        let _ = panorama;
         self.boot.set_ui(
             (atlas.pixels.as_slice(), atlas.width, atlas.height),
-            Arc::new(Faces::colour([0, 0, 0, 255])),
+            panorama.clone(),
         )
     }
     /// One frame; false when none was drawn (the window is in the background).
@@ -74,7 +78,7 @@ impl Renderer {
         if self.suspended || self.boot.detached {
             return Ok(false);
         }
-        if !self.boot.render(batch, 0.0, false)? {
+        if !self.boot.render_view(batch, self.behind)? {
             return Ok(false);
         }
         if !self.shown {
@@ -85,8 +89,8 @@ impl Renderer {
     }
 }
 
-/// The launcher's GUI resources: the atlas (its font and sprites), a title panorama it does not
-/// show, and the GUI's sounds.
+/// The launcher's GUI resources: the atlas (its font and sprites), the world behind the pages, and
+/// the GUI's sounds.
 pub struct UiResources {
     pub atlas: HudAtlas,
     pub panorama: Arc<Faces>,
@@ -117,6 +121,7 @@ pub fn loading_renderer(
         suspended: false,
         config: Surface { width, height },
         info,
+        behind: None,
         shown: false,
     })
 }

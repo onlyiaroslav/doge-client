@@ -682,6 +682,19 @@ pub(crate) fn run_with(
                 log::warn!("Doge Client: {}: {e}", marker.display());
             }
         }
+        // Doge Client: Light Far Chunks, once for an installation from before it: the view stays as
+        // far as it was. One with a LOD Distance of its own keeps it.
+        let marker = std::path::Path::new(&private).join("doge-view-split");
+        if !marker.exists() {
+            if !first_start && early_settings.sunrise.lod_distance == 0 {
+                early_settings.split_view(true);
+                early_settings.save(&options_txt);
+                log::info!("Doge Client: Light Far Chunks turned on");
+            }
+            if let Err(e) = std::fs::write(&marker, b"") {
+                log::warn!("Doge Client: {}: {e}", marker.display());
+            }
+        }
     }
     options
         .mods

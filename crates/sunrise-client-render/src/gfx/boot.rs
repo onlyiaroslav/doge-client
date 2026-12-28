@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use wgpu::util::DeviceExt as _;
 
-use super::{Opened, panorama, upload};
+use super::{Opened, panorama, panorama::View, upload};
 use crate::Result;
 use crate::hud::{HudBatch, HudRenderer};
 use winit::window::Window;
@@ -278,6 +278,11 @@ impl BootRenderer {
 
     /// One frame of the loading screen: the panorama behind, the batch over it.
     pub fn render(&mut self, batch: &HudBatch, yaw: f32, show_panorama: bool) -> Result<bool> {
+        self.render_view(batch, show_panorama.then(|| View::title(yaw)))
+    }
+
+    /// [`Self::render`] with the panorama looked at as `behind` says, if there is to be one.
+    pub fn render_view(&mut self, batch: &HudBatch, behind: Option<View>) -> Result<bool> {
         // The borrow of the surface ends with the acquisition, so the arm below may resize.
         let acquired = crate::spans::startup::time("boot.acquire", || {
             self.surface
@@ -313,14 +318,13 @@ impl BootRenderer {
             format: Some(self.config.format),
             ..Default::default()
         });
-        if show_panorama {
+        if let Some(view) = behind {
             self.panorama.prepare(
                 &self.device,
                 &self.queue,
                 self.config.width,
                 self.config.height,
-                yaw,
-                10.0,
+                view,
             );
         }
         let mut encoder = self
@@ -361,7 +365,7 @@ impl BootRenderer {
                 }),
                 ..Default::default()
             });
-            if show_panorama {
+            if behind.is_some() {
                 self.panorama.draw(&mut pass);
             }
         }

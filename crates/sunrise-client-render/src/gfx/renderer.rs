@@ -406,6 +406,9 @@ pub struct Renderer {
     /// re-sort walks it (`draw_frame`), so its budget and rotation do not follow which
     /// solid draws the sourced-geometry pass took over.
     pub(crate) translucent_lods: Vec<lod::Visible>,
+    /// Doge Client: how far far tiles are drawn, in blocks: nearer than they reach while Turbo
+    /// holds the view back.
+    pub far_limit: f32,
     /// The sections a shader pack's shadow camera sees (`external::ShadowView`).
     pub(crate) shadow_visible: Vec<resident::Visible>,
     /// The external shader pipeline world frames call (`external`); `None` draws vanilla's way.

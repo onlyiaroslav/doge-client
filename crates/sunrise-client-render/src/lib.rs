@@ -178,6 +178,7 @@ pub mod touch;
 pub mod trims;
 pub mod turbo;
 pub mod ui;
+pub mod view_split;
 pub use sunrise_level::vault;
 pub mod weather;
 pub mod widgets;

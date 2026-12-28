@@ -84,7 +84,7 @@ static ANDROID_DPI_BITS: std::sync::atomic::AtomicU32 = std::sync::atomic::Atomi
 static UI_SCALE_PERCENT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(100);
 
 pub fn set_android_dpi(dpi: f32) {
-    if dpi.is_finite() && dpi >= 1.0 {
+    if dpi.is_finite() && dpi > 0.0 {
         ANDROID_DPI_BITS.store(
             dpi.clamp(1.0, 5.0).to_bits(),
             std::sync::atomic::Ordering::Relaxed,
@@ -134,6 +134,9 @@ pub enum Icon {
     FileText,
     Trash,
     Share,
+    Person,
+    Star,
+    Bolt,
 }
 
 struct Fonts {
@@ -258,6 +261,9 @@ pub const DOGE_SITTING: [&str; 18] = [
 ];
 /// Its head as the app's icon has it, in blocks.
 const DOGE_HEAD: &[u8] = include_bytes!("../assets/launcher/doge.png");
+const WORDMARK: &[u8] = include_bytes!("../assets/launcher/wordmark.png");
+/// The wordmark's width for one of height.
+pub const WORDMARK_SHAPE: f32 = 2.2036;
 /// The head as a mark of one colour.
 const DOGE_MARK: [&str; 12] = [
     ".#........#.",
@@ -522,6 +528,29 @@ fn icon_hit(icon: Icon, u: f32, v: f32) -> bool {
             let arrow2 = seg_dist(mu, v, 0.22, 0.42, 0.40, 0.52) <= 0.058;
             arc || arrow1 || arrow2
         }
+        Icon::Person => {
+            let (dx, dy) = (u - 0.50, v - 0.32);
+            let head = dx * dx + dy * dy <= 0.17 * 0.17;
+            let (sx, sy) = ((u - 0.50) / 0.33, (v - 0.86) / 0.30);
+            head || (v <= 0.86 && sx * sx + sy * sy <= 1.0)
+        }
+        Icon::Star => {
+            // Five points: the edge from a tip to the notch beside it, folded into one half.
+            let (dx, dy) = (u - 0.50, 0.53 - v);
+            let turn = std::f32::consts::TAU / 5.0;
+            let a = (dx.atan2(dy).rem_euclid(turn) - turn * 0.5).abs();
+            let a = turn * 0.5 - a;
+            let (r, tip, notch) = ((dx * dx + dy * dy).sqrt(), 0.40, 0.18);
+            let (px, py) = (r * a.sin(), r * a.cos());
+            let (nx, ny) = (notch * (turn * 0.5).sin(), notch * (turn * 0.5).cos());
+            nx * (py - tip) - (ny - tip) * px <= 0.0
+        }
+        Icon::Bolt => {
+            let above = v <= 0.56 && v >= 0.10;
+            let below = v >= 0.44 && v <= 0.90;
+            (above && u >= 0.62 - v * 0.78 && u <= 0.72 - v * 0.30 && u >= 0.18)
+                || (below && u <= 0.38 + (1.0 - v) * 0.78 && u >= 0.28 + (1.0 - v) * 0.30)
+        }
         Icon::Plus => {
             let h_bar = seg_dist(u, v, 0.22, 0.50, 0.78, 0.50) <= 0.068;
             let v_bar = seg_dist(u, v, 0.50, 0.22, 0.50, 0.78) <= 0.068;
@@ -760,6 +789,20 @@ impl Cache {
         let doge = image::load_from_memory_with_format(DOGE_HEAD, image::ImageFormat::Png).ok()?;
         let doge = doge.resize_exact(px, px, image::imageops::FilterType::Lanczos3);
         let rect = self.upload_rgba(atlas, px, px, doge.to_rgba8().into_raw())?;
+        self.images.insert(key, rect);
+        Some(rect)
+    }
+
+    /// "Doge Client" in the title's letters, `px` pixels high.
+    fn wordmark(&mut self, atlas: &HudAtlas, px: u32) -> Option<Rect> {
+        let key = format!("doge-wordmark-{px}");
+        if let Some(&rect) = self.images.get(&key) {
+            return Some(rect);
+        }
+        let mark = image::load_from_memory_with_format(WORDMARK, image::ImageFormat::Png).ok()?;
+        let wide = (px as f32 * WORDMARK_SHAPE).round() as u32;
+        let mark = mark.resize_exact(wide, px, image::imageops::FilterType::CatmullRom);
+        let rect = self.upload_rgba(atlas, wide, px, mark.to_rgba8().into_raw())?;
         self.images.insert(key, rect);
         Some(rect)
     }
@@ -1872,6 +1915,45 @@ impl<'a> Ui<'a> {
         );
     }
 
+    /// The wordmark, `tall` high, from its top left corner.
+    pub fn wordmark(&mut self, x: f32, y: f32, tall: f32, alpha: f32) {
+        let px = ((tall * self.density).round() as u32).clamp(16, 400);
+        let atlas = self.atlas;
+        let Some(rect) = with_cache(atlas, |c| c.wordmark(atlas, px)) else {
+            return;
+        };
+        let (x0, y0) = (self.px_x(x), self.px_y(y));
+        let wide = (px as f32 * WORDMARK_SHAPE).round();
+        self.emit_clipped_uv(
+            x0,
+            y0,
+            x0 + wide,
+            y0 + px as f32,
+            rect.u0,
+            rect.v0,
+            rect.u1,
+            rect.v1,
+            color::with_alpha(u32::MAX, alpha),
+        );
+    }
+
+    /// A rectangle shaded from corner to corner: top left, top right, bottom right, bottom left.
+    pub fn shade(&mut self, [x, y, w, h]: [f32; 4], corners: [u32; 4]) {
+        let from = self.batch.vertices.len();
+        let (x0, y0, x1, y1) = (
+            self.px_x(x),
+            self.px_y(y),
+            self.px_x(x + w),
+            self.px_y(y + h),
+        );
+        self.raw_fill(x0, y0, x1, y1, u32::MAX);
+        // `HudBatch::quad`'s order.
+        let order = [0, 1, 2, 0, 2, 3];
+        for (vertex, corner) in self.batch.vertices[from..].iter_mut().zip(order) {
+            vertex.color = corners[corner];
+        }
+    }
+
     /// Renders a clean, modern, minimal animated Sunrise intro screen centered on the
     /// procedural Sunrise `H` logo with real initialization progress and smooth cross-dissolve.
     pub fn draw_sunrise_intro(&mut self, elapsed: f32, loading_progress: f32, status_text: &str) {
@@ -2233,6 +2315,8 @@ pub enum BackgroundMode {
     #[default]
     Solid,
     Gradient,
+    /// The doge's world (`packs::doge_ui::world`), which the pages float over.
+    World,
 }
 
 impl BackgroundMode {
@@ -2240,6 +2324,7 @@ impl BackgroundMode {
         match self {
             Self::Solid => "Solid Color",
             Self::Gradient => "Multi-Stop Gradient",
+            Self::World => "The doge's world",
         }
     }
 }
@@ -2329,6 +2414,9 @@ pub struct LauncherThemeConfig {
     /// Saved since the launcher wears the doge's colours; missing in a file from before.
     #[serde(default)]
     pub doge: bool,
+    /// Saved since the launcher stands in the doge's world; missing in a file from before.
+    #[serde(default)]
+    pub world: bool,
 }
 
 impl Default for LauncherThemeConfig {
@@ -2336,7 +2424,7 @@ impl Default for LauncherThemeConfig {
         Self {
             preset: ThemePreset::DogeGold,
             appearance: ThemeAppearance::Dark,
-            background_mode: BackgroundMode::Gradient,
+            background_mode: BackgroundMode::World,
             custom_bg_hex: "#14110B".into(),
             custom_surface_hex: "#231C11".into(),
             custom_accent_hex: "#F2B63A".into(),
@@ -2347,6 +2435,7 @@ impl Default for LauncherThemeConfig {
             gradient_mid_pos: 0.50,
             use_three_stops: true,
             doge: true,
+            world: true,
         }
     }
 }
@@ -2414,6 +2503,8 @@ pub fn lerp_color(c0: u32, c1: u32, t: f32) -> u32 {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ResolvedTheme {
     pub is_light: bool,
+    /// The doge's world shows behind the pages.
+    pub world: bool,
     pub is_gradient: bool,
     pub gradient_direction: GradientDirection,
     pub use_three_stops: bool,
@@ -2460,6 +2551,17 @@ impl LauncherThemeConfig {
                 *self = Self::default();
             }
             self.doge = true;
+        }
+        // 0.8.0: the background nobody changed becomes the world, once.
+        if !self.world {
+            if self.preset == ThemePreset::DogeGold
+                && self.appearance == ThemeAppearance::Dark
+                && self.background_mode == BackgroundMode::Gradient
+                && self.gradient_start_hex.eq_ignore_ascii_case("#2E1F0A")
+            {
+                self.background_mode = BackgroundMode::World;
+            }
+            self.world = true;
         }
         if !self.gradient_mid_pos.is_finite() {
             self.gradient_mid_pos = 0.50;
@@ -2527,6 +2629,12 @@ impl LauncherThemeConfig {
             bg_rgb = 0x14110B;
         }
 
+        // In the world the plates are the night's, as the game's own menus are (`doge_ui`).
+        let world = self.background_mode == BackgroundMode::World;
+        if world && !is_light {
+            bg_rgb = 0x12121E;
+        }
+
         let mut accent_rgb = parse_hex_color(&self.custom_accent_hex).unwrap_or(def_acc);
         // Protect accent legibility against background
         if is_light && rgb_luminance(accent_rgb) > 0.72 {
@@ -2537,6 +2645,8 @@ impl LauncherThemeConfig {
 
         let surf_rgb = if is_light {
             blend_rgb(bg_rgb, 0xFFFFFF, 0.72)
+        } else if world {
+            0x232438
         } else {
             let candidate = parse_hex_color(&self.custom_surface_hex).unwrap_or(def_surf);
             if rgb_luminance(candidate) > 0.55 {
@@ -2615,7 +2725,7 @@ impl LauncherThemeConfig {
         let text_muted_rgb = if is_light {
             blend_rgb(0x5C564A, accent_rgb, 0.08)
         } else {
-            blend_rgb(0xA8A297, accent_rgb, 0.10)
+            blend_rgb(if world { 0xBFBDD4 } else { 0xA8A297 }, accent_rgb, 0.10)
         };
 
         // Solid fallback even if gradient mode is active
@@ -2627,6 +2737,7 @@ impl LauncherThemeConfig {
 
         ResolvedTheme {
             is_light,
+            world,
             is_gradient: self.background_mode == BackgroundMode::Gradient,
             gradient_direction: self.gradient_direction,
             use_three_stops: self.use_three_stops,
@@ -2637,8 +2748,8 @@ impl LauncherThemeConfig {
             gradient_end: color::hex(ge_adj, 255),
             sidebar_bg: color::hex(sidebar_rgb, 246),
             header_bg: color::hex(header_rgb, 246),
-            surface: color::hex(surf_rgb, 245),
-            surface_dim: color::hex(surf_dim_rgb, 248),
+            surface: color::hex(surf_rgb, if world { 236 } else { 245 }),
+            surface_dim: color::hex(surf_dim_rgb, if world { 214 } else { 248 }),
             surface_bright: color::hex(surf_bright_rgb, 250),
             surface_selected: color::hex(surf_sel_rgb, 252),
             border: color::hex(border_rgb, 255),

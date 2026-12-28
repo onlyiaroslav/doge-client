@@ -52,7 +52,13 @@ fn phones_start_lighter_by_tier() {
     let mut high = crate::settings::Settings::default();
     apply_mobile_defaults(Tier::High, &mut high);
     assert_eq!((low.max_fps, high.max_fps), (60, 60));
-    assert!(low.render_distance < high.render_distance);
+    // How far each sees, and how much of it is real chunks (`crate::view_split`).
+    assert_eq!((low.view_distance(), high.view_distance()), (6, 10));
+    assert_eq!((low.render_distance, high.render_distance), (6, 6));
+    assert_eq!(
+        (low.sunrise.lod_distance, high.sunrise.lod_distance),
+        (0, 10)
+    );
     assert_eq!(
         (low.clouds.as_str(), high.clouds.as_str()),
         ("false", "fast")
@@ -79,7 +85,7 @@ fn phones_start_lighter_by_tier() {
     // What the options screens read back.
     let file = high.to_file();
     let back = crate::settings::Settings::from_file(file);
-    assert_eq!(back.render_distance, 10);
+    assert_eq!(back.render_distance, 6);
     assert!(back.auto_jump);
 }
 
@@ -109,4 +115,31 @@ fn the_boosts_turn_on_off_and_leave_a_players_own_choice() {
     };
     assert!(!own.boost_an_old_start());
     assert_eq!(own.entity_culling, EntityCullingMode::Synchronous);
+}
+
+#[test]
+fn the_whole_picture_gets_smaller_only_where_the_screen_can_enlarge_it() {
+    let mut g = Graphics {
+        resolution_scale: 75,
+        ..Graphics::default()
+    };
+    assert_eq!(g.surface_scale(false), 1.0, "not offered here");
+    offer_whole_screen(true);
+    assert_eq!(g.surface_scale(false), 0.75);
+    assert_eq!(g.surface_scale(true), 1.0, "a shader pack has its own size");
+    let mut s = crate::settings::Settings {
+        gui_scale: 4,
+        ..Default::default()
+    };
+    s.sunrise = g.clone();
+    assert_eq!(s.gui_scale_inputs().requested, 3, "as large to the eye");
+    g.resolution_scale = 150;
+    assert_eq!(g.surface_scale(false), 1.0, "more pixels stay the world's");
+    g.resolution_scale = 50;
+    g.dynamic_resolution = true;
+    assert_eq!(g.surface_scale(false), 1.0);
+    g.dynamic_resolution = false;
+    g.whole_screen = false;
+    assert_eq!(g.surface_scale(false), 1.0);
+    offer_whole_screen(false);
 }

@@ -84,6 +84,52 @@ pub fn mali_fast_terrain_offered() -> bool {
     MALI_FAST_TERRAIN_OFFERED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+static SECTION_MODELS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// The GPU the last renderer opened, by its name: a Mali-G57 drew the chests, signs and the like
+/// kept in their sections' own buffers (`vs_static_entity`) stretched, with the lids of chests and
+/// shulker boxes out of place (Starling's #1401 and #1533).
+pub fn note_section_models(gpu: &str) {
+    let on = !(cfg!(target_os = "android") && gpu.contains("Mali"));
+    SECTION_MODELS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether this GPU draws cached block entity models from their sections' own buffers.
+pub fn section_models() -> bool {
+    SECTION_MODELS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+static WHOLE_SCREEN_OFFERED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the last renderer opened draws on Android's Vulkan, where a swapchain smaller than the
+/// window is scaled to it by the display's hardware ([`Graphics::surface_scale`]).
+pub fn offer_whole_screen(on: bool) {
+    WHOLE_SCREEN_OFFERED.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn whole_screen_offered() -> bool {
+    WHOLE_SCREEN_OFFERED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+impl Graphics {
+    /// How much of the window the whole picture is drawn at, 1 for all of it: Resolution Scale
+    /// below 100% with Whole Screen Resolution, unless something needs the world at a size of its
+    /// own (`pack`: a shader pack runs).
+    pub fn surface_scale(&self, pack: bool) -> f32 {
+        let whole = self.whole_screen
+            && whole_screen_offered()
+            && !pack
+            && !self.dynamic_resolution
+            && self.upscaling == Upscaling::Native;
+        if whole {
+            (self.resolution_scale.clamp(25, 100)) as f32 / 100.0
+        } else {
+            1.0
+        }
+    }
+}
+
 pub(super) static RAY_TRACING_WANTED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
@@ -247,6 +293,8 @@ pub fn apply_mobile_defaults(tier: crate::system_stats::Tier, s: &mut crate::set
     g.set_world_boost(true);
     // Where the phone has slow cores to stay off.
     g.smart_cores = sunrise_threads::cores::offered();
+    // Doge Client: the distances above are what is seen, its farther part a light copy.
+    s.split_view(true);
 }
 
 /// Doge Client's two boosts: what makes the game lighter and leaves the picture and the world's
@@ -358,5 +406,10 @@ impl Graphics {
 }
 
 /// `INTEGRATED_LOD_DISTANCE` at Mobile far detail, whose far terrain costs a fraction of Full's
-/// (on a Snapdragon 8 Gen 2 at LOD distance 128: 3 ms of GPU a frame against 14).
-pub const INTEGRATED_MOBILE_LOD_DISTANCE: u32 = 256;
+/// (on a Snapdragon 8 Gen 2 at LOD distance 128: 3 ms of GPU a frame against 14). A phone goes as
+/// far as its player asks: Render Distance says how far that is (`crate::view_split`).
+pub const INTEGRATED_MOBILE_LOD_DISTANCE: u32 = if cfg!(target_os = "android") {
+    crate::lod::MAX_CHUNKS
+} else {
+    256
+};

@@ -28,6 +28,17 @@ pub(super) struct Overlay {
 }
 
 impl Renderer {
+    /// Starling: makes what the first menu over the world would make while it opens, its blur's
+    /// pipelines, so that the first inventory does not stop the game.
+    pub fn warm_menus(&mut self) {
+        if self.menu_blur.is_none() {
+            let format = self.output.frame.overlay_format;
+            let software = is_software(self.info.device_type);
+            let blur = crate::menu_blur::MenuBlur::new(&self.device, format, software);
+            self.menu_blur = Some(blur);
+        }
+    }
+
     /// What draws over the world, on the real frame and frame generation's made one:
     /// the hand, entity outlines, post effects, screen effects, the debug crosshair and
     /// the HUD. Returns the world icon's readback, taken on the real frame.

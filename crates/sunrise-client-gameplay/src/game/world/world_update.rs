@@ -432,6 +432,13 @@ impl crate::game::ClientGame<'_> {
         self.clear_lod();
     }
     pub(in crate::game::client_side) fn prepare_lod(&mut self) {
+        // Only this machine's worlds and a server that samples far terrain can show ground no
+        // chunk was sent for; a shader pack draws no far terrain at all.
+        let whole = self.client.pack_ids.is_some()
+            || (self.client.integrated.is_none()
+                && self.client.remote.is_some()
+                && self.server_far_terrain().is_none());
+        self.client.settings.keep_view(whole);
         let enabled = self.far_terrain_choice().0 > 0
             && self.client.renderer.0.is_some()
             && self.common.player.is_some()

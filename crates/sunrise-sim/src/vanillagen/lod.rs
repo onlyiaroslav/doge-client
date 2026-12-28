@@ -302,6 +302,9 @@ fn columns(chunk: &ProtoChunk, biome_map: &[u16], dimension: &str) -> Arc<[Colum
                     && !properties.has_fluid()
                     && !matches!(name, "minecraft:chorus_plant" | "minecraft:chorus_flower"))
             {
+                if name == "minecraft:snow" {
+                    column.snow(y);
+                }
                 continue;
             }
             // Kelp and seagrass hold water: far off they are the water around
@@ -622,7 +625,7 @@ impl LodSampler for VanillaLodSampler {
                     return vec![Column::default(); side * side];
                 }
             };
-        samples
+        let cells: Vec<_> = samples
             .into_iter()
             .enumerate()
             .map(|(index, (surface, spans))| {
@@ -630,6 +633,19 @@ impl LodSampler for VanillaLodSampler {
                     x + (index % side) as i32 * width,
                     z + (index / side) as i32 * width,
                 );
+                // No feature has run here: snow lies on dry land where it falls.
+                let snow = surface.is_some_and(|s| {
+                    s.water.is_none()
+                        && self
+                            .worker
+                            .snows_at(s.biome, [wx + width / 2, s.height, wz + width / 2])
+                });
+                (wx, wz, surface, spans, snow)
+            })
+            .collect();
+        cells
+            .into_iter()
+            .map(|(wx, wz, surface, spans, snow)| {
                 if width <= 16
                     && let Some(columns) = self.cache.get(&(wx >> 4, wz >> 4))
                 {
@@ -640,7 +656,7 @@ impl LodSampler for VanillaLodSampler {
                         width as usize,
                     );
                 }
-                self.preview_column(width, surface, spans)
+                self.preview_column(width, surface, spans, snow)
             })
             .collect()
     }
@@ -651,6 +667,7 @@ impl VanillaLodSampler {
         width: i32,
         surface: Option<SurfaceSample>,
         spans: Vec<(i32, i32, BlockStateId)>,
+        snow: bool,
     ) -> Column {
         let surface = surface.map(|sample| self.generator.client_surface(sample));
         let biome = surface.map_or(0, |surface| surface.biome);
@@ -678,6 +695,9 @@ impl VanillaLodSampler {
                     0
                 },
             });
+        }
+        if snow && let Some(surface) = surface {
+            column.snow(surface.height);
         }
         let nether = self.generator.dimension == "minecraft:the_nether";
         if width > 1 && self.generator.dimension == "minecraft:overworld" {

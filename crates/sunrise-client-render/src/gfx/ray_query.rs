@@ -71,6 +71,10 @@ pub(in crate::gfx) fn sunrise_scene() -> bool {
 pub(super) fn note_offer(adapter: &wgpu::Adapter) {
     let info = adapter.get_info();
     crate::graphics::offer_mali_fast_terrain(super::super::adreno::mali_vulkan(&info));
+    crate::graphics::note_section_models(&info.name);
+    crate::graphics::offer_whole_screen(
+        cfg!(target_os = "android") && info.backend == wgpu::Backend::Vulkan,
+    );
     let offered = adapter.features().contains(RAY_QUERY);
     crate::graphics::offer_ray_tracing(offered);
     if offered {

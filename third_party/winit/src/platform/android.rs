@@ -146,6 +146,21 @@ pub fn set_input_hook(hook: InputHook) {
     crate::platform_impl::set_input_hook(hook);
 }
 
+/// Doge Client's patch: draw at `scale` (0.25 to 1) of the window's size, for a swapchain Android
+/// scales to the window. The app's window has the smaller size from the next event on: a
+/// `Resized` says so. On Vulkan only: on OpenGL ES the native window itself takes the size asked
+/// for, and would be scaled again.
+#[cfg(android_platform)]
+pub fn set_surface_scale(scale: f32) {
+    crate::platform_impl::set_surface_scale(scale);
+}
+
+/// Doge Client's patch: what [`set_surface_scale`] was last given.
+#[cfg(android_platform)]
+pub fn surface_scale() -> f32 {
+    crate::platform_impl::surface_scale()
+}
+
 impl<T> EventLoopBuilderExtAndroid for EventLoopBuilder<T> {
     fn with_android_app(&mut self, app: AndroidApp) -> &mut Self {
         self.platform_specific.android_app = Some(app);

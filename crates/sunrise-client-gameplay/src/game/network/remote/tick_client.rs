@@ -133,6 +133,13 @@ impl crate::game::ClientGame<'_> {
             .0
             .as_ref()
             .map(|renderer| renderer.section_compiled_and_visible(camera, fade_ms));
+        // Starling: the land around the player too, and what the first menu draws with.
+        let near = super::starling::NEAR_CHUNKS.min(self.client.settings.render_distance - 1);
+        let land = self.client.renderer.0.as_mut().is_none_or(|renderer| {
+            renderer.warm_menus();
+            renderer.columns_compiled_around(camera, near.max(0))
+        });
+        let own_world = self.client_has_singleplayer_server();
         let (cx, cz) = (camera[0] >> 4, camera[2] >> 4);
         let neighbours_lit = shown.is_none()
             && (-1..=1).all(|dx| {
@@ -168,6 +175,9 @@ impl crate::game::ClientGame<'_> {
         }
         r.level_load.tick_client_load(now, check);
         if !r.level_load.is_level_ready(now) {
+            return;
+        }
+        if !r.loaded_sent && r.starling.waits_for_the_land(now, land, own_world) {
             return;
         }
         r.level_load.finish();

@@ -105,6 +105,8 @@ pub enum H {
     Workers,
     ParallelTick,
     ResolutionScale,
+    /// Doge Client: `Graphics::whole_screen`.
+    WholeScreen,
     DynamicResolution,
     TargetFps,
     Antialiasing,
@@ -125,6 +127,8 @@ pub enum H {
     Turbo,
     /// Doge Client: Smart Cores (`sunrise_threads::cores`).
     SmartCores,
+    /// Doge Client: Light Far Chunks (`crate::view_split`).
+    ViewSplit,
     /// Doge Client: `Graphics::render_boost` and `Graphics::world_boost`.
     RenderBoost,
     WorldBoost,
@@ -250,6 +254,11 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                 (
                     "Distance",
                     vec![
+                        h(
+                            H::ViewSplit,
+                            Saves,
+                            "Half of what you see is real chunks (6 to 16), the rest a light copy.",
+                        ),
                         v(
                             Opt::RenderDistance,
                             High,
@@ -258,7 +267,11 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                         h(
                             H::LodDistance,
                             Medium,
-                            "Coarse distant terrain. Integrated GPUs stop at 128 chunks, 256 at Mobile.",
+                            if cfg!(target_os = "android") {
+                                "Coarse terrain past the real chunks. The farther, the heavier."
+                            } else {
+                                "Coarse distant terrain. Integrated GPUs stop at 128 chunks, 256 at Mobile."
+                            },
                         ),
                         h(H::FarDetail, Medium, far),
                         h(
@@ -419,6 +432,11 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                             H::ResolutionScale,
                             High,
                             "World pixels per screen pixel. Below 100% is faster on the GPU.",
+                        ),
+                        h(
+                            H::WholeScreen,
+                            Saves,
+                            "Below 100% the screen's own chip enlarges the picture. Menus soften too.",
                         ),
                         h(
                             H::DynamicResolution,
@@ -1104,9 +1122,11 @@ impl H {
             H::BatteryMode => labelled("Battery Mode", on_off(g.battery)),
             H::Turbo => labelled("Doge Turbo", g.turbo.label()),
             H::SmartCores => labelled("Smart Cores", on_off(g.smart_cores)),
+            H::WholeScreen => labelled("Whole Screen Resolution", on_off(g.whole_screen)),
             H::RenderBoost => labelled("Doge Render", on_off(g.render_boost())),
             H::WorldBoost => labelled("Doge Logic", on_off(g.world_boost())),
             H::HandFirst => labelled("Skip Behind the Hand", on_off(g.hand_first)),
+            H::ViewSplit => labelled("Light Far Chunks", on_off(g.view_distance > 0)),
             H::ShadowCache => labelled("Shadow Cache", on_off(g.shadow_cache)),
             H::GraphicsApi => labelled("Graphics API", g.api.label()),
             // These two are greyed out where the device can't (`Item::blocked`): Off, as
@@ -1251,6 +1271,11 @@ impl H {
             H::HdrLighting => g.hdr_lighting = !g.hdr_lighting,
             H::BatteryMode => g.battery = !g.battery,
             H::SmartCores => g.smart_cores = !g.smart_cores,
+            H::WholeScreen => g.whole_screen = !g.whole_screen,
+            H::ViewSplit => {
+                let on = s.splits_view();
+                s.split_view(!on);
+            }
             H::RenderBoost => g.set_render_boost(!g.render_boost()),
             H::WorldBoost => g.set_world_boost(!g.world_boost()),
             H::HandFirst => g.hand_first = !g.hand_first,
@@ -1314,6 +1339,12 @@ impl Item {
                 | H::HdrLighting
                 | H::HdrSmoothGradients,
             ) if !out.hdr_offered() => Some("Your display or system doesn't offer HDR output."),
+            Item::Sunrise(H::WholeScreen) if !crate::graphics::whole_screen_offered() => {
+                Some("Only on Android with Vulkan.")
+            }
+            Item::Sunrise(H::LodDistance) if s.splits_view() => {
+                Some("Render Distance sets it while Light Far Chunks is on.")
+            }
             Item::Sunrise(H::SmartCores) if !sunrise_threads::cores::offered() => {
                 Some("This device's cores all run at the same speed.")
             }
@@ -1384,6 +1415,7 @@ impl Item {
             Item::Sunrise(H::CacheChests) => g.cache_chests,
             Item::Sunrise(H::CacheBanners) => g.cache_banners,
             Item::Sunrise(H::CacheCopperGolemStatues) => g.cache_copper_golem_statues,
+            Item::Sunrise(H::ViewSplit) => s.splits_view(),
             Item::Sunrise(H::Sky) => g.sky,
             Item::Sunrise(H::Fog) => g.fog,
             Item::Sunrise(H::Weather) => g.weather,
@@ -1432,7 +1464,9 @@ impl Item {
     pub fn label(self, s: &Settings, out: &EffectiveOutput) -> Text {
         match self {
             // Far terrain renames the row; its value stays vanilla's `options.chunks`.
-            Item::Vanilla(Opt::RenderDistance) if s.sunrise.lod_distance > 0 => {
+            Item::Vanilla(Opt::RenderDistance)
+                if s.sunrise.lod_distance > 0 && !s.splits_view() =>
+            {
                 Text::option_name_value(
                     Text::literal(lang::get("Full Detail Distance")),
                     Text::tr("options.chunks", &[&s.render_distance]),
@@ -1504,9 +1538,11 @@ impl Item {
                         | H::BatteryMode
                         | H::Turbo
                         | H::SmartCores
+                        | H::WholeScreen
                         | H::RenderBoost
                         | H::WorldBoost
                         | H::HandFirst
+                        | H::ViewSplit
                         | H::ShadowCache
                         | H::GraphicsApi
                         | H::TranslucentBatching
@@ -1553,7 +1589,13 @@ impl Item {
         let Some(pos) = self.slider(s) else {
             return;
         };
-        let next_pos = shell::slider_step(pos, self.slider_steps(), width, forward);
+        let steps = match self {
+            Item::Vanilla(Opt::RenderDistance) if s.splits_view() => {
+                Some(crate::view_split::STOPS.len() as u32 - 1)
+            }
+            _ => self.slider_steps(),
+        };
+        let next_pos = shell::slider_step(pos, steps, width, forward);
         self.set_slider(s, next_pos, out);
         self.touched(s);
     }
@@ -1614,6 +1656,11 @@ fn row(setting: Setting, s: &Settings, out: &EffectiveOutput) -> Row<Item> {
     };
     let about = lang::get(setting.text);
     let chosen = match item {
+        Item::Vanilla(Opt::RenderDistance) if s.splits_view() => {
+            let real = crate::view_split::real(s.view_distance());
+            Some(lang::tr("%s real chunks, the rest a light copy.", &[&real]))
+                .filter(|_| real < s.view_distance())
+        }
         Item::Vanilla(Opt::RenderDistance) => {
             render_distance_memory(s.render_distance).map(|t| t.plain())
         }
@@ -2453,6 +2500,37 @@ mod tests {
         assert_eq!(item.slider(&s), Some(f64::from(10.0_f32 / 11.0)));
         s.sunrise.lod_distance = 12;
         assert_eq!(item.slider(&s), Some(f64::from(1.0_f32 / 11.0)));
+    }
+
+    #[test]
+    fn with_light_far_chunks_render_distance_goes_to_far_terrains_end() {
+        let mut s = Settings::default();
+        let (split, near, far) = (
+            Item::Sunrise(H::ViewSplit),
+            Item::Vanilla(Opt::RenderDistance),
+            Item::Sunrise(H::LodDistance),
+        );
+        s.render_distance = 20;
+        assert_eq!(
+            (split.switch(&s, &NONE), far.blocked(&s, &NONE)),
+            (Some(false), None)
+        );
+        s.split_view(true);
+        assert_eq!(split.switch(&s, &NONE), Some(true));
+        assert!(far.blocked(&s, &NONE).is_some());
+        assert_eq!((s.render_distance, s.sunrise.lod_distance), (10, 20));
+        near.set_slider(&mut s, 1.0, &NONE);
+        assert_eq!((s.view_distance(), s.render_distance), (1024, 16));
+        assert_eq!(near.slider(&s), Some(1.0));
+        // Vanilla's own Video Settings has the same slider.
+        let vanilla = Opt::VanillaRenderDistance;
+        assert_eq!(vanilla.slider_position(&s), Some(1.0));
+        near.step_slider(&mut s, false, 150.0, &NONE);
+        assert_eq!(s.view_distance(), 768);
+        crate::options_ui::set_slider(vanilla, &mut s, 0.0);
+        assert_eq!((s.view_distance(), s.sunrise.lod_distance), (2, 0));
+        vanilla.step_slider(&mut s, true, 150.0);
+        assert_eq!(s.view_distance(), 3);
     }
 
     /// With far terrain on, Render Distance reads "Full Detail Distance" but keeps vanilla's

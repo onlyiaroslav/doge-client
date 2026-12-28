@@ -67,7 +67,7 @@ pub use sunrise_client_render::{
     server_terrain, settings, shader_options, shader_pack_list, shulker_box, signs, skins, social,
     sound_engine, sound_events, sound_preview, spans, sprites, streaming, structure_block,
     system_stats, tab_list, terrain_model, test_block, test_instance_block, testgen, trims, turbo,
-    ui, vault, weather, widgets, world, worldborder, zip,
+    ui, vault, view_split, weather, widgets, world, worldborder, zip,
 };
 pub use sunrise_sim::attack_strength;
 pub use sunrise_sim::attribute_updates;

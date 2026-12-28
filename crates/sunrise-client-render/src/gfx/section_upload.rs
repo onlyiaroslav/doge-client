@@ -944,6 +944,21 @@ impl Renderer {
             std::time::Instant::now(),
         )
     }
+    /// Starling: whether every column within `radius` chunks of `pos` has the mesh of the section
+    /// at that height.
+    pub fn columns_compiled_around(&self, pos: [i32; 3], radius: i32) -> bool {
+        let Some(sy) = self.layout.section_index(pos[1]) else {
+            return true;
+        };
+        let (cx, cz) = (pos[0] >> 4, pos[2] >> 4);
+        (-radius..=radius).all(|dx| {
+            (-radius..=radius).all(|dz| {
+                self.detail_columns
+                    .get(&(cx.wrapping_add(dx), cz.wrapping_add(dz)))
+                    .is_some_and(|mask| mask.contains(sy))
+            })
+        })
+    }
     /// Milliseconds since `key` was uploaded; a section not in `section_uploaded` is old.
     fn section_elapsed_ms(&self, key: SectionKey, now: std::time::Instant) -> u64 {
         self.section_uploaded.get(&key).map_or(u64::MAX, |t| {

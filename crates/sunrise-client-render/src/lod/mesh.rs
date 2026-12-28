@@ -8,6 +8,7 @@ use crate::{
 use std::collections::BTreeMap;
 use sunrise_assets::model::Direction;
 use sunrise_core::position::BlockPos;
+use sunrise_level::lod_data::SNOWY;
 use sunrise_world::registry::BlockStateId;
 
 const CELLS: usize = 16;
@@ -89,15 +90,23 @@ impl Mesher {
         at: [i32; 2],
         context: &WorkerContext,
     ) -> Material {
+        // The top of a block with a layer of snow on it is the snow's.
+        let drawn = if direction == Direction::Up && span.light & SNOWY != 0 {
+            context
+                .chunk
+                .assets
+                .registry
+                .default_state("minecraft:snow_block")
+                .unwrap_or(span.state)
+        } else {
+            span.state
+        };
         let styles = *self
             .styles
-            .entry((span.state, direction as u8))
+            .entry((drawn, direction as u8))
             .or_insert_with(|| {
                 let assets = &context.chunk.assets;
-                let name = assets
-                    .registry
-                    .state(span.state)
-                    .map_or("", |s| s.name.as_str());
+                let name = assets.registry.state(drawn).map_or("", |s| s.name.as_str());
                 let fluid = match name {
                     "minecraft:water" | "minecraft:bubble_column" => 1,
                     "minecraft:lava" => 2,
@@ -147,7 +156,7 @@ impl Mesher {
                     .mesh
                     .render
                     .model_catalog
-                    .collect(span.state, BlockPos::new(0, 0, 0))
+                    .collect(drawn, BlockPos::new(0, 0, 0))
                     .ok();
                 let opaque = leaves
                     || models
@@ -217,12 +226,12 @@ impl Mesher {
                     let channel = |shift: u32| (((rgb >> shift) & 255u32) as f32 * shade) as u32;
                     Paint {
                         layer: face.layer,
-                        light: span.light,
+                        light: span.light & !SNOWY,
                         // The HDR tier, as the section mesher writes it, so a light source
                         // keeps shining across the LOD boundary.
                         color: crate::mesher::emitting(
                             channel(16) | channel(8) << 8 | channel(0) << 16 | 0xff000000,
-                            context.mesh.tables.hdr_tier(span.state),
+                            context.mesh.tables.hdr_tier(drawn),
                         ),
                         translucent: face.translucent,
                     }

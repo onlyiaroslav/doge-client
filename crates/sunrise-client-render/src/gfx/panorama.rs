@@ -1,7 +1,10 @@
 //! Vanilla 26.3's CubeMapTexture and CubeMap, separate from the pixel-filtered GUI atlas.
 use crate::{Result, hud::decode_bytes};
 use glam::Mat4;
-use std::sync::{Arc, Mutex};
+use std::{
+    borrow::Cow,
+    sync::{Arc, Mutex},
+};
 use sunrise_assets::resource_source::ResourceSource;
 use wgpu::util::DeviceExt;
 
@@ -19,7 +22,7 @@ const PLACEHOLDER: [u8; 4] = [96, 110, 111, 255];
 pub struct Faces {
     pub size: u32,
     /// The faces' PNG files in cube order; none for a one-colour cube.
-    files: Vec<Vec<u8>>,
+    files: Vec<Cow<'static, [u8]>>,
     /// The texel of a one-colour cube.
     colour: [u8; 4],
     /// The texels decoded while loading, which the first cube takes.
@@ -41,6 +44,23 @@ impl Faces {
             );
             Self::colour(PLACEHOLDER)
         })
+    }
+
+    /// A cube the game carries: `panorama_0.png` to `panorama_5.png`, in that order, of `size`
+    /// texels a side. With `now` it is decoded here, so that the first frame drawing it does not
+    /// wait.
+    pub fn carried(size: u32, files: [&'static [u8]; 6], now: bool) -> Self {
+        let files = FACE_ORDER.map(|face| Cow::Borrowed(files[usize::from(face)]));
+        let decoded = now.then(|| decode_faces(&files)).and_then(|cube| {
+            cube.map_err(|error| log::warn!("Doge Client: the world behind the menus: {error}"))
+                .ok()
+        });
+        Self {
+            size,
+            files: files.into(),
+            colour: [0; 4],
+            decoded: Mutex::new(decoded.map(|(_, texels)| texels)),
+        }
     }
 
     /// A one-texel cube of one colour.
@@ -69,7 +89,7 @@ impl Faces {
             for row in data.chunks_exact((w * 4) as usize).rev() {
                 texels.extend_from_slice(row);
             }
-            files.push(file);
+            files.push(Cow::Owned(file));
         }
         // Decoded once here to check them, and kept for the first cube.
         Ok(Self {
@@ -96,7 +116,7 @@ impl Faces {
 
 /// The faces' files decoded, side by side, into one array of six layers of
 /// equal squares.
-fn decode_faces(files: &[Vec<u8>]) -> Result<(u32, Vec<u8>)> {
+fn decode_faces(files: &[Cow<'static, [u8]>]) -> Result<(u32, Vec<u8>)> {
     let decoded: Vec<_> = std::thread::scope(|scope| {
         let threads: Vec<_> = files
             .iter()
@@ -155,16 +175,51 @@ fn load_face(
     Err(tried.join("; ").into())
 }
 
-fn projection(width: u32, height: u32, yaw: f32, pitch: f32) -> Mat4 {
+/// How the cube is looked at, in degrees.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    /// To the left.
+    pub yaw: f32,
+    /// Down.
+    pub pitch: f32,
+    /// From the top of the window to its bottom.
+    pub fov: f32,
+}
+
+impl View {
+    /// The title screen's, turned by `yaw`.
+    pub fn title(yaw: f32) -> Self {
+        Self {
+            yaw,
+            pitch: 10.0,
+            fov: 85.0,
+        }
+    }
+
+    /// Where in a window of `width` by `height` the cube shows its `direction`: right, up and
+    /// ahead of a view that is not turned. None behind the viewer.
+    pub fn place(self, width: f32, height: f32, direction: [f32; 3]) -> Option<[f32; 2]> {
+        let [x, y, z] = direction;
+        let at = projection(width as u32, height as u32, self) * glam::vec4(x, -y, z, 1.0);
+        (at.w > 0.05).then(|| {
+            [
+                (at.x / at.w * 0.5 + 0.5) * width,
+                (0.5 - at.y / at.w * 0.5) * height,
+            ]
+        })
+    }
+}
+
+fn projection(width: u32, height: u32, view: View) -> Mat4 {
     // CubeMap.render: 85-degree FOV, near/far 0.05/10, rotationX(PI), rotateX, rotateY.
     Mat4::perspective_rh(
-        85.0f32.to_radians(),
+        view.fov.to_radians(),
         width as f32 / height.max(1) as f32,
         0.05,
         10.0,
     ) * Mat4::from_rotation_x(std::f32::consts::PI)
-        * Mat4::from_rotation_x(pitch.to_radians())
-        * Mat4::from_rotation_y(yaw.to_radians())
+        * Mat4::from_rotation_x(view.pitch.to_radians())
+        * Mat4::from_rotation_y(view.yaw.to_radians())
 }
 
 // Explicit cube geometry adapted from the MIT Android fork; see THIRD_PARTY_NOTICES.md.
@@ -361,13 +416,12 @@ impl Panorama {
         queue: &wgpu::Queue,
         width: u32,
         height: u32,
-        yaw: f32,
-        pitch: f32,
+        view: View,
     ) {
         queue.write_buffer(
             &self.uniform,
             0,
-            bytemuck::cast_slice(&projection(width, height, yaw, pitch).to_cols_array()),
+            bytemuck::cast_slice(&projection(width, height, view).to_cols_array()),
         );
         if !cfg!(target_os = "android") {
             if self.cube.is_none() {
@@ -756,7 +810,7 @@ mod tests {
         let root = ResourceSource::directory(f.0.clone());
         let mut faces = Faces::try_load(&root, &root).unwrap();
         assert_eq!(faces.texels().unwrap().len(), 6 * 2 * 2 * 4);
-        faces.files[0].clear();
+        faces.files[0].to_mut().clear();
         assert!(faces.texels().is_err());
     }
 
@@ -773,11 +827,19 @@ mod tests {
 
     #[test]
     fn vanilla_camera_centres_the_positive_z_face_and_pitches_ten_degrees() {
-        let straight = projection(1920, 1080, 0.0, 0.0) * glam::Vec4::new(0.0, 0.0, 1.0, 1.0);
+        let straight = projection(
+            1920,
+            1080,
+            View {
+                pitch: 0.0,
+                ..View::title(0.0)
+            },
+        ) * glam::Vec4::new(0.0, 0.0, 1.0, 1.0);
         assert!((straight.x / straight.w).abs() < 1e-6);
         assert!((straight.y / straight.w).abs() < 1e-6);
         assert!(straight.w > 0.0);
-        let pitched = projection(1920, 1080, 0.0, 10.0) * glam::Vec4::new(0.0, 0.0, 1.0, 1.0);
+        let pitched =
+            projection(1920, 1080, View::title(0.0)) * glam::Vec4::new(0.0, 0.0, 1.0, 1.0);
         let expected_y = 10.0f32.to_radians().tan() / 42.5f32.to_radians().tan();
         assert!((pitched.y / pitched.w - expected_y).abs() < 1e-6);
     }

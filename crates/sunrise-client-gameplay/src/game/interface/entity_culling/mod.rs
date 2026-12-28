@@ -225,10 +225,10 @@ impl crate::game::ClientGame<'_> {
             self.client.settings.render_distance,
             self.client.remote.as_ref().map(|r| r.view_distance),
         );
-        // Doge Client: Turbo draws less far than what is loaded. Far terrain starts where the
-        // setting's distance ends, so with it on a shorter one would leave a gap.
+        // Doge Client: Turbo draws less far than what is loaded. It counts from the farthest thing
+        // seen, so far terrain goes first, and with it a shorter distance leaves no gap.
         if self.client.lod.0.is_some() {
-            distance
+            distance.min(self.terrain_distance_from(distance))
         } else {
             self.client.turbo.distance(distance)
         }

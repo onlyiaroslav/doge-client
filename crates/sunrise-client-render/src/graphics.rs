@@ -890,6 +890,16 @@ pub struct Graphics {
     /// Doge Client: Smart Cores, the game's threads kept to the phone's fitting cores
     /// (`sunrise_threads::cores`). Off by default.
     pub smart_cores: bool,
+    /// Doge Client: Whole Screen Resolution, Resolution Scale below 100% makes the whole picture
+    /// smaller, and the display's hardware scales it up, where the world's alone would go through
+    /// a full-screen pass of the GPU's. Android's Vulkan only (`crate::whole_screen`).
+    pub whole_screen: bool,
+    /// Doge Client: how many chunks the player sees with Light Far Chunks (`crate::view_split`);
+    /// 0 with it off.
+    pub view_distance: u32,
+    /// The render distance Light Far Chunks set last, to tell when another hand set it: a preset,
+    /// a mod. Not saved.
+    pub view_real: i32,
     /// Doge Client: Free Look, the camera turning around the player while Alt is held. On by
     /// default; the launcher's Official mods page turns it off.
     pub free_look: bool,
@@ -1040,6 +1050,9 @@ impl Default for Graphics {
             battery: false,
             turbo: crate::turbo::TurboMode::Off,
             smart_cores: false,
+            whole_screen: true,
+            view_distance: 0,
+            view_real: 0,
             free_look: true,
             shadow_cache: false,
             api: GraphicsApi::Auto,
@@ -1047,7 +1060,7 @@ impl Default for Graphics {
             hdr_smooth_gradients: true,
             ray_tracing: false,
             mali_fast_terrain: false,
-            hand_first: true,
+            hand_first: false,
             submit_thread: true,
             shader_pack_guard: true,
             shader_pack: String::new(),
@@ -1301,6 +1314,10 @@ impl Graphics {
                 "hdrFailedStart" => g.hdr_failed_start = Some(value.to_owned()),
                 "batteryMode" => g.battery = flag(g.battery),
                 "dogeSmartCores" => g.smart_cores = flag(g.smart_cores),
+                "dogeWholeScreen" => g.whole_screen = flag(g.whole_screen),
+                "dogeViewDistance" => {
+                    g.view_distance = number(g.view_distance).min(crate::lod::MAX_CHUNKS)
+                }
                 "dogeFreeLook" => g.free_look = flag(g.free_look),
                 "dogeTurbo" => g.turbo = crate::turbo::TurboMode::parse(value),
                 "shadowCache" => g.shadow_cache = flag(g.shadow_cache),
@@ -1431,6 +1448,10 @@ impl Graphics {
         if self.smart_cores {
             text += "dogeSmartCores:true\n";
         }
+        if !self.whole_screen {
+            text += "dogeWholeScreen:false\n";
+        }
+        text += &format!("dogeViewDistance:{}\n", self.view_distance);
         if !self.free_look {
             text += "dogeFreeLook:false\n";
         }
@@ -1829,6 +1850,9 @@ mod tests {
             battery: true,
             turbo: crate::turbo::TurboMode::Extreme,
             smart_cores: true,
+            whole_screen: false,
+            view_distance: 96,
+            view_real: 0,
             free_look: false,
             shadow_cache: true,
             api: GraphicsApi::Dx12,

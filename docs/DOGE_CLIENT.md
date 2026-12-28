@@ -1,6 +1,6 @@
 # Doge Client: how it works
 
-For players, for programmers, and for whoever continues the work. Version 0.7.1.
+For players, for programmers, and for whoever continues the work. Version 0.8.0.
 
 **Author:** Iaroslav Derevenskikh. Most of the code is written with Claude, Anthropic's AI, under his direction.
 
@@ -35,7 +35,7 @@ Rust, so no Java virtual machine runs while you play.
 | | |
 |---|---|
 | Android identifier | `io.github.onlyiaroslav.dogeclient` |
-| Version | 0.7.1 (code 17) |
+| Version | 0.8.0 (code 18) |
 | Minecraft | Java Edition 26.3 |
 | Android | 8.0 (API 26) or later, 64-bit phones (`arm64-v8a`) |
 | Made from | Starling 0.9.3 |
@@ -96,6 +96,7 @@ What the code asks:
 | 0.6.9 | The game starts again on phones that use OpenGL ES, which 0.6.8 closed at every start; Arc's rectangular touchpad has its turns, one along each side |
 | 0.7.0 | A new launcher: one button installs and plays, everything to add is in one place, and plain words in the settings; updates from inside the app; a new logo; chests and shulker boxes right on Mali phones; the world behind the hand is no longer drawn; lighter settings and a quicker touch from the first start |
 | 0.7.1 | The graphics settings that run best, given once to whoever updates (`FastStart.java`; the old files stay beside); *Skip Behind the Hand* off again; the app is no longer marked debuggable, which had kept the update card of 0.7.0 from showing. The game's libraries are those of 0.7.0, so its mods stay valid |
+| 0.8.0 | The launcher stands in the doge's world, in 3D, and turns to another part of it with every page; four places at the left, the add-ons as tabs, *Picture* (Fast, Balanced, Sharp) beside Play; the same world behind the title screen. *Light Far Chunks*: half of the render distance is real chunks (6 to 16), the rest a light copy, up to 1024. *Whole Screen Resolution*: below 100% the screen's own chip enlarges the picture. The world opens once the land around the player is there, and the first menu's drawing is made before it. Chests draw the quick way again on every phone but those with a Mali |
 
 ## 4. Installing
 
@@ -304,7 +305,8 @@ check it with `build_apk.py --check`.
   APK carries the SHA-256 of their files (`assets/official-mods.json`) and refuses any other.
 - **Smart Cores.** `cores.rs` reads speeds from `/sys/devices/system/cpu` and uses `sched_setaffinity`.
 - **Turbo.** Each second it takes the median frame time: over 105% of the budget it goes down, under 70% for 8 seconds up.
-- **Theme.** `packaging/doge-ui/make.py` draws every image from scratch.
+- **Theme.** `packaging/doge-ui/make.py` draws every image from scratch, and `world.py` with `world.cpp` the world behind
+  the launcher and the title screen: a voxel land path traced into the six faces of a cube.
 
 ## 15. Which file to change
 
@@ -322,6 +324,7 @@ check it with `build_apk.py --check`.
 | Turbo, graphics presets, video options | `turbo.rs`, `graphics_preset.rs`, `graphics_ui.rs` in `crates/sunrise-client-render/src/` |
 | Smart Cores | `crates/sunrise-threads/src/cores.rs` |
 | Free Look | `…/starling/free_look.rs` |
+| What is behind the launcher, its left plate and tabs | `crates/sunrise-client/src/ha_launcher/scene.rs` |
 | Launcher pages and theme | `crates/sunrise-client/src/ha_launcher/launcher_pages.rs`, `android_control_theme.rs` |
 | Bone game | `…/starling/setup/fetch.rs` |
 | Importing files and mods | `crates/sunrise-client/src/import.rs` |

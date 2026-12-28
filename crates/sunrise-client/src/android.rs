@@ -855,7 +855,12 @@ pub fn set_ime_height(pixels: i32) {
 
 /// How far the on-screen keyboard covers the window from the bottom, in pixels.
 pub fn ime_height() -> u32 {
-    IME_HEIGHT.load(std::sync::atomic::Ordering::Relaxed)
+    of_the_surface(IME_HEIGHT.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// Android's window pixels as pixels of what is drawn (`winit::platform::android::surface_scale`).
+fn of_the_surface(pixels: u32) -> u32 {
+    (pixels as f32 * winit::platform::android::surface_scale()).round() as u32
 }
 
 /// The camera cutout's safe insets in window pixels, from StarlingActivity's insets listener:
@@ -874,7 +879,7 @@ pub fn set_safe_insets(insets: [i32; 4]) {
 /// right, bottom (#166). All 0 without a cutout, and before Android 9.
 pub fn safe_insets() -> [u32; 4] {
     let packed = SAFE_INSETS.load(std::sync::atomic::Ordering::Relaxed);
-    std::array::from_fn(|i| ((packed >> (16 * i)) & 0xFFFF) as u32)
+    std::array::from_fn(|i| of_the_surface(((packed >> (16 * i)) & 0xFFFF) as u32))
 }
 
 /// Start or stop listening to the gyroscope (StarlingActivity.gyroscope); false when the phone
@@ -1174,7 +1179,8 @@ mod input {
         let pointer = motion.pointer_at_index(0);
         // Where the pointer was before this event, for a mouse that reports no relative motion.
         let before = mouse.at;
-        let at = (pointer.x(), pointer.y());
+        let scale = winit::platform::android::surface_scale();
+        let at = (pointer.x() * scale, pointer.y() * scale);
         if !relative && motion.action() == MotionAction::HoverExit {
             // It comes back somewhere else: nothing is measured across the gap.
             mouse.at = None;

@@ -69,6 +69,8 @@ pub(in crate::game) struct State {
     moved_at: Option<Instant>,
     /// When the play phase began (login or the end of a reconfiguration).
     pub(super) play_began: Option<Instant>,
+    /// When the player's own section was ready, while the land around it is still waited for.
+    near_from: Option<u64>,
     /// This second's movement packets and ticks ended, from when: a second over 20 of
     /// either is logged (an old server's anticheat counts them against the time passed).
     rate: (Option<Instant>, u32, u32),
@@ -107,7 +109,30 @@ pub(in crate::game) struct State {
     pub(super) sprint_echoes: SprintEchoes,
 }
 
+/// How many chunks around the player have their terrain before the loading screen goes.
+pub(super) const NEAR_CHUNKS: i32 = 4;
+/// The longest that is waited for in a world of the player's own, and on a server, which stops
+/// protecting a player who has not said to be there after three seconds. In milliseconds.
+const NEAR_WAIT: (u64, u64) = (6000, 2000);
+
 impl State {
+    /// Whether the loading screen stays for the land around the player at `now`: until it is
+    /// `drawn`, and no longer than `NEAR_WAIT`. Without it the world opened on the player's own
+    /// section alone, and the first seconds in it stuttered while the rest was made.
+    pub(super) fn waits_for_the_land(&mut self, now: u64, drawn: bool, own_world: bool) -> bool {
+        let from = *self.near_from.get_or_insert(now);
+        let longest = if own_world { NEAR_WAIT.0 } else { NEAR_WAIT.1 };
+        let waits = !drawn && now.saturating_sub(from) < longest;
+        if !waits {
+            log::info!(
+                "Doge Client: the land around the player took {} ms more, all of it: {drawn}",
+                now.saturating_sub(from)
+            );
+            self.near_from = None;
+        }
+        waits
+    }
+
     /// Count movement packets and ticks ended; a second with more than 20 of either is logged.
     fn count_rate(&mut self, moves: u32, ticks: u32) {
         let now = Instant::now();
@@ -598,7 +623,20 @@ impl crate::game::ClientGame<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Duration, Empty, Instant, S, SprintEchoes, play, waits_for_the_view};
+    use super::{Duration, Empty, Instant, S, SprintEchoes, State, play, waits_for_the_view};
+
+    #[test]
+    fn the_loading_screen_waits_for_the_land_but_not_for_ever() {
+        let mut state = State::default();
+        assert!(state.waits_for_the_land(1000, false, true));
+        assert!(state.waits_for_the_land(3000, false, true));
+        assert!(!state.waits_for_the_land(3050, true, true), "it is there");
+        // The next world counts from its own start.
+        assert!(state.waits_for_the_land(9000, false, false));
+        assert!(!state.waits_for_the_land(11_000, false, false));
+        assert!(state.waits_for_the_land(20_000, false, true));
+        assert!(!state.waits_for_the_land(26_000, false, true));
+    }
 
     #[test]
     fn a_sprint_started_again_within_a_round_trip_keeps_going() {

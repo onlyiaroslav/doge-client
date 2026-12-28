@@ -437,6 +437,9 @@ impl Opt {
             | Opt::GlintStrength
             | Opt::PanoramaSpeed => Kind::Slider(s.file.double(self.file_key().unwrap())),
             Opt::Fov => unit(f64::from(s.fov), 30.0, 110.0),
+            Opt::RenderDistance | Opt::VanillaRenderDistance if s.splits_view() => {
+                Kind::Slider(crate::view_split::position(s.view_distance()))
+            }
             Opt::RenderDistance => unit(
                 s.render_distance as f64,
                 2.0,
@@ -577,6 +580,9 @@ impl Opt {
                 }
                 _ => None,
             },
+            Opt::RenderDistance | Opt::VanillaRenderDistance if s.splits_view() => {
+                Some(crate::view_split::STOPS.len() as u32 - 1)
+            }
             _ => self.slider_steps(),
         };
         let next_pos = crate::settings_shell::slider_step(pos, steps, width, forward);
@@ -755,6 +761,9 @@ impl Opt {
                 110 => generic(c, tr("options.fov.max")),
                 v => generic(c, Text::literal(v.to_string())),
             },
+            Opt::RenderDistance | Opt::VanillaRenderDistance if s.splits_view() => {
+                generic(c, Text::tr("options.chunks", &[&s.view_distance()]))
+            }
             Opt::RenderDistance => generic(c, Text::tr("options.chunks", &[&s.render_distance])),
             Opt::VanillaRenderDistance => generic(
                 c,
@@ -1098,6 +1107,9 @@ impl Opt {
                 .file
                 .set(self.file_key().unwrap(), crate::options_file::V::Double(v)),
             Opt::Fov => s.fov = step(30.0, 110.0) as f32,
+            Opt::RenderDistance | Opt::VanillaRenderDistance if s.splits_view() => {
+                s.set_view_distance(crate::view_split::at(v));
+            }
             Opt::RenderDistance => {
                 s.render_distance =
                     step(2.0, crate::options_file::MAX_RENDER_DISTANCE as f64) as i32

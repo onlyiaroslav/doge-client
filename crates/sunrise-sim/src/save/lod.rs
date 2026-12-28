@@ -278,6 +278,9 @@ pub(super) fn decode_lod_surfaces(
             spans: sunrise_level::lod_data::Spans::new(),
         }));
     let mut water = [None; 256];
+    // The height a layer of snow lies at: the block under it, read next, is
+    // marked (`lod_data::SNOWY`).
+    let mut snow = [i32::MIN; 256];
     let light = lod_light_layers(&sections, layout, sky_light);
     let mut states = BTreeMap::new();
     let mut indices = [0u16; 4096];
@@ -309,13 +312,14 @@ pub(super) fn decode_lod_surfaces(
                             "minecraft:chorus_plant" | "minecraft:chorus_flower"
                         );
                         let solid = properties.blocks_motion_in_heightmap();
+                        let layer = !solid && descriptor.name == "minecraft:snow";
                         // Kelp and seagrass: the water they hold. Left out, the
                         // water stopped short where they reach the surface.
                         match water_state {
                             Some(water) if !fluid && !solid && properties.has_fluid() => {
-                                (water, true, true)
+                                (water, true, true, false)
                             }
-                            _ => (state, fluid, fluid || solid || chorus),
+                            _ => (state, fluid, fluid || solid || chorus, layer),
                         }
                     }))
                 })
@@ -325,7 +329,11 @@ pub(super) fn decode_lod_surfaces(
                 return None;
             }
             // The air above the ground, mostly: nothing here is far terrain.
-            if !palette.iter().flatten().any(|&(_, _, kept)| kept) {
+            if !palette
+                .iter()
+                .flatten()
+                .any(|&(_, _, kept, layer)| kept || layer)
+            {
                 continue;
             }
             // Each 4x4x4 cell's biome; 0 where the section's biomes do not say.
@@ -350,11 +358,17 @@ pub(super) fn decode_lod_surfaces(
                     let cell = z * 16 + x;
                     let column = &mut columns[cell];
                     for y in (0..16).rev() {
-                        let Some((state, fluid, true)) =
+                        let Some((state, fluid, kept, layer)) =
                             palette[usize::from(indices[y * 256 + cell])]
                         else {
                             continue;
                         };
+                        if layer {
+                            snow[cell] = section_y * 16 + y as i32;
+                        }
+                        if !kept {
+                            continue;
+                        }
                         let biome = cell_biomes[(y / 4) * 16 + (z / 4) * 4 + x / 4];
                         let height = section_y * 16 + y as i32 + 1;
                         if column.surface.is_none() {
@@ -369,8 +383,11 @@ pub(super) fn decode_lod_surfaces(
                                 });
                             }
                         }
-                        let light =
+                        let mut light =
                             lod_face_light(&light, x, (height - 1 - layout.min_y()) as usize, z);
+                        if snow[cell] == height {
+                            light |= sunrise_level::lod_data::SNOWY;
+                        }
                         let min = (height - 1) as i16;
                         let max = height as i16;
                         if let Some(previous) = column.spans.last_mut()

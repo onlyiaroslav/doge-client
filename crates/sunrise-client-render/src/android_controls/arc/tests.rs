@@ -346,7 +346,11 @@ fn arc_picture() {
     };
     crate::starling_text::install();
     let base = crate::resource_source::ResourceSource::directory(root.into());
-    let packs = [crate::packs::doge_ui::pack().unwrap()];
+    // `ARC_NO_PACK`: as a player sees it who left the Doge UI pack out.
+    let packs: Vec<_> = (std::env::var("ARC_NO_PACK").is_err())
+        .then(|| crate::packs::doge_ui::pack().unwrap())
+        .into_iter()
+        .collect();
     let atlas = HudAtlas::build(&crate::packs::resources(base, &packs).unwrap()).unwrap();
     let (w, h) = (2412u32, 1084u32);
     let mut tc = controls(w, h);

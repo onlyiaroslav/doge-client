@@ -138,8 +138,13 @@ pub struct Span {
     pub max: i16,
     pub state: BlockStateId,
     pub biome: u16,
+    /// Sky light in bits 4-7, block light in bits 12-15, and [`SNOWY`].
     pub light: u16,
 }
+/// `Span::light`'s bit of a run with a layer of snow on it: far terrain keeps
+/// full blocks only, and a snowy land without its layers was grey past the
+/// near chunks. Its top is drawn as snow, its sides as its own material.
+pub const SNOWY: u16 = 1;
 /// A column's material runs. Almost every far column has one to four, so
 /// they live inline: the sampler builds millions of columns and a heap
 /// allocation each dominated its memory and allocator time.
@@ -245,6 +250,7 @@ impl Column {
         let mut votes = Vec::<((BlockStateId, u16), i32)>::new();
         let mut sky = [0i32; 16];
         let mut block = [0i32; 16];
+        let mut snowy = 0;
         let mut occupied = 0;
         let mut bottom = DEFAULT_MIN_Y as i16;
         for (y, material, change) in events {
@@ -260,17 +266,20 @@ impl Column {
                     // actual light in this occupied footprint, per channel.
                     let light = (sky.iter().rposition(|&n| n > 0).unwrap_or(0) << 4)
                         | (block.iter().rposition(|&n| n > 0).unwrap_or(0) << 12);
+                    // Snow where half of what is there or more is under it.
+                    let snow = if snowy * 2 >= occupied { SNOWY } else { 0 };
                     result.push(Span {
                         min: bottom,
                         max: y,
                         state,
                         biome,
-                        light: light as u16,
+                        light: light as u16 | snow,
                     });
                 }
                 bottom = y;
             }
             occupied += change;
+            snowy += i32::from(material.2 & SNOWY) * change;
             sky[usize::from((material.2 >> 4) & 15)] += change;
             block[usize::from((material.2 >> 12) & 15)] += change;
             let material = (material.0, material.1);
@@ -308,6 +317,26 @@ impl Column {
             }
         }
         column
+    }
+    /// A layer of snow lies at `y`: the block under it is marked ([`SNOWY`]).
+    pub fn snow(&mut self, y: i32) {
+        let Some(last) = self.spans.last_mut() else {
+            return;
+        };
+        if i32::from(last.max) != y || last.light & SNOWY != 0 {
+            return;
+        }
+        if last.max - last.min == 1 {
+            last.light |= SNOWY;
+            return;
+        }
+        let top = Span {
+            min: last.max - 1,
+            light: last.light | SNOWY,
+            ..*last
+        };
+        last.max = top.min;
+        self.spans.push(top);
     }
     pub fn push(&mut self, span: Span) {
         if let Some(last) = self.spans.last_mut()
@@ -387,6 +416,34 @@ impl TileKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_layer_of_snow_marks_the_block_under_it_and_survives_reduction() {
+        let span = |min, max, light| Span {
+            min,
+            max,
+            state: BlockStateId(1),
+            biome: 0,
+            light,
+        };
+        let mut column = Column::default();
+        column.push(span(60, 64, 240));
+        column.snow(70);
+        assert_eq!(column.spans, [span(60, 64, 240)], "snow on nothing here");
+        column.snow(64);
+        assert_eq!(column.spans, [span(60, 63, 240), span(63, 64, 240 | SNOWY)]);
+        let columns: [Column; 256] = std::array::from_fn(|_| column.clone());
+        assert_eq!(Column::reduced(&columns, 0, 0, 4).spans, column.spans);
+        // One snowy column in sixteen is not a snowy cell.
+        let mut few: [Column; 256] = std::array::from_fn(|_| Column::default());
+        for (i, c) in few.iter_mut().enumerate() {
+            c.push(span(60, 64, 240));
+            if i == 0 {
+                c.snow(64);
+            }
+        }
+        assert_eq!(Column::reduced(&few, 0, 0, 4).spans, [span(60, 64, 240)]);
+    }
 
     #[test]
     fn reduced_material_votes_ignore_light_and_retain_exposure() {

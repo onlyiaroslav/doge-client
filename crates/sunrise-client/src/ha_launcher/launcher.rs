@@ -14,6 +14,8 @@ mod login;
 mod official;
 #[path = "launcher_pages.rs"]
 mod pages;
+#[path = "scene.rs"]
+mod scene;
 #[path = "wardrobe.rs"]
 mod wardrobe;
 use crate::ha_launcher::client::{
@@ -64,6 +66,11 @@ pub(super) struct Launcher {
     exit_confirmation: bool,
     /// A newer Doge Client, offered here (`home.rs` draws its card).
     update: crate::app_update::Offer,
+    /// How often the doge was patted, and when last (`AnimState::clock`).
+    pats: usize,
+    pat: Option<f32>,
+    /// When the game's sharpness was last read, and what it was (`home.rs`).
+    sharp: Option<(f32, i32)>,
     /// The player left the first start's page for the whole launcher.
     welcome_closed: bool,
     login: login::Login,
@@ -218,6 +225,9 @@ impl Launcher {
             chooser: None,
             exit_confirmation: false,
             update: Default::default(),
+            pats: 0,
+            pat: None,
+            sharp: None,
             welcome_closed: false,
             login: login::Login::new(),
             launching: false,
@@ -300,27 +310,29 @@ impl Launcher {
         ]));
         let gui = game::UiResources {
             atlas: HudAtlas::boot(),
-            panorama: panorama.clone(),
+            panorama,
             sounds: None,
         };
-        self.gui_loader = source.and_then(|source| {
-            std::thread::Builder::new()
-                .name("launcher-assets".into())
-                .spawn(move || {
-                    Ok(game::UiResources {
-                        atlas: HudAtlas::build(&source).map_err(|error| error.to_string())?,
-                        panorama,
-                        sounds: Some(
-                            crate::ha_launcher::client::sound_events::SoundRegistry::load(&source),
-                        ),
-                    })
+        // The world behind the pages, and with prepared resources the game's own atlas and sounds.
+        let world = crate::ha_launcher::client::ui_theme::active_theme().world;
+        self.gui_loader = std::thread::Builder::new()
+            .name("launcher-assets".into())
+            .spawn(move || {
+                let atlas = source.as_ref().map_or_else(
+                    || Ok(HudAtlas::boot()),
+                    |source| HudAtlas::build(source).map_err(|error| error.to_string()),
+                )?;
+                let world = crate::ha_launcher::client::packs::doge_ui::world(world);
+                let sounds = crate::ha_launcher::client::sound_events::SoundRegistry::load;
+                Ok(game::UiResources {
+                    atlas,
+                    panorama: Arc::new(world),
+                    sounds: source.as_ref().map(sounds),
                 })
-                .inspect_err(|error| {
-                    log::warn!("Launcher: could not start UI asset loading: {error}")
-                })
-                .ok()
-        });
-        renderer.set_loading_ui(&gui.atlas, gui.panorama.as_ref())?;
+            })
+            .inspect_err(|error| log::warn!("Launcher: could not start UI asset loading: {error}"))
+            .ok();
+        renderer.set_loading_ui(&gui.atlas, &gui.panorama)?;
         self.renderer = Some(renderer);
         self.window = Some(window);
         self.gui = Some(gui);
@@ -343,7 +355,7 @@ impl Launcher {
             return;
         };
         match worker.join() {
-            Ok(Ok(gui)) => match renderer.set_loading_ui(&gui.atlas, gui.panorama.as_ref()) {
+            Ok(Ok(gui)) => match renderer.set_loading_ui(&gui.atlas, &gui.panorama) {
                 Ok(()) => {
                     crate::ha_launcher::client::ui_theme::reset_atlas();
                     self.gui = Some(gui);

@@ -224,8 +224,11 @@ impl Renderer {
                 &self.queue,
                 self.config.width,
                 self.config.height,
-                frame.yaw,
-                frame.pitch,
+                super::panorama::View {
+                    yaw: frame.yaw,
+                    pitch: frame.pitch,
+                    ..super::panorama::View::title(0.0)
+                },
             );
         } else {
             self.panorama.release();
@@ -663,6 +666,10 @@ impl Renderer {
             // for sections not drawn yet.
             if pack_terrain {
                 let reach = frame.detail_distance;
+                far.retain(|v| v.nearest_xz() < reach);
+            }
+            if self.far_limit.is_finite() {
+                let reach = self.far_limit;
                 far.retain(|v| v.nearest_xz() < reach);
             }
             if sourced_frame {

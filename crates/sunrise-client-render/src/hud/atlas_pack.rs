@@ -435,6 +435,12 @@ impl HudAtlas {
         let touch = builtin_touch_sprites(&images);
         images.extend(touch);
         images.extend(android_utility_sprites(&images));
+        let listed = |id: &str| {
+            let sprite = format!("gui/sprites/{id}");
+            gui_names.iter().any(|(name, _)| name == id) || images.iter().any(|i| i.0 == sprite)
+        };
+        let icons = crate::packs::doge_ui::touch_icons(listed);
+        images.extend(icons);
         // Starling: the title screen's "JAVA EDITION" banner reads "RUST EDITION", as before
         // the sync with Sunrise (which draws vanilla's banner).
         if let Some(edition) = images

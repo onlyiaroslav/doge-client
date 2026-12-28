@@ -292,10 +292,17 @@ impl crate::game::ClientGame<'_> {
     pub fn terrain_distance(&self) -> i32 {
         let distance = self.effective_render_distance();
         if self.client.lod.0.is_some() {
-            distance.max(self.lod_distance() as i32)
+            self.terrain_distance_from(distance).max(distance)
         } else {
             distance
         }
+    }
+
+    /// How far far terrain is drawn past `real` chunks: as far as asked for, less what Doge
+    /// Client's Turbo takes.
+    pub(in crate::game::client_side) fn terrain_distance_from(&self, real: i32) -> i32 {
+        let seen = real.max(self.lod_distance() as i32);
+        self.client.turbo.distance(seen)
     }
 
     /// The renderer for the window, with the current block sprites, GUI

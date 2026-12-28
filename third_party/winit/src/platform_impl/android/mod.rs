@@ -43,6 +43,37 @@ pub(crate) fn set_input_hook(hook: crate::platform::android::InputHook) {
     let _ = INPUT_HOOK.set(hook);
 }
 
+/// Doge Client's patch: how large the app draws, of the native window, as `f32` bits (0: all of it).
+/// Android's compositor scales a smaller swapchain up to the window in the display's hardware. To
+/// the app the window has the smaller size: its size, its density and the touches on it follow.
+static SURFACE_SCALE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+/// The scale changed: a `Resized` is due.
+static RESCALED: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn surface_scale() -> f32 {
+    match SURFACE_SCALE.load(Ordering::Relaxed) {
+        0 => 1.0,
+        bits => f32::from_bits(bits),
+    }
+}
+
+pub(crate) fn set_surface_scale(scale: f32) {
+    let scale = if scale.is_finite() { scale.clamp(0.25, 1.0) } else { 1.0 };
+    let bits = if scale == 1.0 { 0 } else { scale.to_bits() };
+    if SURFACE_SCALE.swap(bits, Ordering::Relaxed) != bits {
+        RESCALED.store(true, Ordering::Relaxed);
+    }
+}
+
+fn surface_size(width: i32, height: i32) -> PhysicalSize<u32> {
+    let scale = surface_scale();
+    let side = |pixels: i32| match pixels {
+        ..=0 => 0,
+        pixels => ((pixels as f32 * scale).round() as u32).max(1),
+    };
+    PhysicalSize::new(side(width), side(height))
+}
+
 /// Returns the minimum `Option<Duration>`, taking into account that `None`
 /// equates to an infinite timeout, not a zero timeout (so can't just use
 /// `Option::min`)
@@ -339,11 +370,10 @@ impl<T: 'static> EventLoop<T> {
         }
 
         if self.running {
+            resized |= RESCALED.swap(false, Ordering::Relaxed);
             if resized {
                 let size = if let Some(native_window) = self.android_app.native_window().as_ref() {
-                    let width = native_window.width() as _;
-                    let height = native_window.height() as _;
-                    PhysicalSize::new(width, height)
+                    surface_size(native_window.width(), native_window.height())
                 } else {
                     PhysicalSize::new(0, 0)
                 };
@@ -415,8 +445,11 @@ impl<T: 'static> EventLoop<T> {
                         };
 
                     for pointer in pointers {
-                        let location =
-                            PhysicalPosition { x: pointer.x() as _, y: pointer.y() as _ };
+                        let scale = surface_scale();
+                        let location = PhysicalPosition {
+                            x: (pointer.x() * scale) as _,
+                            y: (pointer.y() * scale) as _,
+                        };
                         trace!(
                             "Input event {device_id:?}, {phase:?}, loc={location:?}, \
                              pointer={pointer:?}"
@@ -1095,7 +1128,7 @@ impl MonitorHandle {
 
     pub fn size(&self) -> PhysicalSize<u32> {
         if let Some(native_window) = self.app.native_window() {
-            PhysicalSize::new(native_window.width() as _, native_window.height() as _)
+            surface_size(native_window.width(), native_window.height())
         } else {
             PhysicalSize::new(0, 0)
         }
@@ -1107,6 +1140,7 @@ impl MonitorHandle {
 
     pub fn scale_factor(&self) -> f64 {
         self.app.config().density().map(|dpi| dpi as f64 / 160.0).unwrap_or(1.0)
+            * f64::from(surface_scale())
     }
 
     pub fn refresh_rate_millihertz(&self) -> Option<u32> {

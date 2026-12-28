@@ -898,6 +898,8 @@ impl crate::game::ClientGame<'_> {
     }
     /// Settings that Sunrise applies beyond render distance, volume and GUI scale.
     pub fn apply_ui_settings(&mut self) {
+        #[cfg(target_os = "android")]
+        self.apply_surface_scale();
         let scale = self.world_scale();
         sunrise_sim::parallel::set_setting(self.client.settings.sunrise.parallel_tick);
         if sunrise_client_render::mipmap::set_dither_cutouts(

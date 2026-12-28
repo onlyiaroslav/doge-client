@@ -1058,10 +1058,10 @@ impl crate::game::ClientGame<'_> {
             // and the sections the GPU cache warms.
             let mut camera_list: Vec<&([i32; 3], u32)> = Vec::new();
             let mut cache_candidates: Vec<&([i32; 3], u32)> = Vec::new();
-            // Phones draw cached models with the ordinary entities: a Mali-G57 drew the ones in
-            // their sections' own buffers (`vs_static_entity`) stretched, with the lids of chests
-            // and shulker boxes out of place (Starling's #1401 and #1533). Shader packs do too.
-            let by_section = self.client.pack_ids.is_none() && !cfg!(target_os = "android");
+            // A Mali draws cached models with the ordinary entities (`section_models`), which
+            // costs the CPU more, and so does every GPU with a shader pack.
+            let by_section =
+                self.client.pack_ids.is_none() && sunrise_client::graphics::section_models();
             // Only those buffers want models from outside the view.
             let warm_cache = by_section;
             for entity in r.block_entities_in_range(
@@ -4395,10 +4395,16 @@ impl crate::game::ClientGame<'_> {
         // smart culling is off (`SectionOcclusionGraph.runUpdates`).
         let effective_render_distance = self.effective_render_distance();
         let effective_detail_distance = (effective_render_distance * 16) as f32;
+        let far_limit = if self.client.turbo.level() > 0 {
+            (self.terrain_distance() * 16) as f32
+        } else {
+            f32::INFINITY
+        };
         if self.client.title.0.is_none()
             && !kept_menu
             && let Some(renderer) = self.client.renderer.0.as_mut()
         {
+            renderer.far_limit = far_limit;
             renderer.sync_loaded_columns(&self.common.world.chunks);
             sunrise_level::spans::time("occlusion", || {
                 renderer.start_occlusion(camera, effective_detail_distance, cave_culling)

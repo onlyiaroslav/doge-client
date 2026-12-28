@@ -8,7 +8,6 @@ player's own packs lie over it and it can be turned off like any other.
                                            # (needs Pillow)
 """
 import json
-import shutil
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -720,7 +719,10 @@ def touch():
 
 
 def main():
-    shutil.rmtree(OUT, ignore_errors=True)
+    # All but the title's panorama, which world.py makes.
+    for old in OUT.rglob("*"):
+        if old.is_file() and not old.name.startswith("panorama_"):
+            old.unlink()
     widgets()
     backgrounds()
     title()

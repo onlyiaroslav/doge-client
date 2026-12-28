@@ -4,6 +4,7 @@
 //! (`crates/sunrise-client/src/title/doge.rs`).
 use super::{Pack, RESOURCE_FORMAT, Source, pack_for};
 use crate::{
+    gfx::panorama::Faces,
     resource_source::{Resource, ResourceSource},
     settings::Settings,
     text::Text,
@@ -13,6 +14,8 @@ use std::path::Path;
 pub const ID: &str = "doge_ui";
 /// The sprite that tells the pack is on.
 pub const LOGO: &str = "doge/logo";
+/// Where the touch controls' icons are.
+pub(crate) const TOUCH: &str = "doge/touch/";
 /// In the game folder once the pack was turned on by itself: later it stays as the player left it.
 const MARKER: &str = ".doge-ui";
 
@@ -121,9 +124,29 @@ const FILES: &[(&str, &[u8])] = files![
     "assets/minecraft/textures/gui/sprites/widget/text_field_highlighted.png",
     "assets/minecraft/textures/gui/sprites/widget/text_field_highlighted.png.mcmeta",
     "assets/minecraft/textures/gui/tab_header_background.png",
+    "assets/minecraft/textures/gui/title/background/panorama_0.png",
+    "assets/minecraft/textures/gui/title/background/panorama_1.png",
+    "assets/minecraft/textures/gui/title/background/panorama_2.png",
+    "assets/minecraft/textures/gui/title/background/panorama_3.png",
+    "assets/minecraft/textures/gui/title/background/panorama_4.png",
+    "assets/minecraft/textures/gui/title/background/panorama_5.png",
     "pack.mcmeta",
     "pack.png",
 ];
+
+/// How many texels a side of the world's cube has.
+const WORLD: u32 = 1536;
+
+/// The doge's world, which the launcher stands in and the title screen turns around with the pack
+/// on: six faces, path traced by packaging/doge-ui/world.cpp. `now` as in [`Faces::carried`].
+pub fn world(now: bool) -> Faces {
+    let face = |i: usize| {
+        let name = format!("assets/minecraft/textures/gui/title/background/panorama_{i}.png");
+        let file = FILES.iter().find(|(file, _)| *file == name);
+        file.map_or(&[][..], |(_, bytes)| *bytes)
+    };
+    Faces::carried(WORLD, std::array::from_fn(face), now)
+}
 
 pub fn pack() -> Option<Pack> {
     let files = FILES
@@ -133,6 +156,26 @@ pub fn pack() -> Option<Pack> {
     let source = Source::Opened(ResourceSource::indexed(files));
     let title = Text::translate("starling.pack.doge_ui", &[]);
     pack_for(ID.into(), title, source, RESOURCE_FORMAT)
+}
+
+/// The touch controls' icons, as atlas images named by the id they draw by, without those `listed`
+/// (the pack on, or another drawing its own). The controls need them whatever packs are on: Arc
+/// hides Bedrock's buttons and draws its own from these, and with the pack left out of a player's
+/// list only the attack button showed.
+pub(crate) fn touch_icons(listed: impl Fn(&str) -> bool) -> Vec<(String, u32, u32, Vec<u8>)> {
+    FILES
+        .iter()
+        .filter_map(|(name, bytes)| {
+            let id = name
+                .strip_prefix("assets/minecraft/textures/gui/sprites/")?
+                .strip_suffix(".png")?;
+            if !id.starts_with(TOUCH) || listed(id) {
+                return None;
+            }
+            let (w, h, pixels) = crate::hud::decode_image_bytes(bytes).ok()?;
+            Some((id.to_owned(), w, h, pixels))
+        })
+        .collect()
 }
 
 /// Turns the pack on in `settings` the first time the game starts from `game`, below every pack
@@ -162,6 +205,29 @@ pub fn turn_on_once(game: &Path, settings: &mut Settings) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_touch_controls_have_their_icons_with_the_pack_off() {
+        let all = touch_icons(|_| false);
+        // What Arc draws, and one that only the Doge buttons do.
+        for icon in [
+            "drop",
+            "run_man",
+            "up",
+            "sneak",
+            "use",
+            "shield",
+            "inventory",
+            "plate",
+        ] {
+            let id = format!("doge/touch/{icon}");
+            assert!(all.iter().any(|(name, ..)| *name == id), "{id}");
+        }
+        assert!(all.iter().all(|(_, w, h, px)| px.len() as u32 == w * h * 4));
+        // Another pack's own stays.
+        let rest = touch_icons(|id| id == "doge/touch/drop");
+        assert_eq!(rest.len() + 1, all.len());
+    }
 
     #[test]
     fn the_pack_carries_every_file_drawn_for_it() {

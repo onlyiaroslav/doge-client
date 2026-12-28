@@ -22,7 +22,11 @@ thread_local! {
 
 /// Centralized dynamic theme accessors backed by `crate::ha_launcher::client::ui_theme::active_theme()`.
 /// The corner of every card, field and button here: one, so they read as one interface.
-pub(super) const CORNER: f32 = 8.0;
+pub(super) const CORNER: f32 = 10.0;
+/// How far a button's face stands over its foot.
+const LIP: f32 = 4.0;
+/// What is written on a section's colour.
+pub(super) const INK: u32 = color::hex(0x17130A, 255);
 
 #[inline]
 fn my3_bg() -> u32 {
@@ -104,6 +108,11 @@ pub struct AnimState {
     pub shimmer_phase: f32,
     pub section_expand: [f32; 3],
     pub theme_pulse: f32,
+    /// Seconds the pages have been drawn for: what moves by itself goes by it.
+    pub clock: f32,
+    /// How the doge's world is looked at: right, up and from top to bottom, in degrees.
+    pub look: [f32; 3],
+    pub look_at: [f32; 3],
     pub intro_start: Option<std::time::Instant>,
     pub intro_elapsed: f32,
     pub intro_done: bool,
@@ -125,6 +134,9 @@ impl Default for AnimState {
             shimmer_phase: 0.0,
             section_expand: [0.0; 3],
             theme_pulse: 1.0,
+            clock: 0.0,
+            look: [-34.0, 14.0, 74.0],
+            look_at: [-34.0, 14.0, 74.0],
             intro_start: Some(std::time::Instant::now()),
             intro_elapsed: 0.0,
             intro_done: false,
@@ -161,6 +173,7 @@ impl AnimState {
             self.page_slide = 0.0;
             self.modal_anim = if has_modal { 1.0 } else { 0.0 };
             self.theme_pulse = 1.0;
+            self.look = self.look_at;
             for i in 0..3 {
                 self.section_expand[i] = if sections[i] { 1.0 } else { 0.0 };
             }
@@ -189,6 +202,11 @@ impl AnimState {
         } else {
             raw_dt
         };
+
+        self.clock += raw_dt;
+        for (look, at) in self.look.iter_mut().zip(self.look_at) {
+            *look += (at - *look) * (dt * 4.2).min(1.0);
+        }
 
         let speed = (dt * 14.0).min(1.0);
         self.nav_pill_y += (target_nav_y - self.nav_pill_y) * (dt * 18.0).min(1.0);
@@ -231,6 +249,7 @@ impl AnimState {
             || (self.nav_pill_y - self.target_nav_y).abs() > 0.5
             || (self.modal_anim > 0.01 && self.modal_anim < 0.99)
             || self.theme_pulse < 0.99
+            || (self.look.iter().zip(self.look_at)).any(|(look, at)| (look - at).abs() > 0.3)
             || self.section_expand.iter().any(|v| *v > 0.01 && *v < 0.99)
     }
 }
@@ -309,6 +328,10 @@ pub(super) enum Action {
     ReviewApp,
     Repository,
     Discord,
+    /// The doge behind the Play page was tapped.
+    PatDoge,
+    /// How sharp the picture is, in percent of the screen: the Play page's three choices.
+    Sharpness(i32),
     SignOut,
     LoginLink,
     CloseLogin,
@@ -342,6 +365,7 @@ pub(super) enum Action {
     CycleGraphicsPreset,
     ToggleVsync,
     ToggleSmartCores,
+    ToggleViewSplit,
     ToggleRenderBoost,
     ToggleWorldBoost,
     ToggleFreeLook,
@@ -440,6 +464,44 @@ pub(super) enum Action {
     FmCloseModal,
 }
 
+/// The plate of a button: a face of `color` standing on a darker foot. The face's height.
+pub(super) fn plate(ui: &mut Ui, [x, y, w, h]: [f32; 4], color: u32, radius: f32) -> f32 {
+    use crate::ha_launcher::client::ui_theme::lerp_color;
+    let lip = if h < 34.0 { LIP - 1.0 } else { LIP };
+    let black = color::hex(0, (color >> 24) as u8);
+    ui.rounded(x, y, w, h, radius, lerp_color(color, black, 0.42));
+    ui.rounded(x, y, w, h - lip, radius, color);
+    // The light on its upper edge.
+    let light = color::hex(0xFFFFFF, 46);
+    ui.rounded(x + radius, y + 1.0, w - 2.0 * radius, 1.0, 0.0, light);
+    h - lip
+}
+
+/// An icon in ink on a small plate of `color`.
+pub(super) fn icon_tile(ui: &mut Ui, icon: Icon, x: f32, y: f32, size: f32, color: u32) {
+    let face = plate(ui, [x, y, size, size], color, CORNER * 0.8);
+    let glyph = size * 0.54;
+    ui.icon(
+        icon,
+        x + (size - glyph) * 0.5,
+        y + (face - glyph) * 0.5,
+        glyph,
+        INK,
+    );
+}
+
+/// The colour a page goes by.
+pub(super) fn page_color(page: Page) -> u32 {
+    match page {
+        Page::Play => my3_accent(),
+        Page::Addons | Page::Packs => color::hex(0xFF8FB4, 255),
+        Page::Skins | Page::Shaders => color::hex(0xB79BFF, 255),
+        Page::Settings | Page::Installed => color::hex(0x66D3EE, 255),
+        Page::Official => my3_accent(),
+        Page::Mods => color::hex(0x7ADB92, 255),
+    }
+}
+
 pub(super) fn button(
     ui: &mut Ui,
     targets: &mut Vec<([f32; 4], Action)>,
@@ -461,26 +523,21 @@ pub(super) fn button_rounded(
     accent: bool,
     radius: f32,
 ) {
-    let [x, y, w, h] = rect;
-    ui.rounded(
-        x,
-        y,
-        w,
-        h,
-        radius,
+    let [x, y, w, whole] = rect;
+    let h = plate(
+        ui,
+        rect,
         if accent {
             my3_accent()
         } else {
             my3_surface_high()
         },
+        radius,
     );
-    if !accent {
-        ui.border(x, y, w, h, radius, my3_border());
-    }
     let padding = (w * 0.10).clamp(8.0, 14.0);
     let font = if w < 90.0 {
         13.0
-    } else if h <= 36.0 {
+    } else if whole <= 36.0 {
         14.0
     } else {
         15.0
@@ -832,8 +889,8 @@ pub(super) fn page_icon(page: Page) -> Icon {
         Page::Shaders => Icon::Shaders,
         Page::Installed => Icon::Installed,
         Page::Settings => Icon::Settings,
-        Page::Skins => Icon::Installed,
-        Page::Official => Icon::Plus,
+        Page::Skins => Icon::Person,
+        Page::Official => Icon::Star,
         Page::Addons => Icon::Plus,
     }
 }
@@ -1093,11 +1150,10 @@ impl Launcher {
             None
         };
         let (w, h) = (ui.w, ui.h);
-        let active_th = crate::ha_launcher::client::ui_theme::active_theme();
-        ui.draw_theme_background(0.0, 0.0, w, h, &active_th);
+        r.behind = self.draw_behind(&mut ui, w, h);
+        let page_from = ui.batch.vertices.len();
 
-        // ---- Top Header Bar (brand lockup ... account pill) ----
-        ui.sunrise_logo(18.0, 12.0, 28.0);
+        // ---- The account, at the top right ----
         let account_name = self
             .login
             .profile
@@ -1105,21 +1161,9 @@ impl Launcher {
             .unwrap_or_else(|| self.catalog.config.name.clone());
         let account_text_w = ui.measure(Face::Medium, 13.5, &account_name).min(136.0);
         let pill_w = (account_text_w + 64.0).clamp(114.0, 204.0);
-        let pill_x = (w - 18.0 - pill_w).max(190.0);
+        let pill_x = w - 18.0 - pill_w;
         let pill_y = 11.0;
         let pill_h = 36.0;
-
-        let brand_w = (pill_x - 66.0).max(70.0);
-        ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Doge Client");
-        let fitted_version = ui.fit_text(Face::Regular, 11.0, &self.app_version, brand_w);
-        ui.text(
-            Face::Regular,
-            11.0,
-            54.0,
-            30.0,
-            my3_muted(),
-            &fitted_version,
-        );
 
         // Top-right Account Selector Pill with circular avatar head, username, and chevron.
         ui.rounded(pill_x, pill_y, pill_w, pill_h, CORNER, my3_surface());
@@ -1155,82 +1199,18 @@ impl Launcher {
         self.targets
             .push(([pill_x, pill_y, pill_w, pill_h], Action::Account));
 
-        // ---- Left Vertical Navigation Rail + Smooth Gliding Active Pill ----
-        let sidebar_w = if w < 560.0 { 136.0 } else { 184.0 };
-        ui.rounded(
-            sidebar_w,
-            56.0,
-            1.0,
-            (h - 68.0).max(10.0),
-            0.0,
-            my3_border(),
-        );
-        let nav_start_y = 62.0;
-        let side = self.catalog.page.side();
-        let nav_step = ((h - nav_start_y - 8.0) / side.len() as f32).clamp(32.0, 48.0);
-        let nav_h = (nav_step - 4.0).clamp(29.0, 41.0);
-        let selected_idx = side
-            .iter()
-            .position(|p| *p == self.catalog.page)
-            .unwrap_or(0);
-        let target_nav_y = nav_start_y + selected_idx as f32 * nav_step;
+        // ---- The four places, on the plate at the left ----
         let has_any_modal = self.catalog.project_modal.is_some()
             || self.catalog.fm_modal.is_some()
             || self.chooser.is_some()
             || self.login.visible
             || self.update.shown()
             || self.exit_confirmation;
-        self.anim.step(
-            self.catalog.page,
-            self.catalog.settings_category,
-            target_nav_y,
-            has_any_modal,
-            self.catalog.sections,
-        );
-
-        // Draw gliding MY3 active indicator pill
-        ui.rounded(
-            10.0,
-            self.anim.nav_pill_y,
-            sidebar_w - 20.0,
-            nav_h,
-            CORNER,
-            my3_nav_active(),
-        );
-
-        for (i, page) in side.iter().enumerate() {
-            // The pages behind Add-ons stand a little in.
-            let nx = if Page::ADDONS.contains(page) {
-                22.0
-            } else {
-                10.0
-            };
-            let ny = nav_start_y + i as f32 * nav_step;
-            let nw = sidebar_w - 10.0 - nx;
-            let selected = *page == self.catalog.page;
-            let fg = if selected { my3_text() } else { my3_muted() };
-            ui.icon(
-                page_icon(*page),
-                nx + 14.0,
-                ny + (nav_h - 17.0) * 0.5,
-                17.0,
-                fg,
-            );
-            let label = ui.fit_text(Face::Medium, 13.5, page.name(), nw - 42.0);
-            ui.text(
-                Face::Medium,
-                13.5,
-                nx + 39.0,
-                ny + (nav_h - 19.0) * 0.5,
-                fg,
-                &label,
-            );
-            self.targets
-                .push(([nx, ny, nw, nav_h], Action::Page(*page)));
-        }
+        let rail_w = self.draw_rail(&mut ui, w, h, has_any_modal);
+        self.draw_header(&mut ui, rail_w + 22.0, pill_x - 14.0);
 
         // ---- Main Content Area (with smooth slide transition offset) ----
-        let content_x = sidebar_w + 22.0;
+        let content_x = rail_w + 22.0;
         let content_w = (w - content_x - 22.0).max(160.0);
         let compact = content_w < 430.0;
         let page = self.catalog.page;
@@ -1350,6 +1330,9 @@ impl Launcher {
                 );
             } else {
                 self.draw_play(&mut ui, content_x, content_w, h, slide_y);
+                if let Some(view) = r.behind.filter(|_| !self.launching) {
+                    self.draw_doge_says(&mut ui, view, w, h);
+                }
             }
         } else if page == Page::Skins {
             self.wardrobe.draw(
@@ -1826,6 +1809,8 @@ impl Launcher {
         }
 
         if self.welcome() {
+            // Alone in the world: what is under it goes.
+            ui.batch.truncate_vertices(page_from);
             self.draw_welcome(&mut ui, w, h, ime_top_dp);
         }
 
@@ -3599,39 +3584,45 @@ impl Launcher {
                 ui.text(Face::Regular, 12.0, x, 70.0 + slide_y, my3_muted(), by);
             }
 
-            let cards: [(Icon, &str, &str, Action); 6] = [
+            let cards: [(Icon, u32, &str, &str, Action); 6] = [
                 (
                     Icon::Monitor,
+                    0x66D3EE,
                     "Video Settings",
                     "FPS, distance and resolution",
                     Action::SettingsCat(SettingsCategory::Video),
                 ),
                 (
                     Icon::Gear,
+                    0xB79BFF,
                     "Launcher Settings",
                     "Language, colors, profiles and updates",
                     Action::SettingsCat(SettingsCategory::Launcher),
                 ),
                 (
                     Icon::Gamepad,
+                    0x7ADB92,
                     "Controls",
                     "Buttons, joystick and sensitivity",
                     Action::SettingsCat(SettingsCategory::Controls),
                 ),
                 (
                     Icon::Flask,
+                    0xFF8FB4,
                     "Extras",
                     "Ready-made settings and things we are testing",
                     Action::SettingsCat(SettingsCategory::Experimental),
                 ),
                 (
                     Icon::Terminal,
+                    0xFFA45C,
                     "Help and reports",
                     "Reports, errors and backups",
                     Action::SettingsCat(SettingsCategory::Diagnostics),
                 ),
                 (
                     Icon::MicrosoftGrid,
+                    0x7FB0FF,
                     "Account",
                     "Microsoft and Xbox sign-in",
                     Action::Account,
@@ -3649,7 +3640,7 @@ impl Launcher {
             };
             let card_h = ((h - grid_top - 52.0 - gap_y * 2.0) / 3.0).clamp(68.0, 92.0);
 
-            for (idx, (icon, title, subtitle, action)) in cards.into_iter().enumerate() {
+            for (idx, (icon, tint, title, subtitle, action)) in cards.into_iter().enumerate() {
                 let col = idx % cols;
                 let row = idx / cols;
                 let cx = content_x + col as f32 * (card_w + gap_x);
@@ -3659,23 +3650,9 @@ impl Launcher {
                 ui.rounded(cx, cy, card_w, card_h, CORNER, my3_card_bg());
                 ui.border(cx, cy, card_w, card_h, CORNER, my3_card_border());
 
-                // Left vector icon + vertical divider line matching 45062.jpg
-                let icon_size = 20.0;
-                ui.icon(
-                    icon,
-                    cx + 20.0,
-                    cy + (card_h - icon_size) * 0.5,
-                    icon_size,
-                    my3_accent(),
-                );
-                ui.rounded(
-                    cx + 54.0,
-                    cy + card_h * 0.26,
-                    1.5,
-                    card_h * 0.48,
-                    0.75,
-                    my3_border(),
-                );
+                let size = 38.0;
+                let tile = color::hex(tint, 255);
+                icon_tile(ui, icon, cx + 16.0, cy + (card_h - size) * 0.5, size, tile);
 
                 let text_x = cx + 68.0;
                 let text_max = (card_w - 82.0).max(60.0);
@@ -3758,8 +3735,24 @@ impl Launcher {
                 } else {
                     format!("{res_pct}%")
                 };
-                let rd_str = format!("{} chunks", opts.render_distance);
-                let rd_frac = ((opts.render_distance - 2) as f32 / 30.0).clamp(0.0, 1.0);
+                let split = opts.splits_view();
+                let seen = opts.view_distance();
+                let real = crate::ha_launcher::client::view_split::real(seen);
+                let rd_str = format!("{seen} chunks");
+                let rd_frac = if split {
+                    crate::ha_launcher::client::view_split::position(seen) as f32
+                } else {
+                    ((opts.render_distance - 2) as f32 / 30.0).clamp(0.0, 1.0)
+                };
+                let split_says = format!(
+                    "{real} real chunks now, the other {} a light copy",
+                    seen - real
+                );
+                let split_says = if split && seen > real {
+                    split_says.as_str()
+                } else {
+                    "Half of what you see is real chunks, the rest a light copy"
+                };
                 let sd_str = format!("{} chunks", opts.simulation_distance);
                 let sd_frac = ((opts.simulation_distance - 5) as f32 / 27.0).clamp(0.0, 1.0);
                 let fov_str = format!("{:.0}°", opts.fov);
@@ -3822,6 +3815,11 @@ impl Launcher {
                             minus_action: Action::RenderDistDelta(-2),
                             plus_action: Action::RenderDistDelta(2),
                         },
+                    ),
+                    (
+                        "Light far chunks",
+                        split_says,
+                        SettingControl::Toggle(split, Action::ToggleViewSplit),
                     ),
                     (
                         "Simulation Distance",
@@ -4220,14 +4218,20 @@ impl Launcher {
                         self.list_targets
                             .push((r, Action::SetThemeAppearance(mode)));
                     }
+                    let third = (half - 12.0) / 3.0;
                     for (i, (lbl, bmode, active)) in [
                         (
-                            "Solid BG",
+                            "World",
+                            BackgroundMode::World,
+                            theme_cfg.background_mode == BackgroundMode::World,
+                        ),
+                        (
+                            "Solid",
                             BackgroundMode::Solid,
                             theme_cfg.background_mode == BackgroundMode::Solid,
                         ),
                         (
-                            "Gradient BG",
+                            "Gradient",
                             BackgroundMode::Gradient,
                             theme_cfg.background_mode == BackgroundMode::Gradient,
                         ),
@@ -4236,9 +4240,9 @@ impl Launcher {
                     .enumerate()
                     {
                         let r = [
-                            content_x + half + 10.0 + i as f32 * (quarter + 6.0),
+                            content_x + half + 10.0 + i as f32 * (third + 6.0),
                             cy,
-                            quarter,
+                            third,
                             38.0,
                         ];
                         button(
@@ -5367,7 +5371,15 @@ impl Launcher {
             }
             Some(Action::RenderDistDelta(delta)) => {
                 self.modify_game_settings(|s| {
-                    s.render_distance = (s.render_distance + delta).clamp(2, 32);
+                    if s.splits_view() {
+                        let seen = crate::ha_launcher::client::view_split::step(
+                            s.view_distance(),
+                            delta / 2,
+                        );
+                        s.set_view_distance(seen);
+                    } else {
+                        s.render_distance = (s.render_distance + delta).clamp(2, 32);
+                    }
                 });
             }
             Some(Action::SimDistDelta(delta)) => {
@@ -5399,6 +5411,9 @@ impl Launcher {
                         _ => "fast".into(),
                     };
                 });
+            }
+            Some(Action::ToggleViewSplit) => {
+                self.modify_game_settings(|s| s.split_view(!s.splits_view()));
             }
             Some(Action::ToggleSmartCores) => {
                 self.modify_game_settings(|s| s.sunrise.smart_cores = !s.sunrise.smart_cores);
@@ -5860,6 +5875,15 @@ impl Launcher {
                     "No browser available to open the repository."
                 }
                 .into();
+            }
+            Some(Action::PatDoge) => {
+                self.pats += 1;
+                self.pat = Some(self.anim.clock);
+            }
+            Some(Action::Sharpness(percent)) => {
+                self.modify_game_settings(|s| s.sunrise.resolution_scale = percent as u32);
+                self.catalog.render_scale_text = percent.to_string();
+                self.sharp = None;
             }
             Some(Action::Discord) => {
                 self.catalog.status = if crate::ha_launcher::platform::open_discord() {
@@ -6762,7 +6786,15 @@ impl Launcher {
             }
             Action::RenderDistDelta(_) => {
                 let rd = (2.0 + t * 30.0).round() as i32;
-                self.modify_game_settings(|s| s.render_distance = rd.clamp(2, 32));
+                self.modify_game_settings(|s| {
+                    if s.splits_view() {
+                        s.set_view_distance(crate::ha_launcher::client::view_split::at(f64::from(
+                            t,
+                        )));
+                    } else {
+                        s.render_distance = rd.clamp(2, 32);
+                    }
+                });
             }
             Action::SimDistDelta(_) => {
                 let sd = (5.0 + t * 27.0).round() as i32;

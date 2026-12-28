@@ -464,8 +464,8 @@ pub enum Page {
 }
 impl Page {
     /// Always at the side.
-    const MAIN: [Self; 4] = [Self::Play, Self::Addons, Self::Skins, Self::Settings];
-    /// Behind Add-ons, and at the side under it while one of them is open.
+    pub const MAIN: [Self; 4] = [Self::Play, Self::Addons, Self::Skins, Self::Settings];
+    /// Behind Add-ons, and at the top while one of them is open.
     pub const ADDONS: [Self; 5] = [
         Self::Official,
         Self::Mods,
@@ -473,13 +473,13 @@ impl Page {
         Self::Shaders,
         Self::Installed,
     ];
-    /// What the side lists with `self` open.
-    pub fn side(self) -> Vec<Self> {
-        let mut pages = Self::MAIN.to_vec();
+    /// The one of `MAIN` that `self` is behind.
+    pub fn place(self) -> Self {
         if Self::ADDONS.contains(&self) {
-            pages.splice(2..2, Self::ADDONS);
+            Self::Addons
+        } else {
+            self
         }
-        pages
     }
     pub fn name(self) -> &'static str {
         match self {

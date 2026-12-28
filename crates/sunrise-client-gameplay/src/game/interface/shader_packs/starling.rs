@@ -171,9 +171,39 @@ impl crate::game::ClientGame<'_> {
         true
     }
 
+    /// Doge Client: how much of the window the whole picture is drawn at.
+    pub(in crate::game) fn surface_scale(&self) -> f32 {
+        self.client
+            .settings
+            .sunrise
+            .surface_scale(self.client.shader_choice.is_some())
+    }
+
+    /// Gives the window the size to draw at: the renderer, the HUD and the touch controls follow
+    /// from its `Resized`.
+    #[cfg(target_os = "android")]
+    pub(in crate::game) fn apply_surface_scale(&mut self) {
+        let scale = self.surface_scale();
+        if scale == winit::platform::android::surface_scale() {
+            return;
+        }
+        winit::platform::android::set_surface_scale(scale);
+        if let Some(window) = &self.client.window.0 {
+            sunrise_client::android_control_theme::set_android_dpi(window.scale_factor() as f32);
+        }
+        log::info!(
+            "Doge Client: the picture is drawn at {:.0}% of the screen",
+            scale * 100.0
+        );
+    }
+
     /// The world's resolution, of the screen's: the player's, and no more than Auto's while it
     /// runs a pack that isn't a light one.
     pub(in crate::game) fn world_scale(&self) -> f32 {
+        if self.surface_scale() < 1.0 {
+            // The whole picture is that much smaller: the world fills it.
+            return 1.0;
+        }
         // Dynamic Resolution's scale where it is on, else the setting's.
         let chosen = super::super::frame_autotune::world_scale(
             &self.client.settings.sunrise,

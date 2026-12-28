@@ -156,6 +156,9 @@ fn column_from_chunk(
             let mut state = BlockStateId(chunk.get(x, y, z));
             let mut kind = kind(state);
             if kind & KEPT == 0 {
+                if kind & 15 == SNOW {
+                    column.snow(y);
+                }
                 continue;
             }
             if kind & WATERY != 0
@@ -193,7 +196,7 @@ fn column_from_chunk(
     {
         column.surface = Some(Surface {
             height: chunk.min_y(),
-            state: BlockStateId(kinds.iter().position(|&kind| kind & AIR != 0).unwrap_or(0) as u32),
+            state: BlockStateId(kinds.iter().position(|&kind| kind & 15 == AIR).unwrap_or(0) as u32),
             water: Some((height, state)),
             biome: chunk.biome(x, height - 1, z),
         });
@@ -225,6 +228,9 @@ const AIR: u8 = 4;
 /// waterlogged blocks that aren't kept): far terrain draws water there, or
 /// kelp reaching the surface leaves holes in the sea.
 const WATERY: u8 = 8;
+/// A layer of snow, not kept itself: air is never watery, so the two bits
+/// together are free for it.
+const SNOW: u8 = AIR | WATERY;
 /// What `Column::from_chunk` needs of each block state, read from the facts
 /// once: matching their names for every block made observing a chunk slow.
 pub(crate) fn state_kinds(facts: &BlockFacts) -> Vec<u8> {
@@ -246,6 +252,9 @@ pub(crate) fn state_kinds(facts: &BlockFacts) -> Vec<u8> {
                     || fluid
                     || nearly_full(&f.name));
             let watery = !kept && !facts.is_air(state) && f.fluid == crate::blocks::Fluid::Water;
+            if !kept && &*f.name == "minecraft:snow" {
+                return SNOW;
+            }
             (u8::from(kept || watery) * KEPT)
                 | (u8::from(fluid || watery) * FLUID)
                 | (u8::from(watery) * WATERY)

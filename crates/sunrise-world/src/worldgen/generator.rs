@@ -3219,6 +3219,18 @@ impl GeneratorWorker {
         self.pipeline
             .lod_grid(&mut self.state, x, z, width, side, approximate)
     }
+    /// Whether what falls at `position` in `biome` is snow
+    /// (`Biome.getPrecipitationAt`).
+    pub fn snows_at(&mut self, biome: BiomeId, [x, y, z]: [i32; 3]) -> bool {
+        let sea = self.pipeline.sea_level();
+        self.state
+            .temperatures
+            .get_mut(biome.0 as usize)
+            .is_some_and(|t| {
+                t.precipitation_at(BlockPos::new(x, y, z), sea)
+                    == super::biome_temperature::Precipitation::Snow
+            })
+    }
     pub fn noise_biomes(&mut self, quarts: &[[i32; 3]]) -> Vec<Option<String>> {
         self.pipeline.noise_biomes(&mut self.state, quarts)
     }
