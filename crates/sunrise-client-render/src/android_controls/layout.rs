@@ -929,6 +929,7 @@ impl Settings {
         } else {
             1.0
         };
+        self.arc = self.arc.sane();
         for value in [&mut self.horizontal_margin, &mut self.vertical_margin] {
             *value = if value.is_finite() {
                 value.clamp(0.0, 0.12)
@@ -2025,7 +2026,10 @@ impl Settings {
         let reports = root_home.join("performance");
         std::fs::create_dir_all(&reports)?;
         let exported = reports.join(format!("sunrise-controls-{clean}.json"));
-        self.save_to(&exported)?;
+        // Where this player's thumbs land is no part of a layout to share.
+        let mut shared = self.clone();
+        shared.arc.forget();
+        shared.save_to(&exported)?;
         Ok(exported)
     }
     pub fn crosshair(&self) -> bool {

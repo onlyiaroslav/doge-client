@@ -12,6 +12,16 @@ fn controls(w: u32, h: u32) -> TouchControls {
     tc
 }
 
+/// What the camera turned by since the last frame, all of it.
+fn turned(tc: &mut TouchControls) -> [f32; 2] {
+    let mut all = [0.0; 2];
+    for _ in 0..60 {
+        let d = tc.aim_turn(0.016, false);
+        all = [all[0] + d[0], all[1] + d[1]];
+    }
+    all
+}
+
 /// A point of the surface on `part`.
 fn on(tc: &TouchControls, part: Part) -> [f32; 2] {
     let l = tc.arc_layout();
@@ -100,7 +110,8 @@ fn the_turn_wedges_turn_while_held_and_hand_the_finger_to_the_aim() {
     assert_eq!(tc.update(1, aim, false, false), [0.0; 2]);
     assert_eq!(tc.turn_rate(), 0.0);
     let to = [aim[0] - 0.02, aim[1]];
-    assert!(tc.update(1, to, false, false)[0] < 0.0);
+    tc.update(1, to, false, false);
+    assert!(turned(&mut tc)[0] < 0.0);
     tc.update(1, to, false, true);
     assert_eq!(tc.poll_state().triggers, [0.0; 2]);
     tc.update(1, right, true, false);
@@ -140,7 +151,8 @@ fn one_thumb_places_and_breaks_on_the_aim() {
         let held = if food { [1.0, 0.0] } else { [0.0, 1.0] };
         assert_eq!(tc.poll_state().triggers, held);
         let to = [aim[0] - 0.03, aim[1]];
-        assert!(tc.update(2, to, false, false)[0] < 0.0);
+        tc.update(2, to, false, false);
+        assert!(turned(&mut tc)[0] < 0.0);
         assert_eq!(tc.poll_state().triggers, held);
         // Not even over a turn wedge does it let go.
         let left = on(&tc, Part::TurnLeft);
@@ -164,11 +176,14 @@ fn the_wheel_is_one_touchpad_both_ways() {
     std::thread::sleep(Duration::from_millis(30));
     assert!(tc.turn_rate() > 0.0);
     // Turning, the finger still looks up and down.
-    let down = tc.update(1, [right[0], right[1] + 0.02], false, false);
+    turned(&mut tc);
+    tc.update(1, [right[0], right[1] + 0.02], false, false);
+    let down = turned(&mut tc);
     assert!(down[0] == 0.0 && down[1] > 0.0);
     tc.update(1, aim, false, false);
     assert_eq!(tc.turn_rate(), 0.0);
-    assert!(tc.update(1, [aim[0], aim[1] + 0.02], false, false)[1] > 0.0);
+    tc.update(1, [aim[0], aim[1] + 0.02], false, false);
+    assert!(turned(&mut tc)[1] > 0.0);
 }
 
 #[test]
@@ -229,12 +244,12 @@ fn the_player_s_own_feel_is_kept_and_stays_in_bounds() {
                 s.arc.change(row, up);
             }
             if let Some(v) = s.arc.percent(row) {
-                assert!((25..=400).contains(&v), "{row:?} {v}");
+                assert!((0..=300).contains(&v), "{row:?} {v}");
             }
         }
     }
     s.arc = Feel {
-        aim: 2.25,
+        reach: 1.7,
         whole_screen: true,
         ..Feel::default()
     };
@@ -335,6 +350,9 @@ fn arc_picture() {
     let atlas = HudAtlas::build(&crate::packs::resources(base, &packs).unwrap()).unwrap();
     let (w, h) = (2412u32, 1084u32);
     let mut tc = controls(w, h);
+    if std::env::var("ARC_PAD").is_ok() {
+        tc.settings.arc.pad = true;
+    }
     if std::env::var("ARC_HELD").is_ok() {
         tc.arc_row = true;
         tc.sneaking = true;
@@ -480,4 +498,212 @@ fn kept_shapes_draw_the_same_and_follow_what_changes() {
     assert_eq!(drawn(&tc), still);
     tc.settings.arc.opacity = 0.5;
     assert_ne!(drawn(&tc), still);
+}
+
+#[test]
+fn the_wheel_and_the_rectangle_turn_a_quarter_from_the_middle_to_an_edge() {
+    for (w, h) in [(2412, 1084), (1920, 1080), (2048, 1536)] {
+        for pad in [false, true] {
+            let mut tc = controls(w, h);
+            tc.settings.arc.pad = pad;
+            let half = tc.arc_layout().aim_extent() / 2.0;
+            let a = tc.aspect();
+            for way in [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0]] {
+                // Clear of the turn wedges, which take a finger over.
+                let from = [0.5 * a, 0.45];
+                let at = |k: f32| {
+                    [
+                        (from[0] + way[0] * half * k) / a,
+                        from[1] + way[1] * half * k,
+                    ]
+                };
+                tc.fingers.insert(
+                    1,
+                    (
+                        Role::Aim {
+                            start: at(0.0),
+                            since: Instant::now(),
+                            dragged: true,
+                            held_use: false,
+                            committed: false,
+                        },
+                        at(0.0),
+                    ),
+                );
+                let mut all = [0.0; 2];
+                for i in 1..=12 {
+                    tc.update(1, at(i as f32 / 12.0), false, false);
+                    let d = tc.aim_turn(1.0 / 60.0, false);
+                    all = [all[0] + d[0], all[1] + d[1]];
+                }
+                tc.update(1, at(1.0), false, true);
+                let rest = turned(&mut tc);
+                let along = (all[0] + rest[0]) * way[0] + (all[1] + rest[1]) * way[1];
+                let aside = (all[0] + rest[0]) * way[1] + (all[1] + rest[1]) * way[0];
+                assert!(
+                    (74.0..=92.0).contains(&along),
+                    "{w}x{h} {pad} {way:?} {along}"
+                );
+                assert!(aside.abs() < 0.5, "{aside}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_rectangle_takes_the_wheels_place_and_nobody_elses() {
+    for (w, h) in [(2412, 1084), (1920, 1080), (2560, 1600), (2048, 1536)] {
+        for left in [false, true] {
+            for size in [0.7, 1.0, 1.25] {
+                let mut tc = controls(w, h);
+                tc.settings.left_handed = left;
+                tc.settings.arc.pad = true;
+                tc.settings.arc.size = size;
+                let l = tc.arc_layout();
+                let [x, y, pw, ph] = l.pad.unwrap();
+                assert!(x >= 0.0 && y >= 0.0 && x + pw <= tc.aspect() + 1e-3 && y + ph <= 0.91);
+                assert!(
+                    !l.wedges.iter().any(|(p, _)| {
+                        matches!(p, Part::Aim | Part::TurnLeft | Part::TurnRight)
+                    })
+                );
+                let at = |p: [f32; 2]| [p[0] / tc.aspect(), p[1]];
+                assert_eq!(tc.arc_at(at([x + pw / 2.0, y + ph / 2.0])), Some(Part::Aim));
+                for part in [
+                    Part::Attack,
+                    Part::Menu,
+                    Part::Sprint,
+                    Part::Jump,
+                    Part::Tab,
+                ] {
+                    assert_eq!(
+                        tc.arc_at(on(&tc, part)),
+                        Some(part),
+                        "{w}x{h} {left} {size}"
+                    );
+                }
+                assert!(tc.arc_stick(at(l.stick)).is_some());
+                for x in [0.4, 0.5, 0.6] {
+                    assert_eq!(tc.arc_at([x, 0.96]), None);
+                }
+            }
+        }
+    }
+    // It places and breaks as the wheel's aim.
+    let mut tc = controls(2412, 1084);
+    tc.settings.arc.pad = true;
+    let [x, y, w, h] = tc.arc_layout().pad.unwrap();
+    let middle = [(x + w / 2.0) / tc.aspect(), y + h / 2.0];
+    tc.update(1, middle, true, false);
+    tc.update(1, middle, false, true);
+    assert_eq!(tc.take_tap(), Some(false));
+}
+
+#[test]
+fn a_double_tap_on_a_turn_wedge_turns_round_and_a_single_one_does_not() {
+    let mut tc = controls(2412, 1084);
+    let (left, right) = (on(&tc, Part::TurnLeft), on(&tc, Part::TurnRight));
+    let round = |tc: &mut TouchControls| (0..60).map(|_| tc.round_turn(0.016)).sum::<f32>();
+    let tap = |tc: &mut TouchControls, at: [f32; 2]| {
+        tc.update(1, at, true, false);
+        tc.update(1, at, false, true);
+    };
+    tap(&mut tc, right);
+    assert_eq!(round(&mut tc), 0.0);
+    tap(&mut tc, right);
+    assert!((round(&mut tc) - 180.0).abs() < 0.5);
+    tap(&mut tc, left);
+    tap(&mut tc, right);
+    assert_eq!(round(&mut tc), 0.0);
+    tc.clear();
+    tc.settings.arc.round = false;
+    tap(&mut tc, left);
+    tap(&mut tc, left);
+    assert_eq!(round(&mut tc), 0.0);
+}
+
+#[test]
+fn a_button_missed_again_and_again_answers_there_and_takes_nothing_from_others() {
+    for left in [false, true] {
+        let mut tc = controls(2412, 1084);
+        tc.settings.left_handed = left;
+        let a = tc.aspect();
+        let l = tc.arc_layout();
+        let jump = on(&tc, Part::Jump);
+        // Just past the wedge's outer edge, where nothing is.
+        let (_, w) = l.wedges.iter().find(|(p, _)| *p == Part::Jump).unwrap();
+        let far = (w.r[1] + 0.02) / ((w.r[0] + w.r[1]) / 2.0);
+        let miss = [
+            (l.stick[0] + (jump[0] * a - l.stick[0]) * far) / a,
+            l.stick[1] + (jump[1] - l.stick[1]) * far,
+        ];
+        assert_eq!(tc.arc_at(miss), None);
+        let press = |tc: &mut TouchControls, at: [f32; 2]| {
+            tc.update(1, at, true, false);
+            let jumps = tc.poll_state().held(Button::South);
+            tc.update(1, at, false, true);
+            tc.consume_ignored(1, true);
+            tc.poll_state();
+            jumps
+        };
+        // Once says nothing.
+        assert!(!press(&mut tc, miss) && press(&mut tc, jump));
+        assert!(tc.take_learned());
+        assert!(!press(&mut tc, miss) && press(&mut tc, jump));
+        let mut n = 2;
+        while !press(&mut tc, miss) {
+            press(&mut tc, jump);
+            n += 1;
+            assert!(n < 12, "never learned");
+        }
+        assert!(n >= 4, "learned after {n}");
+        // Every place that was someone's still is, and the middle of the screen is no one's.
+        let fresh = {
+            let mut tc = controls(2412, 1084);
+            tc.settings.left_handed = left;
+            tc
+        };
+        for i in 0..80 {
+            for j in 0..40 {
+                let p = [i as f32 / 80.0, j as f32 / 40.0];
+                assert_eq!(tc.arc_at(p), fresh.arc_at(p));
+                assert_eq!(tc.control_at_point(p), fresh.control_at_point(p));
+            }
+        }
+        assert!(!press(&mut tc, [0.5, 0.5]));
+        // Kept in the file, for the other hand too, and forgotten when switched off.
+        let kept: Settings =
+            serde_json::from_str(&serde_json::to_string(&tc.settings).unwrap()).unwrap();
+        assert_eq!(kept.arc, tc.settings.arc);
+        tc.settings.arc.change(FeelRow::Learn, false);
+        assert_eq!(tc.settings.arc.leans, Feel::default().leans);
+        assert!(!press(&mut tc, miss));
+        tc.settings.arc.change(FeelRow::Learn, true);
+        assert!(!press(&mut tc, miss));
+    }
+}
+
+#[test]
+fn a_file_from_before_and_a_broken_one_give_a_usable_feel() {
+    let mut old = serde_json::to_value(Settings::default_mcpe()).unwrap();
+    old["arc"] = serde_json::json!({"slide": false, "aim": 1.5, "turn": 2.0});
+    let old: Settings = serde_json::from_value(old).unwrap();
+    assert_eq!(
+        old.arc,
+        Feel {
+            slide: false,
+            turn: 2.0,
+            ..Feel::default()
+        }
+    );
+    let wild = Feel {
+        reach: f32::NAN,
+        smooth: 9.0,
+        leans: [[5.0, f32::INFINITY]; Part::COUNT],
+        ..Feel::default()
+    }
+    .sane();
+    assert_eq!(wild.reach, 1.0);
+    assert_eq!(wild.smooth, 1.0);
+    assert_eq!(wild.leans, Feel::default().leans);
 }

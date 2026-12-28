@@ -6,6 +6,10 @@
 //! Shapes are drawn as geometry, with an edge that fades over a pixel, so they stay clean at any
 //! size; the icons are the Doge UI pack's, and without it the style draws nothing (Doge Client's
 //! own look and Bedrock's are for that).
+mod lean;
+pub(super) mod motion;
+pub(super) use lean::Lesson;
+
 use super::{Control, ControlStyle, Mode, Placement, Role, TouchControls};
 use crate::hud::{HudAtlas, HudBatch, HudVertex, rgba};
 use std::f32::consts::{PI, TAU};
@@ -13,7 +17,7 @@ use std::time::Instant;
 
 /// Where the groups stand, and the row the tab opens: control, centre, size.
 pub(super) const PLACES: [(Control, [f32; 2], f32); 8] = [
-    (Control::Move, [0.105, 0.775], 0.252),
+    (Control::Move, [0.115, 0.765], 0.300),
     (Control::Attack, [0.92, 0.868], 0.166),
     (Control::Inventory, [0.955, 0.345], 0.08),
     (Control::Debug, [0.63, 0.055], 0.075),
@@ -26,6 +30,8 @@ pub(super) const PLACES: [(Control, [f32; 2], f32); 8] = [
 /// How fast a turn wedge turns the camera, in degrees a second, and how long it takes to get there.
 const TURN: f32 = 150.0;
 const EASE: f32 = 0.18;
+/// How far round the stick a finger still takes it, against its radius.
+const STICK_REACH: f32 = 1.14;
 /// Narrower screens than this keep Doge Client's round buttons: the wheel would lie on the hotbar.
 const NARROWEST: f32 = 1.25;
 
@@ -40,8 +46,22 @@ pub struct Feel {
     pub one_thumb: bool,
     /// A finger outside the wheel looks around too, and the stick comes to a finger beside it.
     pub whole_screen: bool,
-    /// How far the aim wedge turns the view for the same drag, against the rest of the screen.
-    pub aim: f32,
+    /// A rectangle to aim on in the place of the wheel.
+    pub pad: bool,
+    /// How far a brisk drag across the aim turns the view: 1 is half a turn.
+    pub reach: f32,
+    /// How softly the view follows the finger, 0 to 1.
+    pub smooth: f32,
+    /// A slow finger aims finer while the crosshair is on a block in reach. Never on a mob.
+    pub brake: bool,
+    /// A finger that leaves the aim fast lets the view turn on for a moment.
+    pub flick: bool,
+    /// A double tap on a turn wedge faces the other way.
+    pub round: bool,
+    /// Buttons also answer where the player's thumbs keep missing them (`lean`).
+    pub learn: bool,
+    /// What was learned, for the right hand.
+    leans: lean::Leans,
     /// How fast the turn wedges turn.
     pub turn: f32,
     pub size: f32,
@@ -53,7 +73,14 @@ impl Default for Feel {
             slide: true,
             one_thumb: true,
             whole_screen: false,
-            aim: 1.5,
+            pad: false,
+            reach: 1.0,
+            smooth: 0.2,
+            brake: true,
+            flick: true,
+            round: true,
+            learn: true,
+            leans: [[0.0; 2]; Part::COUNT],
             turn: 1.0,
             size: 1.0,
             opacity: 1.0,
@@ -63,21 +90,33 @@ impl Default for Feel {
 /// What of [`Feel`] a row of the H menu changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FeelRow {
+    Pad,
+    Aim,
+    Smooth,
+    Brake,
+    Flick,
+    Turn,
+    Round,
     Slide,
     OneThumb,
     WholeScreen,
-    Aim,
-    Turn,
+    Learn,
     Size,
     Opacity,
 }
 impl FeelRow {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 13] = [
+        Self::Pad,
+        Self::Aim,
+        Self::Smooth,
+        Self::Brake,
+        Self::Flick,
+        Self::Turn,
+        Self::Round,
         Self::Slide,
         Self::OneThumb,
         Self::WholeScreen,
-        Self::Aim,
-        Self::Turn,
+        Self::Learn,
         Self::Size,
         Self::Opacity,
     ];
@@ -93,10 +132,45 @@ impl Feel {
             FeelRow::Slide => self.slide ^= true,
             FeelRow::OneThumb => self.one_thumb ^= true,
             FeelRow::WholeScreen => self.whole_screen ^= true,
-            FeelRow::Aim => self.aim = step(self.aim, 0.25, 0.25, 4.0),
+            FeelRow::Pad => self.pad ^= true,
+            FeelRow::Aim => self.reach = step(self.reach, 0.1, 0.2, 3.0),
+            FeelRow::Smooth => self.smooth = step(self.smooth, 0.1, 0.0, 1.0),
+            FeelRow::Brake => self.brake ^= true,
+            FeelRow::Flick => self.flick ^= true,
+            FeelRow::Round => self.round ^= true,
+            FeelRow::Learn => {
+                self.learn ^= true;
+                if !self.learn {
+                    self.forget();
+                }
+            }
             FeelRow::Turn => self.turn = step(self.turn, 0.25, 0.25, 3.0),
             FeelRow::Size => self.size = step(self.size, 0.05, 0.7, 1.25),
             FeelRow::Opacity => self.opacity = step(self.opacity, 0.1, 0.3, 1.0),
+        }
+    }
+    /// Forgets where the player's thumbs land.
+    pub fn forget(&mut self) {
+        self.leans = Self::default().leans;
+    }
+    /// As it may be used, whatever the file it came from says.
+    pub fn sane(self) -> Self {
+        let whole = Self::default();
+        let kept = |v: f32, or: f32, low: f32, high: f32| {
+            if v.is_finite() {
+                v.clamp(low, high)
+            } else {
+                or
+            }
+        };
+        Self {
+            reach: kept(self.reach, whole.reach, 0.2, 3.0),
+            smooth: kept(self.smooth, whole.smooth, 0.0, 1.0),
+            turn: kept(self.turn, whole.turn, 0.25, 3.0),
+            size: kept(self.size, whole.size, 0.7, 1.25),
+            opacity: kept(self.opacity, whole.opacity, 0.3, 1.0),
+            leans: lean::sane(self.leans),
+            ..self
         }
     }
     /// A switch's state; none for a value.
@@ -105,13 +179,19 @@ impl Feel {
             FeelRow::Slide => Some(self.slide),
             FeelRow::OneThumb => Some(self.one_thumb),
             FeelRow::WholeScreen => Some(self.whole_screen),
+            FeelRow::Pad => Some(self.pad),
+            FeelRow::Brake => Some(self.brake),
+            FeelRow::Flick => Some(self.flick),
+            FeelRow::Round => Some(self.round),
+            FeelRow::Learn => Some(self.learn),
             _ => None,
         }
     }
     /// A value in hundredths.
     pub fn percent(&self, row: FeelRow) -> Option<i32> {
         let v = match row {
-            FeelRow::Aim => self.aim,
+            FeelRow::Aim => self.reach,
+            FeelRow::Smooth => self.smooth,
             FeelRow::Turn => self.turn,
             FeelRow::Size => self.size,
             FeelRow::Opacity => self.opacity,
@@ -136,10 +216,29 @@ pub(super) enum Part {
     Sneak,
     Drop,
     Inventory,
+    /// The stick, which is no wedge: only its learned place needs a name.
+    Stick,
     /// The tab at the top that opens the row of pause, chat and the others.
     Tab,
 }
 impl Part {
+    pub(super) const COUNT: usize = Self::Tab as usize + 1;
+    /// The parts whose place can grow towards the thumb.
+    const LEARNS: [Self; Self::COUNT - 1] = [
+        Self::Sprint,
+        Self::Jump,
+        Self::TurnLeft,
+        Self::Aim,
+        Self::TurnRight,
+        Self::Attack,
+        Self::Menu,
+        Self::Use,
+        Self::Shield,
+        Self::Sneak,
+        Self::Drop,
+        Self::Inventory,
+        Self::Stick,
+    ];
     /// The control it presses, if it is one of the layout's.
     pub(super) fn control(self) -> Option<Control> {
         Some(match self {
@@ -150,6 +249,7 @@ impl Part {
             Part::Shield => Control::Shield,
             Part::Sneak => Control::Sneak,
             Part::Inventory => Control::Inventory,
+            Part::Stick => Control::Move,
             _ => return None,
         })
     }
@@ -170,6 +270,23 @@ impl Wedge {
         let turned = (d[1].atan2(d[0]) - self.a[0]).rem_euclid(TAU);
         (self.r[0]..=self.r[1]).contains(&r) && turned <= self.a[1] - self.a[0]
     }
+    /// From the piece to `p`, nothing inside it.
+    fn gap(&self, p: [f32; 2]) -> [f32; 2] {
+        let d = [p[0] - self.at[0], p[1] - self.at[1]];
+        let wide = self.a[1] - self.a[0];
+        let turned = (d[1].atan2(d[0]) - self.a[0]).rem_euclid(TAU);
+        // Past the end, or before the start: the nearer of the two sides.
+        let to = if turned <= wide {
+            turned
+        } else if turned - wide < TAU - turned {
+            wide
+        } else {
+            0.0
+        };
+        let (sin, cos) = (self.a[0] + to).sin_cos();
+        let along = (d[0] * cos + d[1] * sin).clamp(self.r[0], self.r[1]);
+        [d[0] - cos * along, d[1] - sin * along]
+    }
     /// The middle of the piece, `along` of the way out.
     fn middle(&self, along: f32) -> [f32; 2] {
         let a = (self.a[0] + self.a[1]) / 2.0;
@@ -187,7 +304,41 @@ struct Layout {
     menu: [f32; 2],
     menu_r: f32,
     tab: [f32; 4],
+    /// The rectangle to aim on, in the wheel's place (`Feel::pad`).
+    pad: Option<[f32; 4]>,
     wedges: Vec<(Part, Wedge)>,
+}
+impl Layout {
+    /// From where `part` answers to `p`, nothing inside it; none while it doesn't show.
+    fn gap(&self, part: Part, p: [f32; 2]) -> Option<[f32; 2]> {
+        let round = |c: [f32; 2], r: f32| {
+            let d = [p[0] - c[0], p[1] - c[1]];
+            let far = d[0].hypot(d[1]);
+            d.map(|v| v * (1.0 - r / far.max(r)))
+        };
+        Some(match part {
+            Part::Attack => round(self.attack, self.attack_r * 1.15),
+            Part::Menu => round(self.menu, self.menu_r * 1.2),
+            Part::Stick => round(self.stick, self.stick_r * STICK_REACH),
+            Part::Aim if self.pad.is_some() => {
+                let [x, y, w, h] = self.pad?;
+                [p[0] - p[0].clamp(x, x + w), p[1] - p[1].clamp(y, y + h)]
+            }
+            _ => self.wedges.iter().find(|(p, _)| *p == part)?.1.gap(p),
+        })
+    }
+    /// The aim from edge to edge, in heights.
+    fn aim_extent(&self) -> f32 {
+        if let Some([_, _, _, h]) = self.pad {
+            return h;
+        }
+        let Some((_, w)) = self.wedges.iter().find(|(p, _)| *p == Part::Aim) else {
+            return 0.27;
+        };
+        let up = |r: f32, a: f32| -a.sin() * r;
+        let (a, b) = (up(1.0, w.a[0]), up(1.0, w.a[1]));
+        a.max(b) * w.r[1] - a.min(b) * w.r[0]
+    }
 }
 
 impl TouchControls {
@@ -219,7 +370,7 @@ impl TouchControls {
             return 0.0;
         }
         let rate = |(role, _): &(Role, [f32; 2])| match role {
-            Role::Turn { way, since } => {
+            Role::Turn { way, since, .. } => {
                 way * TURN * (since.elapsed().as_secs_f32() / EASE).min(1.0)
             }
             _ => 0.0,
@@ -232,6 +383,119 @@ impl TouchControls {
             * self.settings.arc.turn
             * self.settings.sensitivity
             * self.settings.sensitivity_horizontal
+    }
+
+    /// What the finger on the aim turns the camera by in a frame that took `dt` seconds, in
+    /// degrees with every sensitivity in its middle: right and down positive. `on_block` says that
+    /// the crosshair is on a block in reach, and on no mob.
+    pub fn aim_turn(&mut self, dt: f32, on_block: bool) -> [f32; 2] {
+        if !self.arc() {
+            self.motion = motion::Motion::default();
+            return [0.0; 2];
+        }
+        let feel = self.settings.arc;
+        let pad = motion::Pad {
+            extent: self.arc_layout().aim_extent(),
+            reach: feel.reach,
+            smooth: feel.smooth,
+            on_block: on_block && feel.brake,
+        };
+        self.motion.step(dt, pad)
+    }
+    /// Whether a slow finger is aiming, so that what the crosshair is on matters.
+    pub fn aims_finer(&self) -> bool {
+        self.settings.arc.brake
+            && self.arc()
+            && self
+                .fingers
+                .values()
+                .any(|(role, _)| matches!(role, Role::Aim { dragged: true, .. }))
+    }
+    /// Turning round after a double tap on a turn wedge: this frame's degrees, right positive.
+    pub fn round_turn(&mut self, dt: f32) -> f32 {
+        self.motion.round(dt)
+    }
+    /// A finger left the aim or a turn wedge.
+    pub(super) fn arc_left(&mut self, id: u64) {
+        let feel = self.settings.arc;
+        match self.fingers.get(&id) {
+            Some((
+                Role::Aim {
+                    dragged: true,
+                    committed: false,
+                    ..
+                },
+                _,
+            )) if feel.flick => self.motion.flicked(),
+            Some(&(
+                Role::Turn {
+                    way,
+                    since,
+                    landed: true,
+                },
+                _,
+            )) if feel.round => {
+                let held = since.elapsed().as_secs_f32();
+                // What `turn_rate` gave in that time.
+                let eased = held.min(EASE);
+                let turned = TURN
+                    * (eased * eased / (2.0 * EASE) + (held - eased))
+                    * feel.turn
+                    * self.settings.sensitivity
+                    * self.settings.sensitivity_horizontal;
+                self.motion.tap(way, held, turned);
+            }
+            _ => {}
+        }
+    }
+    /// Where a finger that landed at `point` presses: there, or in the middle of the part whose
+    /// learned place it is in. Learns from it, too.
+    pub(super) fn arc_landed(&mut self, point: [f32; 2]) -> [f32; 2] {
+        // With the whole screen answering, a finger beside a button already means something.
+        let feel = self.settings.arc;
+        if !self.arc() || !feel.learn || feel.whole_screen {
+            return point;
+        }
+        let l = self.arc_layout();
+        let aspect = self.aspect();
+        // Learned for the right hand, and mirrored for the left.
+        let hand = if self.settings.left_handed { -1.0 } else { 1.0 };
+        let turned = |leans: lean::Leans| leans.map(|[x, y]| [x * hand, y]);
+        let p = [point[0] * aspect, point[1]];
+        let drawn = self
+            .arc_at(point)
+            .or_else(|| self.arc_stick(point).map(|_| Part::Stick));
+        if drawn.is_none() && self.control_at_point(point) {
+            return point;
+        }
+        let mut leans = turned(feel.leans);
+        let learned = drawn
+            .is_none()
+            .then(|| lean::part_at(&l, &leans, p))
+            .flatten();
+        self.lesson.landed(&l, &mut leans, p, drawn.or(learned));
+        self.settings.arc.leans = turned(leans);
+        let Some(part) = learned else {
+            return point;
+        };
+        let middle = match part {
+            Part::Stick => l.stick,
+            Part::Attack => l.attack,
+            Part::Menu => l.menu,
+            Part::Aim if l.pad.is_some() => {
+                l.pad.map_or(p, |[x, y, w, h]| [x + w / 2.0, y + h / 2.0])
+            }
+            _ => l
+                .wedges
+                .iter()
+                .find(|(p, _)| *p == part)
+                .map_or(p, |(_, w)| w.middle(0.5)),
+        };
+        [middle[0] / aspect, middle[1]]
+    }
+    /// Whether the buttons learned something since this was last asked: the caller saves it.
+    pub fn take_learned(&mut self) -> bool {
+        std::mem::take(&mut self.lesson.fresh)
     }
 
     fn arc_layout(&self) -> Layout {
@@ -255,7 +519,7 @@ impl TouchControls {
             [x.clamp(left + near, right - near), y]
         };
         let (stick, stick_r) = place(Control::Move);
-        let mut stick = kept(stick, stick_r * 1.55);
+        let mut stick = kept(stick, stick_r * 1.68);
         stick[1] = stick[1].min(1.0 - stick_r);
         let (attack, attack_r) = place(Control::Attack);
         let k = attack_r / 0.083;
@@ -278,17 +542,34 @@ impl TouchControls {
                 a: a.map(|v| v * deg),
             }
         };
-        let over = [stick_r * 1.14, stick_r * 1.76];
+        // Clear of the ring, so the stick's thumb doesn't graze them.
+        let over = [stick_r * 1.24, stick_r * 1.92];
         let round = [0.112 * k, 0.325 * k];
         let mut wedges = vec![
             // Sprint is the outer one on both hands.
             (Part::Sprint, wedge(stick, over, [212.0, 268.0])),
             (Part::Jump, wedge(stick, over, [272.0, 328.0])),
-            (Part::TurnLeft, wedge(attack, round, [165.0, 201.5])),
-            (Part::Aim, wedge(attack, round, [203.5, 254.0])),
-            (Part::TurnRight, wedge(attack, round, [256.0, 288.0])),
         ];
-        if mirrored {
+        // The rectangle stands beside the attack button, towards the middle, over the hotbar.
+        let pad = self.settings.arc.pad.then(|| {
+            let [w, h] = [0.42 * k, 0.36 * k];
+            let beside = attack_r * 1.3;
+            let x = if attack[0] > aspect / 2.0 {
+                attack[0] - beside - w
+            } else {
+                attack[0] + beside
+            };
+            let y = (attack[1] + 0.022).min(0.9) - h;
+            [x.clamp(left, (right - w).max(left)), y.max(0.02), w, h]
+        });
+        if pad.is_none() {
+            wedges.extend([
+                (Part::TurnLeft, wedge(attack, round, [165.0, 201.5])),
+                (Part::Aim, wedge(attack, round, [203.5, 254.0])),
+                (Part::TurnRight, wedge(attack, round, [256.0, 288.0])),
+            ]);
+        }
+        if mirrored && pad.is_none() {
             // The stick is at the right, so its wedges and the turns change sides, not meaning.
             wedges[2].0 = Part::TurnRight;
             wedges[4].0 = Part::TurnLeft;
@@ -317,6 +598,7 @@ impl TouchControls {
             menu,
             menu_r,
             tab: [tab_x - 0.13, 0.0, 0.26, 0.075],
+            pad,
             wedges,
         }
     }
@@ -325,7 +607,8 @@ impl TouchControls {
     pub(super) fn arc_stick(&self, point: [f32; 2]) -> Option<[f32; 2]> {
         let l = self.arc_layout();
         let p = [point[0] * self.aspect() - l.stick[0], point[1] - l.stick[1]];
-        (p[0].hypot(p[1]) <= l.stick_r * 1.14).then(|| [l.stick[0] / self.aspect(), l.stick[1]])
+        (p[0].hypot(p[1]) <= l.stick_r * STICK_REACH)
+            .then(|| [l.stick[0] / self.aspect(), l.stick[1]])
     }
 
     /// What of the style is at `point`, the stick aside.
@@ -346,6 +629,9 @@ impl TouchControls {
         if super::layout::contains(l.tab, p) {
             return Some(Part::Tab);
         }
+        if l.pad.is_some_and(|pad| super::layout::contains(pad, p)) {
+            return Some(Part::Aim);
+        }
         l.wedges
             .iter()
             .find(|(_, w)| w.has(p))
@@ -363,10 +649,17 @@ impl TouchControls {
     /// A finger landed on `part`, which is none of the layout's own controls.
     pub(super) fn arc_press(&mut self, part: Part) -> Role {
         match part {
-            Part::TurnLeft | Part::TurnRight => Role::Turn {
-                way: if part == Part::TurnLeft { -1.0 } else { 1.0 },
-                since: Instant::now(),
-            },
+            Part::TurnLeft | Part::TurnRight => {
+                let way = if part == Part::TurnLeft { -1.0 } else { 1.0 };
+                if self.settings.arc.round && self.motion.again(way) {
+                    return Role::Ignore;
+                }
+                Role::Turn {
+                    way,
+                    since: Instant::now(),
+                    landed: true,
+                }
+            }
             Part::Aim => Role::Aim {
                 start: [0.0; 2],
                 since: Instant::now(),
@@ -471,6 +764,17 @@ impl TouchControls {
                     pen.icon(self.arc_icon(*part), w.middle(0.52), size, ink);
                 }
             }
+        }
+        if let Some(pad) = l.pad {
+            let held = touched(Part::Aim);
+            pen.pad(pad, held);
+            let ink = if held { DARK } else { ICE };
+            let [x, y, w, h] = pad;
+            let at = [x + w / 2.0, y + h / 2.0];
+            let r = 0.034 * h / 0.36;
+            pen.circle(at, r, fade(ink, 0.30), fade(ink, 1.0));
+            pen.cross(at, [r * 0.25, r * 0.75], ink);
+            pen.label("starling.touch.aim", [at[0], y + 0.03], ink);
         }
         // Attack: the crosshair in its ring.
         let held = touched(Part::Attack);
@@ -740,6 +1044,31 @@ impl Pen<'_> {
         }
         let wide = self.edge();
         self.stroke(points, true, wide, edge);
+    }
+    /// The rectangle to aim on.
+    fn pad(&mut self, [x, y, w, h]: [f32; 4], touched: bool) {
+        let (fill, edge) = if touched {
+            (LIT, ICE)
+        } else {
+            (PICKED, fade(EDGE, 1.6))
+        };
+        self.kept(4, &[x, y, w, h], [fill, edge], |pen| {
+            let r = 0.018_f32.min(w / 2.0).min(h / 2.0);
+            let corners = [
+                [x + w - r, y + r],
+                [x + w - r, y + h - r],
+                [x + r, y + h - r],
+                [x + r, y + r],
+            ];
+            let mut points = Vec::with_capacity(24);
+            for (i, c) in corners.into_iter().enumerate() {
+                for j in 0..6 {
+                    let a = (i as f32 - 1.0 + j as f32 / 5.0) * PI / 2.0;
+                    points.push([c[0] + a.cos() * r, c[1] + a.sin() * r]);
+                }
+            }
+            pen.shape(&points, fill, edge);
+        });
     }
     /// A piece of a ring with rounded corners.
     fn wedge(&mut self, w: &Wedge, touched: bool, on: bool) {

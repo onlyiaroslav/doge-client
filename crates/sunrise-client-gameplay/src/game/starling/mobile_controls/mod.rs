@@ -316,6 +316,11 @@ impl crate::game::ClientGame<'_> {
         {
             self.android_release_touch_keys(true);
             self.client.pad.set_touch_state(Default::default());
+            // Where the thumbs land, learned while playing: written once a menu opens.
+            let controls = &mut self.client.mobile.controls;
+            if in_menu && controls.take_learned() {
+                let _ = controls.settings.save();
+            }
         }
         let shown = self.touch_shown() || self.client.settings.keypad.enabled;
         let context_use = self.touch_context_use();
@@ -455,6 +460,36 @@ impl crate::game::ClientGame<'_> {
             };
             self.turn_player(f64::from(rate * way * dt) / 0.15, 0.);
         }
+        self.arc_aim_frame(dt, !in_menu && !editing && self.client.focused);
+    }
+    /// The Arc style's touchpad: what its finger, a flick or a double tap turns in this frame.
+    fn arc_aim_frame(&mut self, dt: f32, playing: bool) {
+        use sunrise_client::android_controls::{TURN_AT_ONE, camera_delta_with_mouse};
+        // Only a block makes a slow finger finer: on a mob it would be an aim assist.
+        let on_block = playing
+            && self.client.mobile.controls.aims_finer()
+            && matches!(
+                self.compute_crosshair_decision(),
+                sunrise_gameplay_common::game::pick_entity_common::CrosshairDecision::Block(_)
+            );
+        let controls = &mut self.client.mobile.controls;
+        let turn = controls.aim_turn(dt, on_block);
+        let round = controls.round_turn(dt);
+        if !playing || (turn == [0.; 2] && round == 0.) {
+            return;
+        }
+        // The same sensitivities as a drag on the rest of the screen.
+        let [yaw, pitch] = camera_delta_with_mouse(
+            turn.map(|v| v / TURN_AT_ONE),
+            1,
+            1,
+            &controls.settings,
+            self.client.settings.sensitivity as f32,
+            self.client.settings.invert_x,
+            self.client.settings.invert_y,
+            1.0,
+        );
+        self.turn_player(f64::from(yaw + round) / 0.15, f64::from(pitch) / 0.15);
     }
     pub(in crate::game) fn mobile_draw(&self, b: &mut HudBatch) {
         use sunrise_client::android_control_ui as ui;

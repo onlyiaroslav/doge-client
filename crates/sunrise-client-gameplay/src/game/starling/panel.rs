@@ -434,6 +434,89 @@ pub(super) mod kit {
         left - more
     }
 
+    /// One thing to switch, on a card of a grid: a touch anywhere on it switches it, but on its
+    /// star or its choices.
+    pub struct Card<'a, A> {
+        pub name: &'a str,
+        pub about: &'a str,
+        pub act: A,
+        /// How far its switch is on its way to on.
+        pub knob: f32,
+        /// Its star, lit once it is kept among the quick ones.
+        pub star: Option<(A, bool)>,
+        pub choices: Vec<(String, A, bool)>,
+    }
+
+    /// The star of a card, and how a card's height is made.
+    const STAR: [&str; 9] = [
+        "....#....",
+        "....#....",
+        "...###...",
+        "#########",
+        ".#######.",
+        "..#####..",
+        "..#####..",
+        ".###.###.",
+        ".#.....#.",
+    ];
+    pub const CARD_H: f32 = 100.0;
+    pub const CHOICES_H: f32 = 54.0;
+    pub const GAP: f32 = 12.0;
+
+    pub fn card<A>(ui: &mut Ui<'_>, drawn: &mut Drawn<A>, rect: [f32; 4], card: Card<'_, A>) {
+        let [x, y, w, h] = rect;
+        let on = card.knob;
+        ui.rounded(x, y, w, h, ROUND, blend(RAIL, CARD, 0.35 + 0.65 * on));
+        ui.border(x, y, w, h, ROUND, blend(RULE, GOLD, on));
+        flip(ui, [x + w - 78.0, y + 15.0, 62.0, 34.0], on);
+        drawn.push((rect, card.act));
+        let mut room = w - 16.0 - 94.0;
+        let mut tx = x + 16.0;
+        if let Some((act, lit)) = card.star {
+            // A thumb wide, though the star is small.
+            let ink = if lit { GOLD } else { blend(RULE, SOFT, 0.45) };
+            pixels(ui, [x + 16.0, y + 21.0, 22.0], &STAR, |_| ink);
+            drawn.push(([x, y, 52.0, 62.0], act));
+            tx += 36.0;
+            room -= 36.0;
+        }
+        let ink = blend(SOFT, INK, 0.6 + 0.4 * on);
+        let name = fit(ui, Face::Semibold, 18.0, card.name, room);
+        ui.text(Face::Semibold, 18.0, tx, y + 18.0, ink, &name);
+        // Two lines at most, the last one cut.
+        let mut about = super::lines(ui, 15.0, card.about, w - 32.0);
+        if about.len() > 2 {
+            let rest = about.split_off(1).join(" ");
+            about.push(fit(ui, Face::Regular, 15.0, &rest, w - 32.0));
+        }
+        for (i, line) in about.iter().enumerate() {
+            let ty = y + 52.0 + i as f32 * 20.0;
+            ui.text(Face::Regular, 15.0, x + 16.0, ty, SOFT, line);
+        }
+        if !card.choices.is_empty() {
+            let place = [x + 12.0, y + h - CHOICES_H - 2.0, w - 24.0, 44.0];
+            segments(ui, drawn, place, card.choices);
+            // Its ground is a lit card's own.
+            ui.border(place[0], place[1], place[2], place[3], ROUND, RULE);
+        }
+    }
+
+    /// Where the cards of a grid of two columns stand, `tall` saying which have choices; and how
+    /// far down it ends. A row is as high as its higher card.
+    pub fn grid([x, mut y, w]: [f32; 3], tall: &[bool]) -> (Vec<[f32; 4]>, f32) {
+        let each = (w - GAP) / 2.0;
+        let mut places = Vec::with_capacity(tall.len());
+        for row in tall.chunks(2) {
+            let more = if row.contains(&true) { CHOICES_H } else { 0.0 };
+            let h = CARD_H + more;
+            for i in 0..row.len() {
+                places.push([x + i as f32 * (each + GAP), y, each, h]);
+            }
+            y += h + GAP;
+        }
+        (places, y)
+    }
+
     /// A shelf's name, what it is for, and the page's way out; how far down its things start.
     pub fn title<A>(
         ui: &mut Ui<'_>,
@@ -467,6 +550,27 @@ pub(super) mod kit {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_grid_has_two_columns_and_no_card_over_another() {
+        use super::kit::{CARD_H, CHOICES_H, GAP, grid};
+        let (places, end) = grid([300.0, 90.0, 1000.0], &[true, false, false, false, false]);
+        assert_eq!(places.len(), 5);
+        assert_eq!(places[0][3], CARD_H + CHOICES_H);
+        assert_eq!(places[1][3], places[0][3]);
+        assert_eq!(places[2], [300.0, 90.0 + places[0][3] + GAP, 494.0, CARD_H]);
+        assert!(
+            places
+                .iter()
+                .all(|p| p[0] + p[2] <= 1300.0 && p[1] + p[3] < end)
+        );
+        for (i, a) in places.iter().enumerate() {
+            for b in &places[i + 1..] {
+                let apart = a[0] + a[2] <= b[0] || a[1] + a[3] <= b[1];
+                assert!(apart, "{a:?} {b:?}");
+            }
+        }
+    }
+
     /// Every string of these pages in both languages, with the same places to fill.
     #[test]
     fn both_languages_say_everything() {

@@ -3586,29 +3586,13 @@ impl TouchUi {
                     None,
                 );
                 if look == Look::Arc {
-                    use crate::android_controls::FeelRow as R;
                     let label_y = body_y + ARC_ROWS - 16.0;
                     ui.text(Face::SemiBold, 10.2, cx, label_y, muted_c, "ARC STYLE");
-                    for (i, row) in R::ALL.into_iter().enumerate() {
-                        let steps = "Tap left (−) or right (+)";
-                        let (title, sub) = match row {
-                            R::Slide => (
-                                "Slide to Jump & Sprint",
-                                "Push the stick onto Jump or Sprint without lifting your thumb",
-                            ),
-                            R::OneThumb => (
-                                "Place & Break on the Wheel",
-                                "On Aim: tap to place, use or hit; hold to break",
-                            ),
-                            R::WholeScreen => (
-                                "Look From the Whole Screen",
-                                "Off: only the wheel turns the camera",
-                            ),
-                            R::Aim => ("Aim Speed", steps),
-                            R::Turn => ("Turn Speed", steps),
-                            R::Size => ("Controls Size", steps),
-                            R::Opacity => ("Controls Opacity", steps),
-                        };
+                    for (i, row) in crate::android_controls::FeelRow::ALL
+                        .into_iter()
+                        .enumerate()
+                    {
+                        let (title, sub) = arc_row_text(row);
                         let value = settings.arc.percent(row).map(|v| format!("{v}%"));
                         draw_toggle_row(
                             &mut ui,
@@ -8264,8 +8248,96 @@ pub fn touch_hud_editor(
     closed
 }
 
+/// What an option of the Arc style is called, and what it does.
+fn arc_row_text(row: crate::android_controls::FeelRow) -> (&'static str, &'static str) {
+    use crate::android_controls::FeelRow as R;
+    let steps = "Tap left (−) or right (+)";
+    match row {
+        R::Slide => (
+            "Slide to Jump & Sprint",
+            "Push the stick onto Jump or Sprint without lifting your thumb",
+        ),
+        R::OneThumb => (
+            "Place & Break on the Wheel",
+            "On Aim: tap to place, use or hit; hold to break",
+        ),
+        R::WholeScreen => (
+            "Look From the Whole Screen",
+            "Off: only the wheel turns the camera",
+        ),
+        R::Pad => (
+            "Straight Touchpad",
+            "A rectangle to aim on, in place of the wheel and its Turn buttons",
+        ),
+        R::Aim => (
+            "Aim Speed",
+            "At 100% a swipe from the middle to an edge turns 90 degrees",
+        ),
+        R::Smooth => (
+            "Smoothness",
+            "Higher is softer, and follows your finger a little later",
+        ),
+        R::Brake => (
+            "Finer on Blocks",
+            "A slow finger aims finer on a block in reach, never on mobs",
+        ),
+        R::Flick => (
+            "Flick",
+            "Lift your finger while it moves fast: the view turns on, then stops",
+        ),
+        R::Round => (
+            "Turn Around",
+            "Double tap a Turn button to face the other way",
+        ),
+        R::Learn => (
+            "Learn My Thumbs",
+            "Buttons also answer where you keep missing them. Off forgets it",
+        ),
+        R::Turn => ("Turn Speed", steps),
+        R::Size => ("Controls Size", steps),
+        R::Opacity => ("Controls Opacity", steps),
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    /// A row's text is drawn uncut: it has to end before its switch, in both languages.
+    #[test]
+    fn every_arc_option_fits_beside_its_switch() {
+        use crate::android_control_theme::{Face, Ui};
+        let italian = include_str!("../assets/launcher/it_it.txt");
+        let italian = |text: &str| {
+            let line = italian.lines().filter_map(|l| l.split_once(" = "));
+            let found = line.filter(|(from, _)| *from == text).last();
+            found.unwrap_or_else(|| panic!("no Italian for {text:?}")).1
+        };
+        let atlas = HudAtlas::boot();
+        for size in [[2412, 1084], [1280, 720]] {
+            let gui = crate::hud::GuiScale {
+                requested: 0,
+                unicode: false,
+            };
+            let mut batch = HudBatch::new(size, gui);
+            let ui = Ui::mobile(&atlas, &mut batch, (0., 0.));
+            let (_, _, _, _, _, _, cw, _, _) = hub_metrics(ui.w, ui.h);
+            for row in crate::android_controls::FeelRow::ALL {
+                let (title, sub) = arc_row_text(row);
+                for (face, points, text) in
+                    [(Face::SemiBold, 11.0, title), (Face::Regular, 9.2, sub)]
+                {
+                    for text in [text, italian(text)] {
+                        let wide = ui.measure(face, points, text);
+                        assert!(
+                            wide <= cw - 90.0,
+                            "{size:?} {text:?}: {wide} of {}",
+                            cw - 90.0
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn keyboard_shortcut_keeps_mouse_and_back_hit_targets_separate() {
         let mut ui = TouchUi {

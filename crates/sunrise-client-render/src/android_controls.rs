@@ -104,6 +104,9 @@ pub fn camera_delta(delta: [f32; 2], width: u32, height: u32, s: &Settings) -> [
     ]
 }
 
+/// What a drag of one screen's longer side turns with every sensitivity in its middle, in degrees.
+pub const TURN_AT_ONE: f32 = 180.0 * 1.75;
+
 /// Touch camera turn scaled by the in-game mouse sensitivity slider, axis inversion,
 /// and zoom turn scale, with a responsive mobile base multiplier.
 #[allow(clippy::too_many_arguments)]
@@ -175,6 +178,8 @@ pub fn hotbar_slot(width: f32, height: f32, point: [f32; 2]) -> Option<usize> {
     (point[1] >= height - 22.0 && point[1] < height && (0.0..180.0).contains(&x))
         .then(|| (x / 20.0) as usize)
 }
+/// A finger that moves less than this, in heights of the screen, taps or holds.
+const SLOP: f32 = 0.010;
 #[derive(Clone, Copy)]
 enum Role {
     Move([f32; 2]),
@@ -189,6 +194,8 @@ enum Role {
     Turn {
         way: f32,
         since: Instant,
+        /// The finger came down on it, not over from the aim.
+        landed: bool,
     },
     /// Its aim wedge: a drag looks around, a tap uses, a hold uses what is held to be used.
     Aim {
@@ -262,6 +269,8 @@ pub struct TouchControls {
     /// Doge Client's Arc style: its small menu is open, and the row of pause, chat and the others.
     arc_menu: bool,
     arc_row: bool,
+    motion: arc::motion::Motion,
+    lesson: arc::Lesson,
 }
 
 impl Default for TouchControls {
@@ -313,6 +322,8 @@ impl Default for TouchControls {
             run_locked: false,
             arc_menu: true,
             arc_row: false,
+            motion: Default::default(),
+            lesson: Default::default(),
         }
     }
 }
@@ -469,6 +480,7 @@ impl TouchControls {
         self.fingers
             .retain(|_, (role, _)| matches!(role, Role::Ignore));
         self.passthrough_fingers.clear();
+        self.motion = Default::default();
         self.sprint_latched = false;
         self.run_locked = false;
         self.pending = PadState::default();
@@ -1050,6 +1062,7 @@ impl TouchControls {
             {
                 self.run_locked = true;
             }
+            self.arc_left(id);
             if let Some(&(
                 Role::Aim {
                     since,
@@ -1095,15 +1108,20 @@ impl TouchControls {
             return [0.0; 2];
         }
         if started {
+            let landed = point;
+            let point = self.arc_landed(point);
             // The Arc style's own parts; its others press the layout's controls.
             if let Some(part) = self.arc_at(point)
                 && part.control().is_none()
             {
                 let mut role = self.arc_press(part);
                 if let Role::Aim { start, .. } = &mut role {
-                    *start = point;
+                    *start = landed;
                 }
-                self.fingers.insert(id, (role, point));
+                if matches!(role, Role::Aim { .. } | Role::Turn { .. }) {
+                    self.motion.caught();
+                }
+                self.fingers.insert(id, (role, landed));
                 return [0.0; 2];
             }
             // Beside the wheel the screen is still, unless the player wants it to look around.
@@ -1247,7 +1265,10 @@ impl TouchControls {
             if matches!(role, Role::Move(_) | Role::Button(Button::RightStick)) {
                 self.run_locked = false;
             }
-            self.fingers.insert(id, (role, point));
+            if matches!(role, Role::Look { .. } | Role::Button(Button::RightTrigger)) {
+                self.motion.caught();
+            }
+            self.fingers.insert(id, (role, landed));
             if let Role::Button(button) = role {
                 match button {
                     Button::LeftTrigger => self.pending.triggers[0] = 1.0,
@@ -1312,15 +1333,16 @@ impl TouchControls {
                     *role = Role::Turn {
                         way,
                         since: Instant::now(),
+                        landed: false,
                     };
                 }
                 _ => {}
             }
             let delta = if let Role::Turn { .. } = role {
                 // It turns by itself, and up and down with the finger.
-                let d = (point[1] - previous[1]) * feel.aim;
+                self.motion.drag([0.0, point[1] - previous[1]]);
                 *previous = point;
-                [0.0, d]
+                [0.0; 2]
             } else if let Role::Aim {
                 start,
                 dragged,
@@ -1329,17 +1351,22 @@ impl TouchControls {
                 ..
             } = role
             {
-                *dragged |= ((point[0] - start[0]) * aspect).hypot(point[1] - start[1]) > 0.010;
+                // The turn itself comes once a frame (`aim_turn`).
+                let mut d = [(point[0] - previous[0]) * aspect, point[1] - previous[1]];
+                let far = ((point[0] - start[0]) * aspect).hypot(point[1] - start[1]);
+                if !*dragged && far > SLOP {
+                    *dragged = true;
+                    // What told a drag from a tap turns nothing, or the view would jump.
+                    d = d.map(|v| v * (1.0 - SLOP / far));
+                }
                 if !*dragged && since.elapsed() >= HOLD_DELAY {
                     *committed = true;
                 }
                 if *dragged {
-                    let d = [point[0] - previous[0], point[1] - previous[1]].map(|v| v * feel.aim);
+                    self.motion.drag(d);
                     *previous = point;
-                    d
-                } else {
-                    [0.0; 2]
                 }
+                [0.0; 2]
             } else if let Role::Look {
                 start,
                 dragged,
@@ -1387,6 +1414,7 @@ impl TouchControls {
         self.inventory_shift = false;
         self.clear_custom();
         self.fingers.clear();
+        self.motion = Default::default();
         self.passthrough_fingers.clear();
         self.latched_controls = 0;
         self.last_sneak_tap = None;

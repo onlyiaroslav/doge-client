@@ -1,6 +1,6 @@
 # Doge Client: how it works
 
-For players, for programmers, and for whoever continues the work. Version 0.6.6.
+For players, for programmers, and for whoever continues the work. Version 0.6.7.
 
 **Author:** Iaroslav Derevenskikh. Most of the code is written with Claude, Anthropic's AI, under his direction.
 
@@ -35,7 +35,7 @@ Rust, so no Java virtual machine runs while you play.
 | | |
 |---|---|
 | Android identifier | `io.github.onlyiaroslav.dogeclient` |
-| Version | 0.6.6 (code 12) |
+| Version | 0.6.7 (code 13) |
 | Minecraft | Java Edition 26.3 |
 | Android | 8.0 (API 26) or later, 64-bit phones (`arm64-v8a`) |
 | Made from | Starling 0.9.3 |
@@ -91,6 +91,7 @@ What the code asks:
 | 0.6.4 | Game rules and other buttons before a world opens answer while a mod runs; Arc: the wheel is one touchpad, the stick slides onto Jump and Sprint, place and break from Aim, a still screen beside the wheel, and its own settings |
 | 0.6.5 | Doge Render and Doge Logic, on from the start; the Doge UI pack only draws: it no longer relabels settings or turns mob and particle culling off |
 | 0.6.6 | Arc: reaching for Jump no longer runs, and its controls take about a tenth of the CPU time to draw |
+| 0.6.7 | Arc: a new touchpad (a quarter turn from the middle to an edge, smoothing, flicks, turning round, finer on blocks), a rectangular one to choose, a larger stick, Jump and Sprint higher, buttons that learn the thumbs; card pages for the official mods |
 
 ## 4. Installing
 
@@ -159,7 +160,13 @@ In **Arc**, hold **Turn** to keep turning, and drag on **Aim** to look around; a
 back. Tap **Aim** to place, use or hit, and hold it still to break (or to eat and to draw a bow). Push the stick up onto
 **Jump** or **Sprint** without lifting your thumb. Only **Sprint** runs then, not a push past the ring. Beside the wheel the screen does not turn the camera. All of this is in
 the **H** menu under **Controls**, at the bottom, while Arc is on: slide to jump and sprint, place and break on the wheel,
-look from the whole screen, aim speed, turn speed, size and opacity.
+look from the whole screen, aim speed, turn speed, size and opacity, and what follows.
+
+At 100% of **Aim Speed** a brisk swipe from the middle of **Aim** to an edge turns 90 degrees, and a slow one turns less, to
+aim. **Smoothness** spreads a turn over a few frames. With **Flick**, lifting a fast finger lets the view turn on a little.
+With **Turn Around**, a double tap on **Turn** faces the other way. **Finer on Blocks** slows a slow finger further while a
+block is in reach, never on mobs or players. **Straight Touchpad** is a rectangle in place of the wheel. **Learn My Thumbs**
+notices a button you keep missing on the same side and lets it answer there too; switched off, it forgets.
 
 The round button attacks and digs. **+** opens use, sneak, drop and inventory, and the tab at the top opens pause, chat and
 the rest. Moving the stick, the attack button or the inventory button in **Customize Controls** moves its whole group. In
