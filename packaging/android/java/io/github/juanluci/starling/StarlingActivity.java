@@ -202,8 +202,10 @@ public class StarlingActivity extends NativeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         StartupRecovery.begin(this);
         loadGame();
+        String shared = sharedFolder(this);
+        FastStart.once(this, shared != null ? new File(shared) : getFilesDir());
         // Before super.onCreate starts the game's thread, which reads it first thing.
-        onStorage(sharedFolder(this));
+        onStorage(shared);
         super.onCreate(savedInstanceState);
         displayPreferences = new DisplayPreferences(this);
         // Made here, on the UI thread: the game reads and writes it from its own.

@@ -38,6 +38,7 @@ ORIGINAL_ANDROID = {
     "packaging/android/java/io/github/juanluci/starling/LauncherActivity.java",
     "packaging/android/java/io/github/juanluci/starling/DiagnosticsActivity.java",
     "packaging/android/java/io/github/juanluci/starling/StartupRecovery.java",
+    "packaging/android/java/io/github/juanluci/starling/FastStart.java",
     "packaging/android/java/io/github/juanluci/starling/TextMirror.java",
     "packaging/android/java/io/github/juanluci/starling/UpdateProvider.java",
     "packaging/android/java/io/github/juanluci/starling/NativeMods.java",

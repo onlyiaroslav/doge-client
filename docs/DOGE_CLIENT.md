@@ -1,6 +1,6 @@
 # Doge Client: how it works
 
-For players, for programmers, and for whoever continues the work. Version 0.7.0.
+For players, for programmers, and for whoever continues the work. Version 0.7.1.
 
 **Author:** Iaroslav Derevenskikh. Most of the code is written with Claude, Anthropic's AI, under his direction.
 
@@ -35,7 +35,7 @@ Rust, so no Java virtual machine runs while you play.
 | | |
 |---|---|
 | Android identifier | `io.github.onlyiaroslav.dogeclient` |
-| Version | 0.7.0 (code 16) |
+| Version | 0.7.1 (code 17) |
 | Minecraft | Java Edition 26.3 |
 | Android | 8.0 (API 26) or later, 64-bit phones (`arm64-v8a`) |
 | Made from | Starling 0.9.3 |
@@ -95,6 +95,7 @@ What the code asks:
 | 0.6.8 | Less work for the GPU in every world: the depth is no longer kept and cleared whole for an effect no pack has; *Skip Behind the Hand* to try |
 | 0.6.9 | The game starts again on phones that use OpenGL ES, which 0.6.8 closed at every start; Arc's rectangular touchpad has its turns, one along each side |
 | 0.7.0 | A new launcher: one button installs and plays, everything to add is in one place, and plain words in the settings; updates from inside the app; a new logo; chests and shulker boxes right on Mali phones; the world behind the hand is no longer drawn; lighter settings and a quicker touch from the first start |
+| 0.7.1 | The graphics settings that run best, given once to whoever updates (`FastStart.java`; the old files stay beside); *Skip Behind the Hand* off again; the app is no longer marked debuggable, which had kept the update card of 0.7.0 from showing. The game's libraries are those of 0.7.0, so its mods stay valid |
 
 ## 4. Installing
 
