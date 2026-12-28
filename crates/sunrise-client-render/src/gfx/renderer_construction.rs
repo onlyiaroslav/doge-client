@@ -1542,22 +1542,22 @@ impl Renderer {
             alpha_blend,
             false,
         );
-        let hand_mask = [
-            ("Hand mask", "vs_hand_mask", "fs_hand_mask"),
-            ("Hand mask, see-through", "vs_entity_sky", "fs_hand_unmask"),
+        let hand_halves = [
+            ("Hand, solid", "fs_hand_solid"),
+            ("Hand, see-through", "fs_hand_see_through"),
         ]
-        .map(|(label, vertex, fragment)| {
+        .map(|(label, fragment)| {
             entity_pipeline_with(EntityPipelineOptions {
                 label,
                 cull_mode: None,
                 depth_write: true,
-                compare: wgpu::CompareFunction::Always,
+                compare: wgpu::CompareFunction::GreaterEqual,
                 bias: Default::default(),
                 blend: alpha_blend,
                 clouds: false,
-                vertex,
+                vertex: "vs_entity",
                 fragment,
-                write_mask: wgpu::ColorWrites::empty(),
+                write_mask: wgpu::ColorWrites::ALL,
             })
         });
         // `RenderPipelines.BANNER_PATTERN`: blended without depth writes or alpha cutout.
@@ -2604,8 +2604,8 @@ impl Renderer {
             world_view_side: max_side,
             entity_pipeline,
             banner_pattern_pipeline,
-            hand_mask,
-            skip_behind_hand: false,
+            hand_halves,
+            hand_first: true,
             glint_only_pipeline,
             particle_pipelines,
             explicit_opaque_particles: Default::default(),

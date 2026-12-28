@@ -177,17 +177,6 @@ fn entity_vertex(position: vec3<f32>, uv: vec2<f32>,
     out.tier = (overlay >> 16u) & 0xffu;
     return out;
 }
-// The first-person hand at the near plane, in front of all of the world: what `fs_hand_mask`
-// leaves of it keeps the world's pixels from being shaded where the hand will cover them.
-@vertex fn vs_hand_mask(@location(0) position: vec3<f32>, @location(1) uv: vec2<f32>,
-    @location(2) overlay: u32, @location(3) color: vec4<f32>, @location(4) light: vec4<u32>,
-    @location(5) normal: vec4<f32>, @location(6) glint_uv: vec2<f32>) -> Out {
-    var out = entity_vertex(position, uv, overlay & 0xffffu, color, light, normal);
-    out.clip.z = out.clip.w;
-    out.glint_uv = glint_uv;
-    out.tier = (overlay >> 16u) & 0xffu;
-    return out;
-}
 // At the far plane, for the sky drawn after solid terrain (gfx/late_sky.rs).
 @vertex fn vs_entity_sky(@location(0) position: vec3<f32>, @location(1) uv: vec2<f32>,
     @location(2) overlay: u32, @location(3) color: vec4<f32>, @location(4) light: vec4<u32>,
@@ -320,18 +309,18 @@ fn crumbling_uv(uv: vec2<f32>, packed_origin: vec2<f32>, sprite_size: vec2<f32>,
 @fragment fn fs_entity(in: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     return entity_written_color(in, entity_color(in, front, true));
 }
-// The hand's pixels that hide all behind them...
-@fragment fn fs_hand_mask(in: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+// The first-person hand in two halves (Doge Client, `entity_draw.rs`'s `draw_hand_first`): the
+// pixels that hide all behind them, drawn before the world...
+@fragment fn fs_hand_solid(in: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     let color = entity_color(in, front, true);
     if color.a < 0.999 { discard; }
-    return vec4(0.0);
+    return entity_written_color(in, color);
 }
-// ...but for those with a see-through part of it as well, whatever its order: with
-// `vs_entity_sky` they go back to the far plane, and the world shows through as before.
-@fragment fn fs_hand_unmask(in: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+// ...and the see-through ones, blended over it.
+@fragment fn fs_hand_see_through(in: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     let color = entity_color(in, front, true);
     if color.a >= 0.999 { discard; }
-    return vec4(0.0);
+    return entity_written_color(in, color);
 }
 // Takes entity_color's result rather than calling it: FXC (DX12) fails with "argument pulled into
 // unrelated predicate" when entity_color's discards sit a function call below the entry point.

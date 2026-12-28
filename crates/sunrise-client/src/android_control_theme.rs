@@ -256,8 +256,8 @@ pub const DOGE_SITTING: [&str; 18] = [
     ".oDLLoLLLLoLLDo.",
     ".oooooooooooooo.",
 ];
-/// How many of its rows are the head, to the collar.
-const DOGE_HEAD: usize = 13;
+/// Its head as the app's icon has it, in blocks.
+const DOGE_HEAD: &[u8] = include_bytes!("../assets/launcher/doge.png");
 /// The head as a mark of one colour.
 const DOGE_MARK: [&str; 12] = [
     ".#........#.",
@@ -751,6 +751,19 @@ impl Cache {
         }
         rect
     }
+    /// The icon's doge at `px` pixels a side.
+    fn doge(&mut self, atlas: &HudAtlas, px: u32) -> Option<Rect> {
+        let key = format!("doge-head-{px}");
+        if let Some(&rect) = self.images.get(&key) {
+            return Some(rect);
+        }
+        let doge = image::load_from_memory_with_format(DOGE_HEAD, image::ImageFormat::Png).ok()?;
+        let doge = doge.resize_exact(px, px, image::imageops::FilterType::Lanczos3);
+        let rect = self.upload_rgba(atlas, px, px, doge.to_rgba8().into_raw())?;
+        self.images.insert(key, rect);
+        Some(rect)
+    }
+
     fn image(&mut self, atlas: &HudAtlas, key: &str, w: u32, h: u32, rgba: &[u8]) -> Option<Rect> {
         if let Some(&rect) = self.images.get(key) {
             return Some(rect);
@@ -1837,41 +1850,26 @@ impl<'a> Ui<'a> {
         );
     }
 
-    /// The doge's head in a square of `size`, in its own colours.
+    /// The doge's head in a square of `size`: the icon's, scaled once to the pixels it covers.
     pub fn doge_head(&mut self, x: f32, y: f32, size: f32, alpha: f32) {
-        let cell = size / DOGE_SITTING[0].len() as f32;
-        let top = y + (size - cell * DOGE_HEAD as f32) * 0.5;
-        for (row, line) in DOGE_SITTING[..DOGE_HEAD].iter().enumerate() {
-            let line = line.as_bytes();
-            let mut from = 0;
-            while from < line.len() {
-                let run = line[from..]
-                    .iter()
-                    .take_while(|c| **c == line[from])
-                    .count();
-                let ink = match line[from] {
-                    b'o' => 0x3a2410,
-                    b'D' => 0xe0933c,
-                    b'L' => 0xfff1d6,
-                    b'P' => 0xb9652b,
-                    b'K' => 0x1b1208,
-                    b'W' => 0xffffff,
-                    b'C' => 0xc8342c,
-                    _ => {
-                        from += run;
-                        continue;
-                    }
-                };
-                self.fill(
-                    x + from as f32 * cell,
-                    top + row as f32 * cell,
-                    run as f32 * cell,
-                    cell,
-                    color::with_alpha(color::hex(ink, 255), alpha),
-                );
-                from += run;
-            }
-        }
+        let px = ((size * self.density).round() as u32).clamp(16, 256);
+        let atlas = self.atlas;
+        let Some(rect) = with_cache(atlas, |c| c.doge(atlas, px)) else {
+            return;
+        };
+        let (x0, y0) = (self.px_x(x), self.px_y(y));
+        let side = (size * self.density).round();
+        self.emit_clipped_uv(
+            x0,
+            y0,
+            x0 + side,
+            y0 + side,
+            rect.u0,
+            rect.v0,
+            rect.u1,
+            rect.v1,
+            color::with_alpha(u32::MAX, alpha),
+        );
     }
 
     /// Renders a clean, modern, minimal animated Sunrise intro screen centered on the

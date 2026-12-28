@@ -9,6 +9,8 @@ pub(super) mod fetch;
 #[cfg(target_os = "android")]
 mod onboarding;
 use account_form::{Form, Kind};
+#[cfg(target_os = "android")]
+pub(super) use onboarding::JUST_INSTALLED;
 
 use super::{Audio, Loading, UiResources};
 use std::cell::Cell;
@@ -162,6 +164,9 @@ pub struct Setup {
     /// Prepared and loading: the setup stays up until the menu's font is there (the loading
     /// screen without it draws every letter as an empty box).
     pub(super) starting: bool,
+    /// Install and play, in the launcher, has asked for everything there: the profile is saved, the
+    /// files come and are prepared, and the game starts, with nothing to answer on the way.
+    quick: bool,
     #[cfg(target_os = "android")]
     onboarding: Option<onboarding::Onboarding>,
     /// The buttons as last drawn (dp): rectangle and what it does.
@@ -282,6 +287,12 @@ fn step(setup: &Setup, failure: &str, resources: bool) -> Step {
     account_step(setup, accounts::state())
 }
 fn account_step(setup: &Setup, state: State) -> Step {
+    if setup.quick
+        && !setup.cancelled
+        && matches!(state, State::OfflineProfile(_) | State::SignedIn(_))
+    {
+        return Step::Talking(tr("setup.preparing"));
+    }
     if setup.offline_asked {
         return Step::Offline;
     }
@@ -372,32 +383,34 @@ fn mb(bytes: u64) -> String {
     format!("{:.0}", bytes as f64 / 1_000_000.0)
 }
 
-fn duration(seconds: u64) -> String {
-    if seconds >= 3600 {
-        format!("{}h {:02}m", seconds / 3600, seconds / 60 % 60)
-    } else {
-        format!("{}m {:02}s", seconds / 60, seconds % 60)
-    }
-}
-
+/// How long is left at the rate so far, once there is one to tell.
 fn transfer_details(
     received: u64,
     remaining: u64,
     elapsed: std::time::Duration,
     stalled: bool,
-) -> String {
-    let mut details = format!("{} elapsed", duration(elapsed.as_secs()));
+) -> Option<String> {
     if stalled {
-        details.push_str(" · Waiting for the next file to finish");
-    } else if received > 0 && elapsed.as_secs() >= 3 {
-        let rate = received as f64 / elapsed.as_secs_f64();
-        let remaining = duration((remaining as f64 / rate).ceil() as u64);
-        details = format!(
-            "{:.2} MB/s avg · {details} · ~{remaining} left",
-            rate / 1_000_000.0
-        );
+        return Some("waiting for the next file".into());
     }
-    details
+    (received > 0 && elapsed.as_secs() >= 3).then(|| {
+        let rate = received as f64 / elapsed.as_secs_f64();
+        let left = (remaining as f64 / rate).ceil() as u64;
+        if left < 60 {
+            "less than a minute left".into()
+        } else {
+            format!("about {} min left", left.div_ceil(60))
+        }
+    })
+}
+
+/// `done` of `total`, and how long is left.
+fn transfer_line(done: u64, total: u64, details: Option<String>) -> String {
+    let line = format!("{} of {} MB", mb(done), mb(total));
+    match details {
+        Some(details) => format!("{line}, {details}"),
+        None => line,
+    }
 }
 
 /// What the step says: title, body, and the line under it.
@@ -441,13 +454,13 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
             Some(tr("waiting_browser")),
         ),
         Step::CheckingFiles => (
-            "Checking game files",
-            "Checking the version and asset list.".into(),
+            "Step 1 of 3: getting Minecraft",
+            "Looking at what is needed.".into(),
             None,
         ),
         Step::Download(progress) => (
-            "Downloading the game",
-            "From Mojang's servers, checked file by file.".into(),
+            "Step 1 of 3: getting Minecraft",
+            "It comes from Mojang's own servers, once. Keep Doge Client open.".into(),
             Some(if let Some(started) = progress.transfer_started {
                 let stalled = progress
                     .last_transfer
@@ -461,13 +474,7 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
                     started.elapsed(),
                     stalled,
                 );
-                format!(
-                    "{} of {} MB · {} of {} files\n{details}",
-                    mb(progress.bytes),
-                    mb(progress.bytes_total),
-                    progress.files,
-                    progress.files_total
-                )
+                transfer_line(progress.bytes, progress.bytes_total, details)
             } else {
                 format!(
                     "Checking existing files · {} of {}",
@@ -476,20 +483,23 @@ fn texts(step: &Step) -> (&'static str, String, Option<String>) {
             }),
         ),
         Step::Java(done, total, started) => (
-            "Downloading Java",
-            "Java is needed to prepare the game files on this device.".into(),
+            "Step 2 of 3: getting Java",
+            "Used once, to prepare the game for your phone. Keep Doge Client open.".into(),
             started.map(|started| {
-                format!(
-                    "{} of {} MB\n{}",
-                    mb(*done),
-                    mb(*total),
-                    transfer_details(*done, total.saturating_sub(*done), started.elapsed(), false)
+                transfer_line(
+                    *done,
+                    *total,
+                    transfer_details(*done, total.saturating_sub(*done), started.elapsed(), false),
                 )
             }),
         ),
-        Step::Unpacking => ("Preparing the game", "Unpacking Java.".into(), None),
+        Step::Unpacking => (
+            "Step 3 of 3: preparing the game",
+            "This takes a few minutes. Keep Doge Client open.".into(),
+            None,
+        ),
         Step::Preparing(line) => (
-            "Preparing the game",
+            "Step 3 of 3: preparing the game",
             "This takes a few minutes. Keep Doge Client open.".into(),
             Some(line.clone()),
         ),
@@ -737,6 +747,11 @@ impl Loading {
             {
                 accounts::download_files()
             }
+            (Files::Missing, State::OfflineProfile(_))
+                if self.setup.quick && !self.setup.cancelled =>
+            {
+                accounts::download_files()
+            }
             _ => {}
         }
     }
@@ -800,12 +815,14 @@ impl Loading {
         let card_w = (w - 48.0).min(if three { 660.0 } else { 520.0 });
         let pad = 24.0;
         let inner = card_w - 2.0 * pad;
-        let mut lines = wrap(&ui, 14.0, &body, inner);
+        let said = sunrise_client::doge_language::translated;
+        let title = said(title);
+        let mut lines = wrap(&ui, 14.0, &said(&body), inner);
         if lines.len() > 9 {
             lines.truncate(8);
             lines.push("...".into());
         }
-        let note = note.map(|n| wrap(&ui, 12.0, &n, inner));
+        let note = note.map(|n| wrap(&ui, 12.0, &said(&n), inner));
         let code = match &step {
             Step::Code { code, .. } => Some(code.clone()),
             _ => None,
@@ -842,7 +859,14 @@ impl Loading {
         };
         ui.rounded(x, y, card_w, card_h, 14.0, card);
         ui.border(x, y, card_w, card_h, 14.0, color::border());
-        ui.text(Face::Semibold, 18.0, x + pad, y + pad, color::text(), title);
+        ui.text(
+            Face::Semibold,
+            18.0,
+            x + pad,
+            y + pad,
+            color::text(),
+            &title,
+        );
         let mut ty = y + pad + 26.0 + 12.0;
         for line in &lines {
             ui.text(Face::Regular, 14.0, x + pad, ty, color::MUTED, line);
@@ -914,7 +938,7 @@ impl Loading {
                     rect[0] + rect[2] / 2.0,
                     rect[1] + (rect[3] - 15.0) / 2.0 - 2.0,
                     ink,
-                    text,
+                    &said(text),
                 );
                 drawn[i] = Some((rect, *action));
             }
@@ -951,7 +975,7 @@ impl Loading {
                 rect[0] + rect[2] / 2.0,
                 rect[1] + 9.0,
                 color::text(),
-                "Back",
+                &said("Back"),
             );
             drawn[0] = Some((rect, Action::Back));
         }
@@ -1118,6 +1142,7 @@ impl Loading {
             Action::CancelSignIn => {
                 accounts::cancel();
                 self.setup.cancelled = true;
+                self.setup.quick = false;
                 self.setup.dismiss_signin_error = true;
             }
             #[cfg(target_os = "android")]

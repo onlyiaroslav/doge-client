@@ -182,7 +182,7 @@ impl crate::game::ClientGame<'_> {
         let lod_aim = camera_pos.and_then(|camera| self.lod_aim(camera));
         if let Some(renderer) = self.client.renderer.0.as_mut() {
             let g = &self.client.settings.sunrise;
-            renderer.skip_behind_hand = g.skip_behind_hand;
+            renderer.hand_first = g.hand_first;
             let budgeted = g.chunk_updates > 0 || g.upload_budget_kib > 0;
             let mut raw_flight = self.client.flight.0.as_mut().filter(|flight| flight.raw);
             // The meshes, once copied, are freed by a worker (`MeshStreamer::free`).

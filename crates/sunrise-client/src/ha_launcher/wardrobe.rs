@@ -604,7 +604,7 @@ impl Wardrobe {
             x,
             top,
             theme.text_primary,
-            "Skins & Capes Studio",
+            "Skins and capes",
         );
         let subtitle = ui.fit_text(
             Face::Regular,
@@ -612,7 +612,7 @@ impl Wardrobe {
             if self.capes {
                 "Preview 3D capes, manage local cape overrides, or activate cloud account capes."
             } else {
-                "Inspect your 3D character model, switch arm styles, and manage local or cloud skins."
+                "See your character, and change its skin, cape or arms."
             },
             w,
         );

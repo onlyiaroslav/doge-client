@@ -662,6 +662,10 @@ fn deserialize_visibility<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[u8;
     values[..old.len()].copy_from_slice(&old);
     Ok(values)
 }
+/// How fast the view follows a finger until the player says otherwise: 1.0 needs a long drag to
+/// turn around on a phone.
+pub const DEFAULT_SENSITIVITY: f32 = 2.0;
+
 impl Default for Settings {
     fn default() -> Self {
         let base = [
@@ -698,7 +702,7 @@ impl Default for Settings {
             left_handed: false,
             sprint_with_joystick: false,
             swap_jump_sneak: false,
-            sensitivity: 1.0,
+            sensitivity: DEFAULT_SENSITIVITY,
             sensitivity_horizontal: 1.0,
             sensitivity_vertical: 1.0,
             invert_y: false,
@@ -938,7 +942,7 @@ impl Settings {
             };
         }
         if !self.sensitivity.is_finite() {
-            self.sensitivity = 1.0;
+            self.sensitivity = DEFAULT_SENSITIVITY;
         }
         self.sensitivity = self.sensitivity.clamp(0.1, 3.0);
         for value in [

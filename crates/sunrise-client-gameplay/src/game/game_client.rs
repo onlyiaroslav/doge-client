@@ -1058,9 +1058,12 @@ impl crate::game::ClientGame<'_> {
             // and the sections the GPU cache warms.
             let mut camera_list: Vec<&([i32; 3], u32)> = Vec::new();
             let mut cache_candidates: Vec<&([i32; 3], u32)> = Vec::new();
-            // A shader pack keeps the cache off (`render_with_cache_options_and_callbacks`),
-            // so nothing warms it.
-            let warm_cache = self.client.pack_ids.is_none();
+            // Phones draw cached models with the ordinary entities: a Mali-G57 drew the ones in
+            // their sections' own buffers (`vs_static_entity`) stretched, with the lids of chests
+            // and shulker boxes out of place (Starling's #1401 and #1533). Shader packs do too.
+            let by_section = self.client.pack_ids.is_none() && !cfg!(target_os = "android");
+            // Only those buffers want models from outside the view.
+            let warm_cache = by_section;
             for entity in r.block_entities_in_range(
                 self.client.settings.chunk_fade as f32,
                 camera,
@@ -1138,7 +1141,7 @@ impl crate::game::ClientGame<'_> {
                 // through the per-vertex occlusion callback both repeats that work
                 // and disables their per-section GPU cache. Shader packs still need
                 // per-entity span marks, so they keep the callback path.
-                if self.client.pack_ids.is_some() {
+                if !by_section {
                     let section_revision = |pos| r.block_entity_section_revision(pos);
                     static_block_entity_stats = self
                         .client_res()

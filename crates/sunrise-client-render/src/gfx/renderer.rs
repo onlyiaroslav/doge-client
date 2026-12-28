@@ -163,9 +163,10 @@ pub struct Renderer {
     pub(crate) entity_pipeline: wgpu::RenderPipeline,
     /// `RenderPipelines.BANNER_PATTERN` (`RenderTypes.bannerPattern`): blended no-depth-write patterns.
     pub(crate) banner_pattern_pipeline: wgpu::RenderPipeline,
-    /// `draw_hand_mask`'s two, and whether the player wants it.
-    pub(crate) hand_mask: [wgpu::RenderPipeline; 2],
-    pub skip_behind_hand: bool,
+    /// The solid and the see-through part of the hand (`draw_hand_first`), and whether the player
+    /// wants it drawn so.
+    pub(crate) hand_halves: [wgpu::RenderPipeline; 2],
+    pub hand_first: bool,
     /// `RenderPipelines.GLINT` (`RenderTypes.patternedShieldGlint`): equal-depth glint-only pass.
     pub(crate) glint_only_pipeline: wgpu::RenderPipeline,
     pub(super) particle_pipelines: particle_draws::ParticlePipelines,

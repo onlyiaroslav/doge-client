@@ -3322,7 +3322,7 @@ mod tests {
         r.sensitivity = f32::INFINITY;
         r.sanitize();
         assert!(r.layouts[2][2].size.is_finite());
-        assert_eq!(r.sensitivity, 1.0);
+        assert_eq!(r.sensitivity, 2.0);
         let rect = r.placement(Control::Jump).rect(20.0 / 9.0);
         assert!((rect[2] * (20.0 / 9.0) - rect[3]).abs() < 0.0001);
     }

@@ -54,6 +54,27 @@ pub struct Update {
     pub size: u64,
     /// The SHA-256 GitHub gives for it (hex), checked after the download.
     pub sha256: Option<String>,
+    /// What its page says is new, the first few things in a line each.
+    pub news: Vec<String>,
+}
+
+/// The list under `## What's new` of a release's page, without its marks: at most three lines,
+/// each up to its first full stop.
+fn news(body: &str) -> Vec<String> {
+    let Some((_, rest)) = body.split_once("## What's new") else {
+        return Vec::new();
+    };
+    let section = rest.split("\n## ").next().unwrap_or("");
+    (section.lines())
+        .filter_map(|line| line.trim_end().strip_prefix("- "))
+        .map(|line| {
+            let plain = line.replace(['*', '`'], "");
+            let end = plain.find(". ").unwrap_or(plain.len());
+            plain[..end].trim_end_matches('.').to_owned()
+        })
+        .filter(|line| !line.is_empty())
+        .take(3)
+        .collect()
 }
 
 /// The Android ABI of this process (not every ABI the device can run).
@@ -106,6 +127,7 @@ fn update_for_abi(latest: &serde_json::Value, current: &str, abi: &str) -> Optio
             .as_str()
             .and_then(|d| d.strip_prefix("sha256:"))
             .map(str::to_owned),
+        news: news(latest["body"].as_str().unwrap_or("")),
     })
 }
 
@@ -245,30 +267,30 @@ mod tests {
     #[test]
     fn updates_select_the_process_abi_even_when_another_apk_is_listed_first() {
         let all = json!({"tag_name":"v0.3.0", "assets":[
-            asset("starling-0.3.0-arm64-v8a.apk"), asset("starling-0.3.0-armeabi-v7a.apk"),
-            asset("starling-0.3.0-x86.apk"), asset("starling-0.3.0-x86_64.apk")
+            asset("doge-client-0.3.0-arm64-v8a.apk"), asset("doge-client-0.3.0-armeabi-v7a.apk"),
+            asset("doge-client-0.3.0-x86.apk"), asset("doge-client-0.3.0-x86_64.apk")
         ]});
         for abi in ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"] {
             assert_eq!(
                 update_for_abi(&all, "0.2.3", abi).unwrap().name,
-                format!("starling-0.3.0-{abi}.apk")
+                format!("doge-client-0.3.0-{abi}.apk")
             );
         }
         let release = json!({"tag_name":"v0.3.0", "assets":[
-            asset("starling-0.3.0-arm64-v8a.apk"), asset("starling-0.3.0-armeabi-v7a.apk")
+            asset("doge-client-0.3.0-arm64-v8a.apk"), asset("doge-client-0.3.0-armeabi-v7a.apk")
         ]});
         assert_eq!(
             update_for_abi(&release, "0.2.3", "armeabi-v7a")
                 .unwrap()
                 .name,
-            "starling-0.3.0-armeabi-v7a.apk"
+            "doge-client-0.3.0-armeabi-v7a.apk"
         );
         assert_eq!(
             update_for_abi(&release, "0.2.3", "arm64-v8a").unwrap().name,
-            "starling-0.3.0-arm64-v8a.apk"
+            "doge-client-0.3.0-arm64-v8a.apk"
         );
         let arm64_only =
-            json!({"tag_name":"v0.3.0", "assets":[asset("starling-0.3.0-arm64-v8a.apk")]});
+            json!({"tag_name":"v0.3.0", "assets":[asset("doge-client-0.3.0-arm64-v8a.apk")]});
         assert!(update_for_abi(&arm64_only, "0.2.3", "armeabi-v7a").is_none());
     }
 
@@ -309,9 +331,9 @@ mod tests {
     }
 
     #[test]
-    fn the_published_build_server_is_a_good_address() {
+    fn no_build_server_is_published_or_it_is_a_good_address() {
         let published = include_str!("../../../packaging/android/build-server.txt");
-        assert!(build_server_address(published).is_some());
+        assert!(published.trim() == "none" || build_server_address(published).is_some());
     }
 
     #[test]
@@ -323,6 +345,16 @@ mod tests {
     }
 
     #[test]
+    fn the_news_are_the_first_things_of_their_list_in_plain_words() {
+        let body = "Intro\n- not this\n## What's new\nText.\n- **Fixed: it `starts`.** Long.\n\
+                    - Two\n- **Three** things. And more\n- Four\n\n## Good to know\n- no\n";
+        assert_eq!(
+            news(&body.replace('\n', "\r\n")),
+            ["Fixed: it starts", "Two", "Three things"]
+        );
+        assert!(news("nothing").is_empty());
+    }
+    #[test]
     fn versions_compare_number_by_number() {
         assert!(newer("v0.8.0", "0.2.2"));
         assert!(newer("v0.2.10", "0.2.9"));
@@ -331,22 +363,23 @@ mod tests {
     }
 
     #[test]
-    fn only_starlings_own_apk_is_an_update() {
-        // Horizon Android's last release, the organisation's latest today: not Starling's.
+    fn only_doge_clients_own_apk_is_an_update() {
+        // Another app's release: not ours.
         let sunrise =
             json!({"tag_name": "v0.7.8", "assets": [asset("Sunrise-Android-0.7.8-arm64-v8a.apk")]});
         assert_eq!(update_for_abi(&sunrise, "0.2.2", "arm64-v8a"), None);
-        // A preview build is another app, signed with another key.
-        let preview = json!({"tag_name": "v0.8.0", "assets": [asset("starling-preview-0.8.0-arm64-v8a.apk")]});
+        // So is the online build, and what Starling names its own.
+        let preview =
+            json!({"tag_name": "v0.8.0", "assets": [asset("starling-0.8.0-arm64-v8a.apk")]});
         assert_eq!(update_for_abi(&preview, "0.2.2", "arm64-v8a"), None);
         let release = json!({"tag_name": "v0.8.0", "assets": [
-            asset("starling-preview-0.8.0-arm64-v8a.apk"),
-            asset("StarlingVisuals.zip"),
-            asset("starling-0.8.0-arm64-v8a.apk"),
+            asset("doge-client-online-0.8.0-arm64-v8a.apk"),
+            asset("doge-client-0.8.0-arm64-v8a.apk.sha256"),
+            asset("doge-client-0.8.0-arm64-v8a.apk"),
         ]});
         let update = update_for_abi(&release, "0.2.2", "arm64-v8a").unwrap();
         assert_eq!(update.version, "0.8.0");
-        assert_eq!(update.name, "starling-0.8.0-arm64-v8a.apk");
+        assert_eq!(update.name, "doge-client-0.8.0-arm64-v8a.apk");
         assert_eq!(update.sha256.as_deref(), Some("ab"));
         assert_eq!(
             update_for_abi(&release, "0.8.0", "arm64-v8a"),
@@ -363,6 +396,7 @@ mod tests {
             url: url.into(),
             size: 1,
             sha256: None,
+            news: Vec::new(),
         };
         let org = update("0.8.0", "org");
         let own = update("0.2.3", "own");

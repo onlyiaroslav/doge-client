@@ -2892,6 +2892,15 @@ impl Renderer {
             })];
             let world_pixels = pixel_count(world_depth);
             let keeps_depth = cull.is_some() || gpu_occluding || keep_depth || vis_frame;
+            let world_size = [
+                world_depth.texture().width(),
+                world_depth.texture().height(),
+            ];
+            let hand_own_depth = hand_in_world && !keeps_depth && self.native.is_none();
+            let hand_first = self.hand_first
+                && hand_own_depth
+                && see_through_quads + debug_top == 0
+                && !world_primitives;
             let first_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Sunrise world"),
                 timestamp_writes: self.own_timing.as_mut().and_then(|t| t.writes("World")),
@@ -2920,17 +2929,6 @@ impl Renderer {
             );
             pass.set_bind_group(0, &self.group, &[]);
             pack_frame(&mut pass);
-            // Doge Client: only where this pass alone draws the world and the hand, and nothing
-            // reads its depth.
-            if self.skip_behind_hand && hand_in_world && !keeps_depth && self.native.is_none() {
-                pass.stage(self.own_timing.as_mut(), "hand mask");
-                self.draw_hand_mask(
-                    &mut pass,
-                    frame.hand,
-                    hand_quads,
-                    world_quads + additive_quads,
-                );
-            }
             // Starling: the vanilla Overworld sky waits for solid terrain (`late_sky`), unless a
             // mod draws at the sky's boundary (`sky_stage`).
             let late_sky = self.late_sky.as_ref().filter(|_| {
@@ -2965,6 +2963,19 @@ impl Renderer {
                 {
                     hooks.on_after_sky(&self.visible_renderable_sections, hook_oit);
                 }
+            }
+            // Doge Client: only where this pass alone draws the world and the hand, nothing reads
+            // its depth, and nothing after the sky is drawn whatever is in front of it.
+            if hand_first {
+                pass.stage(self.own_timing.as_mut(), "hand first");
+                self.hand_depth(&mut pass, world_size, true);
+                self.draw_hand_first(
+                    &mut pass,
+                    frame.hand,
+                    hand_quads,
+                    world_quads + additive_quads,
+                );
+                self.hand_depth(&mut pass, world_size, false);
             }
             if sky_stage == Some(SkyStageOwner::Inline)
                 && frame_graph.as_ref().is_some_and(|fg| {
@@ -4630,7 +4641,11 @@ impl Renderer {
                 // When depth is discarded at the end of the world pass, nothing reads depth
                 // outside the hand's own footprint, so limit the depth clear to its projected
                 // screen bounds.
-                let reset_scissor = if keep_depth {
+                // Without a reader at all the hand has depths of its own (`hand_depth`).
+                let reset_scissor = if hand_own_depth {
+                    self.hand_depth(&mut pass, world_size, true);
+                    None
+                } else if keep_depth {
                     Some(full_scissor)
                 } else {
                     hand_depth_reset_scissor(
@@ -4656,6 +4671,7 @@ impl Renderer {
                     frame.hand,
                     hand_quads,
                     world_quads + additive_quads,
+                    hand_first,
                 );
             }
         }

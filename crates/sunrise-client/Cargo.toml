@@ -10,6 +10,7 @@ autoexamples = false
 autotests = false
 
 [dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 sunrise-hooks = { path = "../sunrise-hooks" }
 sunrise-mod-runtime = { path = "../sunrise-mod-runtime" }
 mod_api = { package = "sunrise-mod-vocab", path = "../sunrise-mod-vocab" }
@@ -111,7 +112,6 @@ starling-account = { path = "../starling-account" }
 # Its proxy settings and the Java mods' checks, as Sunrise's launcher shares them.
 sunrise-port-pack = { path = "../sunrise-port-pack" }
 url = "2"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 
 [target.'cfg(windows)'.dependencies]
 # DirectX 12, where Vulkan has no adapter or device, or by choice (`graphicsApi`, graphics.rs).

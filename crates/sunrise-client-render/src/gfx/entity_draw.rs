@@ -364,10 +364,17 @@ impl Renderer {
         }
     }
 
-    /// Before the world, at the start of its pass: the near plane's depth where the hand will
-    /// cover the world whole, so that none of it is shaded there. `draw_hand` still draws all of
-    /// the hand at the pass's end, after the depth reset, and the picture is the same.
-    pub(super) fn draw_hand_mask(
+    /// The depths the hand keeps for itself, in front of all of the world: nothing but it is drawn
+    /// closer than 0.053 blocks. The world pass then needs no depth reset before the hand, which
+    /// has Adreno turn off its low-resolution depth test.
+    pub(super) fn hand_depth(&self, pass: &mut wgpu::RenderPass<'_>, size: [u32; 2], own: bool) {
+        let near = if own { 0.95 } else { 0.0 };
+        pass.set_viewport(0.0, 0.0, size[0] as f32, size[1] as f32, near, 1.0);
+    }
+
+    /// Before the world: the hand's pixels that hide all behind them, so that none of it is
+    /// shaded there. `draw_hand` then draws what is left of it, over the world.
+    pub(super) fn draw_hand_first(
         &self,
         pass: &mut wgpu::RenderPass<'_>,
         hand: &[Vertex],
@@ -377,28 +384,28 @@ impl Renderer {
         pass.set_bind_group(0, &self.hand_group, &[]);
         pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
         let base_vertex = self.bind_hand_vertices(pass, (first * 4) as i32);
-        for pipeline in &self.hand_mask {
-            pass.set_pipeline(pipeline);
-            let mut at = 0;
-            for run in hand.as_chunks::<4>().0[..quads as usize]
-                .chunk_by(|a, b| over_the_hand(a[0].layer) == over_the_hand(b[0].layer))
-            {
-                let end = at + run.len() as u32;
-                if !over_the_hand(run[0][0].layer) {
-                    pass.draw_indexed(at * 6..end * 6, base_vertex, 0..1);
-                }
-                at = end;
+        pass.set_pipeline(&self.hand_halves[0]);
+        let mut at = 0;
+        for run in hand.as_chunks::<4>().0[..quads as usize]
+            .chunk_by(|a, b| over_the_hand(a[0].layer) == over_the_hand(b[0].layer))
+        {
+            let end = at + run.len() as u32;
+            if !over_the_hand(run[0][0].layer) {
+                pass.draw_indexed(at * 6..end * 6, base_vertex, 0..1);
             }
+            at = end;
         }
         pass.set_bind_group(0, &self.group, &[]);
     }
 
+    /// `rest`: `draw_hand_first` has drawn the solid part of it.
     pub(super) fn draw_hand(
         &self,
         pass: &mut wgpu::RenderPass<'_>,
         hand: &[Vertex],
         quads: u32,
         first: u32,
+        rest: bool,
     ) {
         pass.set_bind_group(0, &self.hand_group, &[]);
         pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
@@ -416,6 +423,7 @@ impl Renderer {
             pass.set_pipeline(match hand_kind(run[0][0].layer) {
                 1 => &self.banner_pattern_pipeline,
                 2 => &self.glint_only_pipeline,
+                _ if rest => &self.hand_halves[1],
                 _ => &self.entity_pipeline,
             });
             pass.draw_indexed(at * 6..end * 6, base_vertex, 0..1);

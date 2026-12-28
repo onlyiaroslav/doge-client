@@ -29,11 +29,11 @@ fn my3_bg() -> u32 {
     crate::ha_launcher::client::ui_theme::active_theme().bg_solid
 }
 #[inline]
-fn my3_surface() -> u32 {
+pub(super) fn my3_surface() -> u32 {
     crate::ha_launcher::client::ui_theme::active_theme().surface
 }
 #[inline]
-fn my3_card_bg() -> u32 {
+pub(super) fn my3_card_bg() -> u32 {
     crate::ha_launcher::client::ui_theme::active_theme().surface_dim
 }
 #[inline]
@@ -53,11 +53,11 @@ fn my3_nav_active() -> u32 {
     crate::ha_launcher::client::ui_theme::active_theme().surface_selected
 }
 #[inline]
-fn my3_accent() -> u32 {
+pub(super) fn my3_accent() -> u32 {
     crate::ha_launcher::client::ui_theme::active_theme().accent
 }
 #[inline]
-fn my3_accent_soft() -> u32 {
+pub(super) fn my3_accent_soft() -> u32 {
     crate::ha_launcher::client::ui_theme::active_theme().accent_soft
 }
 #[inline]
@@ -65,7 +65,7 @@ fn my3_on_accent() -> u32 {
     crate::ha_launcher::client::ui_theme::active_theme().on_accent
 }
 #[inline]
-fn my3_track() -> u32 {
+pub(super) fn my3_track() -> u32 {
     crate::ha_launcher::client::ui_theme::active_theme().surface_dim
 }
 #[inline]
@@ -243,7 +243,13 @@ pub(super) enum Action {
     RemoveOfficial(&'static str),
     SettingsCat(SettingsCategory),
     Play,
-    ChooseSetupDestination(bool),
+    /// The first start's one button: the name, the files and the game (`home.rs`).
+    InstallAndPlay,
+    /// The first start's page, or the whole launcher.
+    Welcome(bool),
+    /// An answer on the update's card, by its place there.
+    Update(usize),
+    CheckUpdates,
     PauseInstall,
     CancelInstall,
     PauseCatalogDownload,
@@ -544,7 +550,11 @@ pub(super) fn toggle(
         50.0,
         26.0,
         13.0,
-        if on { my3_accent() } else { my3_track() },
+        if on {
+            my3_accent()
+        } else {
+            color::with_alpha(my3_muted(), 0.28)
+        },
     );
     ui.rounded(
         track_x + if on { 26.0 } else { 4.0 },
@@ -814,7 +824,7 @@ enum SettingControl<'a> {
     },
 }
 
-fn page_icon(page: Page) -> Icon {
+pub(super) fn page_icon(page: Page) -> Icon {
     match page {
         Page::Play => Icon::Play,
         Page::Mods => Icon::Mods,
@@ -824,6 +834,7 @@ fn page_icon(page: Page) -> Icon {
         Page::Settings => Icon::Settings,
         Page::Skins => Icon::Installed,
         Page::Official => Icon::Plus,
+        Page::Addons => Icon::Plus,
     }
 }
 
@@ -1098,33 +1109,7 @@ impl Launcher {
         let pill_y = 11.0;
         let pill_h = 36.0;
 
-        let eq_btn_rect = [pill_x - 44.0, pill_y, 36.0, pill_h];
-        ui.rounded(
-            eq_btn_rect[0],
-            eq_btn_rect[1],
-            eq_btn_rect[2],
-            eq_btn_rect[3],
-            CORNER,
-            my3_surface(),
-        );
-        ui.border(
-            eq_btn_rect[0],
-            eq_btn_rect[1],
-            eq_btn_rect[2],
-            eq_btn_rect[3],
-            CORNER,
-            my3_border(),
-        );
-        ui.icon(
-            Icon::MenuEquals,
-            eq_btn_rect[0] + 9.0,
-            eq_btn_rect[1] + 9.0,
-            18.0,
-            my3_accent(),
-        );
-        self.targets.push((eq_btn_rect, Action::OpenControlEditor));
-
-        let brand_w = (eq_btn_rect[0] - 66.0).max(70.0);
+        let brand_w = (pill_x - 66.0).max(70.0);
         ui.text(Face::SemiBold, 16.0, 54.0, 10.0, my3_text(), "Doge Client");
         let fitted_version = ui.fit_text(Face::Regular, 11.0, &self.app_version, brand_w);
         ui.text(
@@ -1181,9 +1166,10 @@ impl Launcher {
             my3_border(),
         );
         let nav_start_y = 62.0;
-        let nav_step = ((h - nav_start_y - 8.0) / Page::ALL.len() as f32).clamp(34.0, 48.0);
-        let nav_h = (nav_step - 4.0).clamp(30.0, 41.0);
-        let selected_idx = Page::ALL
+        let side = self.catalog.page.side();
+        let nav_step = ((h - nav_start_y - 8.0) / side.len() as f32).clamp(32.0, 48.0);
+        let nav_h = (nav_step - 4.0).clamp(29.0, 41.0);
+        let selected_idx = side
             .iter()
             .position(|p| *p == self.catalog.page)
             .unwrap_or(0);
@@ -1192,7 +1178,7 @@ impl Launcher {
             || self.catalog.fm_modal.is_some()
             || self.chooser.is_some()
             || self.login.visible
-            || self.setup_destination_open
+            || self.update.shown()
             || self.exit_confirmation;
         self.anim.step(
             self.catalog.page,
@@ -1212,10 +1198,15 @@ impl Launcher {
             my3_nav_active(),
         );
 
-        for (i, page) in Page::ALL.iter().enumerate() {
-            let nx = 10.0;
+        for (i, page) in side.iter().enumerate() {
+            // The pages behind Add-ons stand a little in.
+            let nx = if Page::ADDONS.contains(page) {
+                22.0
+            } else {
+                10.0
+            };
             let ny = nav_start_y + i as f32 * nav_step;
-            let nw = sidebar_w - 20.0;
+            let nw = sidebar_w - 10.0 - nx;
             let selected = *page == self.catalog.page;
             let fg = if selected { my3_text() } else { my3_muted() };
             ui.icon(
@@ -1295,7 +1286,6 @@ impl Launcher {
             );
         } else if page == Page::Play {
             use crate::ha_launcher::client::official_install::InstallStage;
-            let installed = crate::ha_launcher::client::official_install::ready(&self.home);
             let installing = self.worker.is_some();
             let progress = *self
                 .install
@@ -1359,85 +1349,7 @@ impl Launcher {
                     Action::CancelInstall,
                 );
             } else {
-                // What is about to start, and the button that starts it, together: no frame
-                // around nothing.
-                let top = (h * 0.5 - 74.0).max(76.0) + slide_y;
-                ui.text(
-                    Face::SemiBold,
-                    26.0,
-                    content_x,
-                    top,
-                    my3_text(),
-                    if installed {
-                        "Ready to play"
-                    } else {
-                        "Your Java worlds, on Android"
-                    },
-                );
-                let about = format!(
-                    "Minecraft 26.3, profile {}, {}",
-                    self.catalog.config.profile + 1,
-                    self.catalog.config.renderer.label()
-                );
-                ui.text(
-                    Face::Regular,
-                    14.0,
-                    content_x,
-                    top + 36.0,
-                    my3_muted(),
-                    &about,
-                );
-                let btn_y = top + 74.0;
-                let play_w = content_w.min(256.0);
-                let is_launching = self.launching;
-                if is_launching {
-                    let radius = CORNER;
-                    ui.rounded(content_x, btn_y, play_w, 46.0, radius, my3_accent_soft());
-                    ui.stroke_rounded(content_x, btn_y, play_w, 46.0, radius, 1.6, my3_accent());
-                    let bar_w = (play_w - 28.0).max(40.0);
-                    let bar_x = content_x + 14.0;
-                    let bar_y = btn_y + 34.0;
-                    ui.rounded(bar_x, bar_y, bar_w, 5.0, 2.5, my3_track());
-                    let sw = (bar_w * 0.36).clamp(24.0, bar_w);
-                    let sx = bar_x + (bar_w - sw) * self.anim.shimmer_phase.clamp(0.0, 1.0);
-                    ui.rounded(sx, bar_y, sw, 5.0, 2.5, my3_accent());
-                    ui.centered_fit(
-                        Face::SemiBold,
-                        15.0,
-                        [content_x + 12.0, btn_y + 4.0, play_w - 24.0, 26.0],
-                        my3_text(),
-                        if installed {
-                            "Starting Doge Client…"
-                        } else {
-                            "Opening setup…"
-                        },
-                    );
-                } else {
-                    button(
-                        &mut ui,
-                        &mut self.targets,
-                        [content_x, btn_y, play_w, 46.0],
-                        if self.error.is_some() {
-                            "Try again"
-                        } else if installed {
-                            "Play Minecraft 26.3"
-                        } else {
-                            "Set up Doge Client"
-                        },
-                        Action::Play,
-                        true,
-                    );
-                }
-                if content_w > 390.0 && !is_launching {
-                    button(
-                        &mut ui,
-                        &mut self.targets,
-                        [content_x + play_w + 12.0, btn_y, 134.0, 46.0],
-                        &format!("Profile {}", self.catalog.config.profile + 1),
-                        Action::Profile,
-                        false,
-                    );
-                }
+                self.draw_play(&mut ui, content_x, content_w, h, slide_y);
             }
         } else if page == Page::Skins {
             self.wardrobe.draw(
@@ -1852,6 +1764,8 @@ impl Launcher {
                 Action::Next,
                 false,
             );
+        } else if page == Page::Addons {
+            self.draw_addons(&mut ui, content_x, content_w, h, 62.0 + slide_y);
         } else if page == Page::Official {
             self.draw_official(&mut ui, content_x, content_w, h, 62.0 + slide_y);
         } else if page == Page::Installed {
@@ -1889,14 +1803,17 @@ impl Launcher {
                 );
             }
             if links {
-                button(
-                    &mut ui,
-                    &mut self.targets,
-                    [w - 218.0, h - 38.0, 92.0, 28.0],
-                    "Discord",
-                    Action::Discord,
-                    false,
-                );
+                // Play has a larger one of its own.
+                if page != Page::Play {
+                    button(
+                        &mut ui,
+                        &mut self.targets,
+                        [w - 218.0, h - 38.0, 92.0, 28.0],
+                        "Discord",
+                        Action::Discord,
+                        false,
+                    );
+                }
                 button(
                     &mut ui,
                     &mut self.targets,
@@ -1906,6 +1823,10 @@ impl Launcher {
                     false,
                 );
             }
+        }
+
+        if self.welcome() {
+            self.draw_welcome(&mut ui, w, h, ime_top_dp);
         }
 
         // Material You 3 Project Detail Modal (Versions, Modrinth Description, Gallery Screenshots)
@@ -1950,73 +1871,7 @@ impl Launcher {
         if self.diagnostics_modal_open {
             self.draw_diagnostics_summary_modal(&mut ui, w, h);
         }
-        if self.setup_destination_open {
-            self.targets.clear();
-            self.list_targets.clear();
-            self.list_view = None;
-            ui.fill(
-                0.0,
-                0.0,
-                w,
-                h,
-                crate::ha_launcher::client::hud::rgba(0, 0, 0, 180),
-            );
-            let width = (w - 32.0).min(440.0);
-            let x = (w - width) * 0.5;
-            let y = (h - 176.0) * 0.5;
-            ui.rounded(x, y, width, 176.0, CORNER, my3_surface());
-            ui.border(x, y, width, 176.0, CORNER, my3_border());
-            ui.text(
-                Face::SemiBold,
-                20.0,
-                x + 22.0,
-                y + 21.0,
-                my3_text(),
-                "Set up Doge Client",
-            );
-            ui.text(
-                Face::Regular,
-                14.0,
-                x + 22.0,
-                y + 56.0,
-                my3_muted(),
-                "What should open after setup?",
-            );
-            ui.text(
-                Face::Regular,
-                13.0,
-                x + 22.0,
-                y + 81.0,
-                my3_muted(),
-                "Change this later in Settings > Launcher.",
-            );
-            let bw = (width - 64.0) / 3.0;
-            for (index, (label, action, primary)) in [
-                ("Cancel", Action::Dismiss, false),
-                (
-                    "Launcher",
-                    Action::ChooseSetupDestination(false),
-                    !self.catalog.config.open_directly,
-                ),
-                (
-                    "Game",
-                    Action::ChooseSetupDestination(true),
-                    self.catalog.config.open_directly,
-                ),
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                button(
-                    &mut ui,
-                    &mut self.targets,
-                    [x + 22.0 + index as f32 * (bw + 10.0), y + 112.0, bw, 42.0],
-                    label,
-                    action,
-                    primary,
-                );
-            }
-        }
+        self.draw_update(&mut ui, w, h);
         if self.exit_confirmation {
             self.targets.clear();
             self.list_targets.clear();
@@ -2155,7 +2010,7 @@ impl Launcher {
             header_y + 2.0,
             my3_text(),
             if self.catalog.installed_sub_tab == InstalledSubTab::Library {
-                "Content Library"
+                "Installed"
             } else {
                 "Profile File Manager"
             },
@@ -2309,7 +2164,7 @@ impl Launcher {
                     top + 18.0,
                     my3_text(),
                     if self.catalog.local.is_empty() {
-                        "No local add-ons installed yet"
+                        "Nothing installed yet"
                     } else {
                         "No installed add-ons match your filter"
                     },
@@ -2318,7 +2173,7 @@ impl Launcher {
                     content_x + 74.0,
                     top + 42.0,
                     (content_w - 92.0).max(80.0),
-                    "Import .smod/.jar mods, .zip resource packs, or shader packs, or browse files in File Manager.",
+                    "Get mods and packs from Add-ons, or import a file you have.",
                     my3_muted(),
                 );
                 let cta_y = top + card_h - 46.0;
@@ -3707,7 +3562,7 @@ impl Launcher {
             ui,
             &mut self.targets,
             [gx + (bw3 + 8.0) * 2.0, btn_y, bw3, 36.0],
-            "Export ZIP",
+            "Make the ZIP",
             Action::ExportDiagnostics,
             true,
         );
@@ -3748,31 +3603,31 @@ impl Launcher {
                 (
                     Icon::Monitor,
                     "Video Settings",
-                    "Smart Cores, rendering and resolution",
+                    "FPS, distance and resolution",
                     Action::SettingsCat(SettingsCategory::Video),
                 ),
                 (
                     Icon::Gear,
                     "Launcher Settings",
-                    "Language, theme, profiles & interface size",
+                    "Language, colors, profiles and updates",
                     Action::SettingsCat(SettingsCategory::Launcher),
                 ),
                 (
                     Icon::Gamepad,
                     "Controls",
-                    "HUD touch layout, buttons, sensitivity and profiles",
+                    "Buttons, joystick and sensitivity",
                     Action::SettingsCat(SettingsCategory::Controls),
                 ),
                 (
                     Icon::Flask,
-                    "Experimental Stuff",
-                    "Features still being tried out. They may not work.",
+                    "Extras",
+                    "Ready-made settings and things we are testing",
                     Action::SettingsCat(SettingsCategory::Experimental),
                 ),
                 (
                     Icon::Terminal,
-                    "Diagnostics",
-                    "Logs, device info and troubleshooting",
+                    "Help and reports",
+                    "Reports, errors and backups",
                     Action::SettingsCat(SettingsCategory::Diagnostics),
                 ),
                 (
@@ -3886,8 +3741,7 @@ impl Launcher {
         let step_y = 66.0;
 
         let game_home = self.catalog.config.game_home(&self.home);
-        let opts =
-            crate::ha_launcher::client::settings::Settings::load(&game_home.join("options.txt"));
+        let opts = self.catalog.config.game_settings(&self.home);
         let touch_cfg = crate::ha_launcher::client::touch::Settings::load_from(
             &game_home.join("sunrise-touch.json"),
         );
@@ -3925,18 +3779,18 @@ impl Launcher {
 
                 let mut rows = vec![
                     (
-                        "DISPLAY, RESOLUTION & RENDERER PIPELINE",
-                        "Hardware GPU backend, 3D resolution scale & display geometry",
+                        "Screen and resolution",
+                        "How the game draws on this phone",
                         SettingControl::SectionHeader(c.renderer.label(), Icon::Monitor),
                     ),
                     (
-                        "Rendering backend (Vulkan / GLES)",
-                        "Hardware GPU driver pipeline used when launching Minecraft",
+                        "Graphics driver",
+                        "Change it only if the game doesn't start or shows glitches",
                         SettingControl::Button(&renderer_str, Action::Renderer, true),
                     ),
                     (
-                        "Client resolution scale",
-                        "3D framebuffer resolution percentage (also adjustable live in-game via Floating Menu)",
+                        "Game resolution",
+                        "Lower is less sharp and can run faster. 100% is best for most phones",
                         if self.catalog.editing == Some("render_scale") {
                             SettingControl::TextField {
                                 label: "SCALE %",
@@ -3955,13 +3809,13 @@ impl Launcher {
                         },
                     ),
                     (
-                        "IN-GAME GRAPHICS, DISTANCES & MOTION",
-                        "Chunk visibility, simulation radius, FOV, framerate & animation controls",
+                        "Graphics in the game",
+                        "The same settings the game has",
                         SettingControl::SectionHeader("Minecraft Video", Icon::Shaders),
                     ),
                     (
                         "Render Distance",
-                        "Visible chunk radius (6–8 chunks recommended on Mali-G52 with shaders)",
+                        "How far you see. Lower it first if the game is slow",
                         SettingControl::Slider {
                             value_label: &rd_str,
                             fraction: rd_frac,
@@ -3971,7 +3825,7 @@ impl Launcher {
                     ),
                     (
                         "Simulation Distance",
-                        "Active entity and block-tick radius around the player",
+                        "How far mobs move and crops grow around you",
                         SettingControl::Slider {
                             value_label: &sd_str,
                             fraction: sd_frac,
@@ -3981,7 +3835,7 @@ impl Launcher {
                     ),
                     (
                         "Field of View (FOV)",
-                        "Horizontal camera view angle in degrees",
+                        "How wide the view is",
                         SettingControl::Slider {
                             value_label: &fov_str,
                             fraction: fov_frac,
@@ -3991,27 +3845,27 @@ impl Launcher {
                     ),
                     (
                         "Graphics Quality Preset",
-                        "Cycle between Fast, Fancy and Fabulous rendering modes",
+                        "Fast, Fancy or Fabulous. Fast is the lightest",
                         SettingControl::Button(&preset_str, Action::CycleGraphicsPreset, false),
                     ),
                     (
-                        "Max Framerate Ceiling",
-                        "Cap gameplay FPS to save power or unlock for high-refresh displays",
+                        "Most FPS",
+                        "Fewer FPS saves battery and keeps the phone cooler",
                         SettingControl::Button(&fps_str, Action::CycleMaxFps, false),
                     ),
                     (
-                        "Vertical Sync & Cloud Rendering",
-                        "Tap switch to toggle VSync, or cycle Clouds in in-game video options",
+                        "VSync",
+                        "Matches the game to the screen, so the picture doesn't tear",
                         SettingControl::Toggle(opts.vsync, Action::ToggleVsync),
                     ),
                     (
                         "Menu Background Blur",
-                        "Cached zero-lag backdrop blur when opening inventory or pause menus",
+                        "Blurs the world behind the menus",
                         SettingControl::Toggle(opts.menu_blur > 0, Action::ToggleMenuBlur),
                     ),
                     (
                         "Disable In-Game Animations",
-                        "Turn off animated block textures, chunk fade, hand bobbing & UI transitions completely",
+                        "Stops moving textures, hand movement and menu effects",
                         SettingControl::Toggle(game_anim_off, Action::ToggleGameAnimations),
                     ),
                 ];
@@ -4086,7 +3940,7 @@ impl Launcher {
             }
             SettingsCategory::Launcher => {
                 let c = &self.catalog.config;
-                let count = 12;
+                let count = 13;
                 let extra_ime = if ime_top_dp.is_some() { 180.0 } else { 0.0 };
                 let max_scroll =
                     (count as f32 * step_y + extra_ime - (list_bottom - list_top)).max(0.0);
@@ -4098,6 +3952,7 @@ impl Launcher {
                 let language_str = format!("{language} ›");
                 let ui_scale_str = format!("{} v", c.ui_scale_label());
                 let profile_str = format!("Profile {} v", c.profile + 1);
+                let updates_str = format!("You have Doge Client {}", self.app_version);
                 let input_str = format!("{} v", c.input_host.label());
                 let worker_str = if c.worker_limit == 0 {
                     "Auto (Big.LITTLE Safe) v".to_owned()
@@ -4106,10 +3961,10 @@ impl Launcher {
                 };
                 let game_anim_off = c.disable_game_animations || touch_cfg.disable_game_animations;
 
-                let rows: [(&str, &str, SettingControl<'_>); 12] = [
+                let rows: [(&str, &str, SettingControl<'_>); 13] = [
                     (
-                        "LANGUAGE, APPEARANCE, DPI SCALING & MOTION",
-                        "Language, theme studio, interface size & animation toggles",
+                        "Language and look",
+                        "How the launcher reads and looks",
                         SettingControl::SectionHeader(c.theme.preset.label(), Icon::Settings),
                     ),
                     (
@@ -4119,7 +3974,7 @@ impl Launcher {
                     ),
                     (
                         "Theme",
-                        "Preset themes, custom solid/accent colors, multi-stop gradients & light/dark mode",
+                        "Colors of the launcher, light or dark",
                         SettingControl::Button(
                             &theme_str,
                             Action::SettingsCat(SettingsCategory::Theme),
@@ -4127,13 +3982,13 @@ impl Launcher {
                         ),
                     ),
                     (
-                        "Launcher UI scale (Phone DPI)",
-                        "Adapts launcher cards, text and buttons to your screen DPI",
+                        "Launcher size",
+                        "Makes text and buttons bigger or smaller",
                         SettingControl::Button(&ui_scale_str, Action::UiScale, false),
                     ),
                     (
                         "Disable Launcher Animations",
-                        "Turn off page transitions, nav rail slides, shimmer & modal animations in launcher",
+                        "Pages change at once, with no movement",
                         SettingControl::Toggle(
                             c.disable_launcher_animations,
                             Action::ToggleLauncherAnimations,
@@ -4141,37 +3996,42 @@ impl Launcher {
                     ),
                     (
                         "Disable In-Game Animations",
-                        "Turn off animated block textures, chunk fade, view bobbing & HUD animations in-game",
+                        "Stops moving textures and view movement in the game",
                         SettingControl::Toggle(game_anim_off, Action::ToggleGameAnimations),
                     ),
                     (
-                        "PROFILES, WORKER THREADS & STORAGE",
-                        "Isolated game profiles, input mode, CPU worker threads & game folders",
+                        "Profiles and files",
+                        "Separate games, input and folders",
                         SettingControl::SectionHeader(&profile_str, Icon::Folder),
                     ),
                     (
                         "Active game profile",
-                        "Each profile isolates its own worlds, mods and options",
+                        "Each profile has its own worlds, mods and settings",
                         SettingControl::Button(&profile_str, Action::Profile, false),
                     ),
                     (
-                        "Open directly in the game",
-                        "Start in the selected instance. H > Launcher and the pause menu can still open the launcher",
+                        "Updates",
+                        &updates_str,
+                        SettingControl::Button("Check now", Action::CheckUpdates, false),
+                    ),
+                    (
+                        "Skip the launcher",
+                        "Goes straight into the game. The pause menu can still open the launcher",
                         SettingControl::Toggle(c.open_directly, Action::ToggleOpenDirectly),
                     ),
                     (
-                        "Input host mode",
-                        "Switch between touchscreen HUD and physical mouse/keyboard",
+                        "How you play",
+                        "Touch screen, or a mouse and keyboard",
                         SettingControl::Button(&input_str, Action::InputHost, false),
                     ),
                     (
-                        "Chunk worker thread ceiling",
-                        "Background worldgen and chunk meshing worker limit",
+                        "Processor cores for the world",
+                        "Leave it on Auto unless the phone gets too hot",
                         SettingControl::Button(&worker_str, Action::WorkerLimit, false),
                     ),
                     (
-                        "Open game & world folders",
-                        "Manage saves, resource packs and mods in Android Files",
+                        "Game and world files",
+                        "Opens your worlds, packs and mods in Android's Files app",
                         SettingControl::Button("Open Files", Action::GameFiles, false),
                     ),
                 ];
@@ -4769,17 +4629,18 @@ impl Launcher {
                         ""
                     }
                 );
-                let editor_title = format!("{} Control Editor", sys_name);
+                let editor_title = format!("{}: your buttons", sys_name);
                 let editor_sub = match style {
                     crate::ha_launcher::client::touch::ControlStyle::Mcpe => {
-                        "Customize MCPE controls with exact Minecraft sprites, size, opacity & alignment"
+                        "Move, resize, add or remove the buttons"
                     }
                     crate::ha_launcher::client::touch::ControlStyle::GoyControl => {
-                        "Customize GoyControl buttons, custom keys, toggle, swipe & pass-through"
+                        "Move, resize, add or remove the buttons and their keys"
                     }
                 };
-                let preset_row_title = format!("{} Preset Selector", sys_name);
-                let copy_title = format!("Copy {} Preset ('{}')", sys_name, touch_cfg.preset_name);
+                let preset_row_title = format!("{}: saved layouts", sys_name);
+                let copy_title =
+                    format!("Copy the {} layout ('{}')", sys_name, touch_cfg.preset_name);
                 let copy_btn_label = if self.catalog.editing == Some("profile_name")
                     && self.catalog.config.preset_edit_mode == "copy"
                 {
@@ -4789,13 +4650,13 @@ impl Launcher {
                 {
                     "Typing Desc..."
                 } else {
-                    "Copy Preset"
+                    "Copy"
                 };
-                let edit_meta_title = format!("Edit {} Preset Name & Description", sys_name);
+                let edit_meta_title = format!("Rename the {} layout", sys_name);
                 let edit_meta_sub = if touch_cfg.is_default_preset() {
-                    "Default layout is protected and cannot be renamed or overwritten; use Copy Preset"
+                    "The default layout can't be renamed. Copy it first"
                 } else {
-                    "Pencil / Edit: rename or update description of the selected user preset"
+                    "Changes the name and description of the layout you chose"
                 };
                 let edit_meta_btn = if touch_cfg.is_default_preset() {
                     "Protected"
@@ -4808,7 +4669,7 @@ impl Launcher {
                 {
                     "Typing Desc..."
                 } else {
-                    "Edit (Pencil)"
+                    "Rename"
                 };
 
                 let mouse_sens = format!("{:.0}%", opts.sensitivity * 200.0);
@@ -4829,8 +4690,8 @@ impl Launcher {
 
                 let rows: [(&str, &str, SettingControl<'_>); 28] = [
                     (
-                        "LAYOUT EDITOR & PRESET PROFILES",
-                        "Visual HUD canvas editor, multi-profile switcher, duplication & JSON export",
+                        "Buttons on the screen",
+                        "Place them as you like and save more than one layout",
                         SettingControl::SectionHeader(sys_name, Icon::MenuEquals),
                     ),
                     (
@@ -4849,7 +4710,7 @@ impl Launcher {
                     ),
                     (
                         &copy_title,
-                        "Duplicate selected layout into a new independent preset with custom name & description",
+                        "Makes a new layout from this one, to change as you like",
                         if self.catalog.editing == Some("profile_name") {
                             SettingControl::TextField {
                                 label: "PRESET NAME",
@@ -4882,18 +4743,18 @@ impl Launcher {
                         },
                     ),
                     (
-                        "Export Active Control Preset",
-                        "Export current layout JSON to the Reports and controls folders",
-                        SettingControl::Button("Export JSON", Action::ExportControlProfile, false),
+                        "Share this layout",
+                        "Saves the layout as a file you can send",
+                        SettingControl::Button("Save file", Action::ExportControlProfile, false),
                     ),
                     (
-                        "CAMERA LOOK & AIMING SENSITIVITY",
-                        "Touch swipe responsiveness, 3D look multiplier, Y-axis inversion & crosshair mode",
+                        "Looking around",
+                        "How fast the view turns when you drag",
                         SettingControl::SectionHeader("CAMERA", Icon::Shaders),
                     ),
                     (
-                        "Sensitivity (Touch Look Speed)",
-                        "Direct finger drag camera rotation speed multiplier",
+                        "Touch sensitivity",
+                        "How fast the view follows your finger",
                         SettingControl::Slider {
                             value_label: &touch_sens,
                             fraction: touch_sens_frac,
@@ -4902,8 +4763,8 @@ impl Launcher {
                         },
                     ),
                     (
-                        "3D Camera Base Sensitivity",
-                        "Base in-game 3D look sensitivity stored in options.txt",
+                        "Game sensitivity",
+                        "Minecraft's own sensitivity setting",
                         SettingControl::Slider {
                             value_label: &mouse_sens,
                             fraction: mouse_sens_frac,
@@ -4912,18 +4773,18 @@ impl Launcher {
                         },
                     ),
                     (
-                        "Invert Y-Axis",
-                        "Inverts vertical camera look direction for touch and mouse",
+                        "Invert up and down",
+                        "Dragging up looks down",
                         SettingControl::Toggle(invert_y_active, Action::ToggleInvertY),
                     ),
                     (
-                        "Split Touch (Aim & Look)",
-                        "Separates aiming and camera look with center crosshair",
+                        "Aim with the crosshair",
+                        "You hit what the crosshair points at, not where you tap",
                         SettingControl::Toggle(touch_cfg.crosshair(), Action::ToggleSplitControls),
                     ),
                     (
-                        "MOVEMENT, HUD SCALE & ERGONOMICS",
-                        "On-screen button scale, thumbstick vs D-Pad, active touch zone & haptics",
+                        "Moving and buttons",
+                        "Button size, joystick or arrows, vibration",
                         SettingControl::SectionHeader("ERGONOMICS", Icon::Settings),
                     ),
                     (
@@ -4932,8 +4793,8 @@ impl Launcher {
                         SettingControl::Button(look_str, Action::TouchLook, false),
                     ),
                     (
-                        "HUD Button Scale",
-                        "Global size multiplier for on-screen touch buttons",
+                        "Button size",
+                        "All the buttons on the screen, bigger or smaller",
                         SettingControl::Slider {
                             value_label: &btn_scale,
                             fraction: btn_scale_frac,
@@ -4942,28 +4803,28 @@ impl Launcher {
                         },
                     ),
                     (
-                        "Movement Control Scheme",
-                        "Switch between classic D-Pad buttons and analog thumb joystick",
+                        "Joystick or arrows",
+                        "What you move with",
                         SettingControl::Button(scheme_str, Action::ToggleControlScheme, false),
                     ),
                     (
-                        "Joystick Active Touch Zone",
-                        "Choose Follow Finger, Mid-Bottom Left, Right Side, or Fixed origin",
+                        "Where the joystick is",
+                        "It can follow your finger or stay in one place",
                         SettingControl::Button(zone_str, Action::CycleJoystickZone, false),
                     ),
                     (
-                        "Left-Handed HUD Mirroring",
-                        "Mirrors movement controls to the right side of the screen",
+                        "Left-handed",
+                        "Puts the movement controls on the right",
                         SettingControl::Toggle(touch_cfg.left_handed, Action::ToggleLeftHanded),
                     ),
                     (
-                        "Toggle Sprint Mode",
-                        "Latch sprint on a single tap instead of holding the sprint button",
+                        "Tap to sprint",
+                        "One tap keeps you running, with no need to hold",
                         SettingControl::Toggle(sprint_latch_active, Action::ToggleSprintLatch),
                     ),
                     (
-                        "Inventory Walk Controls",
-                        "Keep movement controls active while inventory or chest screens are open",
+                        "Walk with the inventory open",
+                        "Movement buttons stay while a chest or the inventory is open",
                         SettingControl::Toggle(
                             touch_cfg.inventory_controls,
                             Action::ToggleInventoryControls,
@@ -4971,12 +4832,12 @@ impl Launcher {
                     ),
                     (
                         "Auto-Jump",
-                        "Automatically jump when walking up 1-block terrain steps",
+                        "Climbs one block without pressing jump",
                         SettingControl::Toggle(opts.auto_jump, Action::ToggleAutoJump),
                     ),
                     (
-                        "Control Hub Button",
-                        "Show the top-left control menu button",
+                        "Menu button",
+                        "Shows Doge Client's menu button at the top left",
                         SettingControl::Toggle(
                             touch_cfg.show_control_hub,
                             Action::ToggleControlHub,
@@ -4993,21 +4854,21 @@ impl Launcher {
                         SettingControl::Toggle(touch_cfg.vibrate, Action::ToggleTouchVibrate),
                     ),
                     (
-                        "VIRTUAL MOUSE & GYROSCOPE MOTION",
-                        "Windows 11 menu cursor scaling and motion-assisted gyroscope aiming",
-                        SettingControl::SectionHeader("POINTER & GYRO", Icon::Play),
+                        "Mouse pointer and tilt",
+                        "A pointer for the menus, and aiming by tilting the phone",
+                        SettingControl::SectionHeader("Pointer and tilt", Icon::Play),
                     ),
                     (
-                        "Authoritative Virtual Mouse",
-                        "Enable virtual mouse pointer in menus and on-demand in GoyControl",
+                        "Mouse pointer in menus",
+                        "Moves a pointer in menus, as on a computer",
                         SettingControl::Toggle(
                             touch_cfg.virtual_mouse_enabled,
                             Action::ToggleVirtualMouseEnabled,
                         ),
                     ),
                     (
-                        "Virtual Cursor Scale",
-                        "Adjust size of the Windows 11 virtual mouse arrow in menus",
+                        "Pointer size",
+                        "How big the arrow is",
                         SettingControl::Slider {
                             value_label: &ptr_size,
                             fraction: ptr_size_frac,
@@ -5016,13 +4877,13 @@ impl Launcher {
                         },
                     ),
                     (
-                        "Gyroscope Aiming",
-                        "Tilt your phone for fine bow and crosshair aiming adjustments",
+                        "Aim by tilting",
+                        "Tilt the phone for small aiming movements",
                         SettingControl::Toggle(touch_cfg.gyroscope, Action::ToggleGyro),
                     ),
                     (
-                        "Gyroscope Sensitivity",
-                        "Fine-tune motion tilt speed when Gyroscope Aiming is enabled",
+                        "Tilt sensitivity",
+                        "How much the view moves when you tilt",
                         SettingControl::Slider {
                             value_label: &gyro_sens,
                             fraction: gyro_sens_frac,
@@ -5046,8 +4907,8 @@ impl Launcher {
                     for (i, (title, sub, badge, selected, action)) in [
                         (
                             "MCPE (Default)",
-                            "Vanilla touch sprites, D-Pad & thumbstick",
-                            "CLASSIC HUD",
+                            "Minecraft's own buttons, with a joystick",
+                            "SIMPLE",
                             is_mcpe,
                             Action::SelectControlMode(
                                 crate::ha_launcher::client::touch::ControlStyle::Mcpe,
@@ -5055,8 +4916,8 @@ impl Launcher {
                         ),
                         (
                             "GoyControl",
-                            "Custom multi-bind HUD, macros & pass-through",
-                            "PRO OVERLAY",
+                            "Your own buttons, with any key on them",
+                            "ADVANCED",
                             is_goy,
                             Action::SelectControlMode(
                                 crate::ha_launcher::client::touch::ControlStyle::GoyControl,
@@ -5197,43 +5058,43 @@ impl Launcher {
 
                 let rows: [(&str, &str, SettingControl<'_>); 8] = [
                     (
-                        "PERFORMANCE PROFILES & GPU PIPELINE",
-                        "Hardware-tuned presets for Mali-G52 / Adreno GPUs and high-refresh displays",
+                        "Ready-made settings",
+                        "One tap changes several settings at once",
                         SettingControl::SectionHeader(active_mode_badge, Icon::Flask),
                     ),
                     (
-                        "Super Performance Mode",
-                        "Aggressive chunk culling, fast clouds, minimal particles & Vulkan batching",
+                        "Fastest game",
+                        "Shorter view, simple clouds and few particles",
                         SettingControl::Toggle(c.super_perf_mode, Action::ToggleSuperPerf),
                     ),
                     (
-                        "Battery Performance Mode",
-                        "Caps framerate to 60 FPS with VSync and reduces background worker wakeups",
+                        "Save battery",
+                        "60 FPS at most, and less work in the background",
                         SettingControl::Toggle(c.battery_perf_mode, Action::ToggleBatteryPerf),
                     ),
                     (
-                        "Max FPS Mode (Uncapped 260 FPS)",
-                        "Disables VSync, unlocks framerate ceiling and requests maximum display Hz",
+                        "No FPS limit",
+                        "As many FPS as the phone can. It uses more battery",
                         SettingControl::Toggle(c.max_fps_mode, Action::ToggleMaxFpsMode),
                     ),
                     (
-                        "LOW-LATENCY INPUT, STREAMING & SCHEDULER",
-                        "4 MiB chunk upload budget boost, GPU pass profiling & leaf culling",
+                        "For testing",
+                        "Leave these as they are if the game runs well",
                         SettingControl::SectionHeader("Engine Tuning", Icon::Gear),
                     ),
                     (
-                        "Fast Chunk Mesh Upload Boost",
-                        "Increases per-frame GPU upload budget to 4 MiB to eliminate movement stutter",
+                        "Load the world faster",
+                        "New land appears sooner. It can stutter on slow phones",
                         SettingControl::Toggle(c.fast_chunk_upload, Action::ToggleFastChunkUpload),
                     ),
                     (
-                        "Detailed GPU Pass Profiling",
-                        "Records per-pass GPU timings in diagnostic reports (adds minor overhead)",
+                        "Detailed graphics timing",
+                        "Adds graphics timings to the reports you send us",
                         SettingControl::Toggle(c.device.gpu_profile, Action::GpuProfile),
                     ),
                     (
-                        "Experimental Leaf Culling",
-                        "Simplifies dense foliage and changes its appearance; applies on next Play",
+                        "Lighter leaves",
+                        "Simpler leaves that look different. From the next Play",
                         SettingControl::Toggle(
                             c.experimental_leaf_culling,
                             Action::ToggleExperimentalLeaves,
@@ -5276,45 +5137,45 @@ impl Launcher {
 
                 let has_err = self.home.join("android-error.txt").is_file();
                 let health_badge = if has_err {
-                    "Crash Log Recorded"
+                    "There was a crash"
                 } else {
-                    "Runtime Healthy"
+                    "All good"
                 };
 
                 let rows: [(&str, &str, SettingControl<'_>); 7] = [
                     (
-                        "RUNTIME HEALTH & CRASH DIAGNOSTICS",
-                        "Live engine summary, shader/Vulkan health check, crash logs & ZIP bundle export",
+                        "If something goes wrong",
+                        "What to send us so that we can fix it",
                         SettingControl::SectionHeader(health_badge, Icon::Terminal),
                     ),
                     (
-                        "Inspect logs & device summary",
-                        "Open interactive Diagnostics & Runtime Health Summary dialog",
-                        SettingControl::Button("View Summary", Action::Logs, true),
+                        "About this phone",
+                        "What Doge Client sees of your phone and the last errors",
+                        SettingControl::Button("Show", Action::Logs, true),
                     ),
                     (
-                        "Export diagnostic report (.zip)",
-                        "Packages logs and device info into a local ZIP for troubleshooting",
-                        SettingControl::Button("Export ZIP", Action::ExportDiagnostics, false),
+                        "Send a report",
+                        "Makes a ZIP to post in our Discord's bug channel",
+                        SettingControl::Button("Make the ZIP", Action::ExportDiagnostics, false),
                     ),
                     (
-                        "FRAME TELEMETRY & WORLD STORAGE",
-                        "JSONL frame-time recorder and direct access to profile world saves",
-                        SettingControl::SectionHeader("Telemetry & Saves", Icon::Folder),
+                        "Performance and worlds",
+                        "Record how the game runs, or back up your worlds",
+                        SettingControl::SectionHeader("Recording and worlds", Icon::Folder),
                     ),
                     (
                         "Record gameplay performance",
-                        "Captures frame-time and chunk-build telemetry during Play (up to 30 min)",
+                        "Notes the FPS while you play, up to 30 minutes",
                         SettingControl::Toggle(c.record_performance, Action::RecordPerformance),
                     ),
                     (
-                        "Export raw performance data (.jsonl)",
-                        "Share or inspect recorded frame telemetry in Android Files",
-                        SettingControl::Button("Export JSONL", Action::ExportPerformance, false),
+                        "Send the recording",
+                        "Saves the recording as a file",
+                        SettingControl::Button("Save file", Action::ExportPerformance, false),
                     ),
                     (
-                        "World backup & file manager",
-                        "Open worlds folder in system Files to back up or copy saves",
+                        "Back up your worlds",
+                        "Opens the worlds folder, to copy them somewhere safe",
                         SettingControl::Button("World Files", Action::WorldFiles, false),
                     ),
                 ];
@@ -6142,13 +6003,13 @@ impl Launcher {
                 self.catalog.browse(&self.home);
             }
             Some(Action::Play) => self.action(events)?,
-            Some(Action::ChooseSetupDestination(directly)) => {
-                self.setup_destination_open = false;
-                self.catalog.config.open_directly = directly;
-                self.catalog.config.onboarding =
-                    crate::ha_launcher::catalog::OnboardingState::Chosen;
-                self.action(events)?;
+            Some(Action::InstallAndPlay) => self.install_and_play(events)?,
+            Some(Action::Welcome(shown)) => {
+                self.welcome_closed = !shown;
+                self.anim.trigger_page_transition();
             }
+            Some(Action::Update(answer)) => self.update.press(answer),
+            Some(Action::CheckUpdates) => self.catalog.status = self.update.check_now().into(),
             Some(Action::WardrobeKind(cape)) => {
                 self.wardrobe.set_tab(cape);
                 self.catalog.scroll = 0.0;
@@ -6297,7 +6158,6 @@ impl Launcher {
                 self.open_chooser(chooser::Kind::Profile);
             }
             Some(Action::Dismiss) => {
-                self.setup_destination_open = false;
                 self.exit_confirmation = false;
                 self.chooser = None;
             }

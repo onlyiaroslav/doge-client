@@ -6,6 +6,8 @@ use crate::ha_launcher::skin_head::AvatarHead as _;
 mod chooser;
 #[path = "launcher_gesture.rs"]
 mod gesture;
+#[path = "home.rs"]
+mod home;
 #[path = "login.rs"]
 mod login;
 #[path = "official.rs"]
@@ -60,7 +62,10 @@ pub(super) struct Launcher {
     drag: Option<gesture::Drag>,
     chooser: Option<chooser::Chooser>,
     exit_confirmation: bool,
-    setup_destination_open: bool,
+    /// A newer Doge Client, offered here (`home.rs` draws its card).
+    update: crate::app_update::Offer,
+    /// The player left the first start's page for the whole launcher.
+    welcome_closed: bool,
     login: login::Login,
     wardrobe: wardrobe::Wardrobe,
     pub(super) launching: bool,
@@ -212,7 +217,8 @@ impl Launcher {
             drag: None,
             chooser: None,
             exit_confirmation: false,
-            setup_destination_open: false,
+            update: Default::default(),
+            welcome_closed: false,
             login: login::Login::new(),
             launching: false,
             launch_pending_tick: false,
@@ -371,10 +377,11 @@ impl Launcher {
         }
         if self.diagnostics_modal_open {
             self.diagnostics_modal_open = false;
-        } else if self.setup_destination_open {
-            self.setup_destination_open = false;
         } else if self.exit_confirmation {
             self.exit_confirmation = false;
+        } else if let Some(card) = self.update.card() {
+            // Back is the card's last answer: Later, or Cancel while it downloads.
+            self.update.press(card.buttons.len() - 1);
         } else if self.catalog.fm_modal.take().is_some() {
             self.catalog.editing = None;
         } else if self.catalog.project_modal.take().is_some() {
@@ -417,10 +424,10 @@ impl Launcher {
 
     fn action(&mut self, _events: &ActiveEventLoop) -> Result<()> {
         if self.exit_confirmation
-            || self.setup_destination_open
             || self.chooser.is_some()
             || self.worker.is_some()
             || self.launching
+            || self.update.shown()
             || (self.login.pending() && self.login.visible)
         {
             return Ok(());
@@ -443,17 +450,6 @@ impl Launcher {
             self.login.offline = false;
             self.login.azure = false;
             self.login.visible = true;
-            return Ok(());
-        }
-        if !crate::ha_launcher::client::official_install::ready(&self.home)
-            && matches!(
-                self.catalog.config.onboarding,
-                crate::ha_launcher::catalog::OnboardingState::Unseen
-                    | crate::ha_launcher::catalog::OnboardingState::Pending
-            )
-        {
-            self.focus = None;
-            self.setup_destination_open = true;
             return Ok(());
         }
         crate::ha_launcher::diagnostics::heartbeat(
@@ -713,6 +709,9 @@ impl ApplicationHandler for Launcher {
         }
         if self.login.poll() {
             self.refresh_wardrobe_account();
+        }
+        if let Some(said) = self.update.poll() {
+            self.catalog.status = said.into();
         }
 
         if self.launch_pending_tick {

@@ -252,6 +252,8 @@ const PLAY: &str = "launcher-play";
 /// Written by the Launcher button: the next start is the launcher's, even for an instance that
 /// opens directly.
 const OPEN: &str = "launcher-open";
+/// Written by Install and play: the game's setup needs no answers (`setup::Setup::quick`).
+pub const QUICK_SETUP: &str = "setup-quick";
 
 /// What this start of the app runs.
 pub enum Start {

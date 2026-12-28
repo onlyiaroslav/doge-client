@@ -13,6 +13,7 @@ description = "Reusable client systems, control tool and parity probes"
 path = "../sunrise-client/src/client_lib.rs"
 
 [dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 # The design system's palette and type scale (android_control_theme.rs).
 sunrise-theme = { path = "../sunrise-theme" }
 sunrise-mod-api-macros = { path = "../sunrise-mod-api-macros" }
@@ -111,7 +112,6 @@ sunrise-port-pack = { path = "../sunrise-port-pack" }
 url = "2"
 # The installed mods' `sunrise-mod.toml` ids (ha_launcher/catalog.rs).
 toml = "1.1"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
 
 [target.'cfg(windows)'.dependencies]
 # Use the registered URI handler without routing links through Explorer/cmd.

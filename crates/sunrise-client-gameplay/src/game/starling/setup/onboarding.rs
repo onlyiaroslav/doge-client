@@ -19,6 +19,15 @@ pub(super) struct Onboarding {
     cursor: PhysicalPosition<f64>,
 }
 
+/// Written by the launcher's Install and play before it opens the setup, and gone once the game is
+/// ready or the player stopped it.
+fn quick() -> std::path::PathBuf {
+    sunrise_client::logging::private_home().join(crate::ha_launcher::QUICK_SETUP)
+}
+/// The game was set up in this very start: what the title offers besides waits for the next one.
+pub(in crate::game) static JUST_INSTALLED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 impl Setup {
     pub(in crate::game) fn for_launch(resources: &Path) -> Self {
         let home = backend::data_dir();
@@ -35,6 +44,16 @@ impl Setup {
             }
             OnboardingState::Unseen => false,
         };
+        // The launcher may have marked its part done already, so the marker ends here too.
+        let asked = quick().is_file();
+        let ready = resources.join("sunrise-resources.json").is_file();
+        if asked && ready {
+            let _ = std::fs::remove_file(quick());
+        }
+        let quick = asked && !ready;
+        if quick {
+            JUST_INSTALLED.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         Self {
             onboarding: pending.then_some(Onboarding {
                 visible: resources.join("sunrise-resources.json").is_file(),
@@ -43,6 +62,7 @@ impl Setup {
                 error: None,
                 cursor: PhysicalPosition::new(-1.0, -1.0),
             }),
+            quick,
             ..Self::default()
         }
     }
@@ -143,7 +163,9 @@ impl Loading {
             return;
         }
         self.setup.onboarding = None;
-        if directly {
+        let _ = std::fs::remove_file(quick());
+        // Install and play goes on into the game, whatever opens at the next start.
+        if directly || self.setup.quick {
             self.setup.starting = false;
             if let Err(error) = self.retry() {
                 self.failure = Some(error.to_string());

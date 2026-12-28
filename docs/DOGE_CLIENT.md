@@ -1,6 +1,6 @@
 # Doge Client: how it works
 
-For players, for programmers, and for whoever continues the work. Version 0.6.9.
+For players, for programmers, and for whoever continues the work. Version 0.7.0.
 
 **Author:** Iaroslav Derevenskikh. Most of the code is written with Claude, Anthropic's AI, under his direction.
 
@@ -35,7 +35,7 @@ Rust, so no Java virtual machine runs while you play.
 | | |
 |---|---|
 | Android identifier | `io.github.onlyiaroslav.dogeclient` |
-| Version | 0.6.9 (code 15) |
+| Version | 0.7.0 (code 16) |
 | Minecraft | Java Edition 26.3 |
 | Android | 8.0 (API 26) or later, 64-bit phones (`arm64-v8a`) |
 | Made from | Starling 0.9.3 |
@@ -94,15 +94,18 @@ What the code asks:
 | 0.6.7 | Arc: a new touchpad (a quarter turn from the middle to an edge, smoothing, flicks, turning round, finer on blocks), a rectangular one to choose, a larger stick, Jump and Sprint higher, buttons that learn the thumbs; card pages for the official mods |
 | 0.6.8 | Less work for the GPU in every world: the depth is no longer kept and cleared whole for an effect no pack has; *Skip Behind the Hand* to try |
 | 0.6.9 | The game starts again on phones that use OpenGL ES, which 0.6.8 closed at every start; Arc's rectangular touchpad has its turns, one along each side |
+| 0.7.0 | A new launcher: one button installs and plays, everything to add is in one place, and plain words in the settings; updates from inside the app; a new logo; chests and shulker boxes right on Mali phones; the world behind the hand is no longer drawn; lighter settings and a quicker touch from the first start |
 
 ## 4. Installing
 
 1. Install the APK. If Android asks, allow that app to install others.
-2. Open Doge Client and choose **Microsoft** or **Offline**.
-3. It downloads the original files from Mojang and prepares them on the phone: about **1.5 GB**, once.
+2. Open Doge Client, type a name and press **Install and play**. *Use a Microsoft account* signs in first instead.
+3. It downloads the original files from Mojang and prepares them on the phone: about **700 MB**, once.
 4. Allow access to files if you want them in a folder easy to reach, `DogeClient`.
 
-**Updating:** install the new APK over the old one. Worlds and settings stay. If Android reports a conflict, the APK is
+**Updating:** the launcher and the title screen show a card when there is a new version: **Update** downloads it, checks its
+SHA-256 and opens Android's installer. *Settings > Launcher > Updates* looks for one at once. Installing the new APK by hand
+over the old one is the same. Worlds and settings stay. If Android reports a conflict, the APK is
 signed with another key: copy your worlds **before** uninstalling.
 
 ## 5. Accounts and Microsoft sign-in
@@ -226,13 +229,14 @@ phone it also limits FPS to 45, then 30.
 **Doge Render** and **Doge Logic.** On from the start, each with a switch (first page of Sunrise Settings, or the launcher's
 Video Settings). Doge Render doesn't draw mobs and particles behind walls and builds chests, signs, banners and the like once
 instead of each frame; the picture stays the same. Another resource pack than Doge UI turns the first half off, since it can
-make walls see-through. Doge Logic shares a heavy single player tick among the cores, and only while that is faster. How many
+make walls see-through. On a phone the models kept ready are drawn with the mobs, not from buffers of their own: a Mali-G57
+drew those stretched. Doge Logic shares a heavy single player tick among the cores, and only while that is faster. How many
 chunks reach the screen in a frame is limited by itself, at most 2 ms of work. In a PC test, 236 mobs behind a wall and 272
 chests, Doge Render took a frame's CPU time from 17.0 to 14.9 ms (medians of 5); not measured on a phone yet.
 
 **Smart Cores.** Phones have cores of different speeds. Drawing and the world stay off the slow ones, and chunks and light
-leave the fastest one free. No thread is tied to one core. It is off at first, as its gain depends on the phone: play the
-same place with it off, then on, and compare in the performance page. On a phone with equal cores it is greyed out.
+leave the fastest one free. No thread is tied to one core. It is on from a first start on phones that have them;
+its gain depends on the phone, so play the same place with it off, then on, and compare in the performance page. On a phone with equal cores it is greyed out.
 
 **FPS counter.** Options → Sunrise Settings → Advanced → Performance Overlay: *FPS*, or *FPS and Graph*.
 

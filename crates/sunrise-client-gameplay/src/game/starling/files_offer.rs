@@ -120,6 +120,10 @@ impl crate::game::ClientGame<'_> {
         let offer = &mut self.client.files_offer;
         if !offer.started {
             offer.started = true;
+            // The first game comes first: asked at the next start.
+            if super::setup::JUST_INSTALLED.load(std::sync::atomic::Ordering::Relaxed) {
+                return;
+            }
             let private =
                 sunrise_client::logging::game_home() == sunrise_client::logging::private_home();
             if private && !declined().exists() {

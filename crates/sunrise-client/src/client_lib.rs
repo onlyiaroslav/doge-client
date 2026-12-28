@@ -13,6 +13,8 @@ pub mod accounts;
 #[cfg(target_os = "android")]
 #[allow(unsafe_code)]
 pub mod android;
+#[cfg(target_os = "android")]
+pub mod app_update;
 pub mod diagnostics;
 #[cfg(target_os = "android")]
 #[allow(unsafe_code)]

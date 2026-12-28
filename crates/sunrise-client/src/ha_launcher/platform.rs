@@ -290,7 +290,7 @@ pub fn open_repository() -> bool {
 }
 /// Starling's Discord server, through its invite (the Discord app takes it when installed).
 pub fn open_discord() -> bool {
-    open_url("https://discord.gg/ztB2D7357R")
+    open_url("https://discord.gg/Zc86ftzMrz")
 }
 /// Browse one of the launcher's folders in the system's file manager: Starling's provider
 /// (GameFolderProvider) shows the game folder (`document_store::ROOT`, or a profile's folder),

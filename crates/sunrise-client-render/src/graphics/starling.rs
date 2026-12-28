@@ -245,6 +245,8 @@ pub fn apply_mobile_defaults(tier: crate::system_stats::Tier, s: &mut crate::set
     // Doge Client: nothing of these shows.
     g.set_render_boost(true);
     g.set_world_boost(true);
+    // Where the phone has slow cores to stay off.
+    g.smart_cores = sunrise_threads::cores::offered();
 }
 
 /// Doge Client's two boosts: what makes the game lighter and leaves the picture and the world's

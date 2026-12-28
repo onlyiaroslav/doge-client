@@ -227,9 +227,16 @@ impl Orientation {
 }
 impl Config {
     pub fn game_settings(&self, home: &Path) -> crate::ha_launcher::client::settings::Settings {
-        crate::ha_launcher::client::settings::Settings::load(
-            &self.game_home(home).join("options.txt"),
-        )
+        let options = self.game_home(home).join("options.txt");
+        let mut settings = crate::ha_launcher::client::settings::Settings::load(&options);
+        // A game not started yet starts from what fits this phone (`apply_mobile_defaults`). A
+        // switch flipped here before that saved a computer's settings, and the game kept them.
+        if !options.exists()
+            && let Some(tier) = crate::ha_launcher::client::system_stats::Tier::here()
+        {
+            crate::ha_launcher::client::graphics::apply_mobile_defaults(tier, &mut settings);
+        }
+        settings
     }
 
     pub fn update_game_settings(
@@ -352,7 +359,7 @@ impl Config {
         let game = self.game_home(home);
         let _ = std::fs::create_dir_all(&game);
         let options_path = game.join("options.txt");
-        let mut settings = crate::ha_launcher::client::settings::Settings::load(&options_path);
+        let mut settings = self.game_settings(home);
         // Starling: a Vulkan mode the player picks is Vulkan, not Auto: Auto went to OpenGL ES
         // without a word wherever Vulkan didn't start, and the overlay's GPU time read 0 on every
         // mode (#1384). A Vulkan that dies in the driver still goes to OpenGL ES at the next
@@ -403,7 +410,7 @@ impl Config {
         let game = self.game_home(home);
         let _ = std::fs::create_dir_all(&game);
         let options_path = game.join("options.txt");
-        let mut settings = crate::ha_launcher::client::settings::Settings::load(&options_path);
+        let mut settings = self.game_settings(home);
         crate::ha_launcher::client::ui_theme::motion::set_game_animations_disabled(
             self.disable_game_animations,
         );
@@ -452,28 +459,39 @@ pub enum Page {
     Skins,
     /// Doge Client's own mods, none of them in the game (`doge_mods`).
     Official,
+    /// The way to the five pages of what can be added to the game.
+    Addons,
 }
 impl Page {
-    pub const ALL: [Self; 8] = [
-        Self::Play,
+    /// Always at the side.
+    const MAIN: [Self; 4] = [Self::Play, Self::Addons, Self::Skins, Self::Settings];
+    /// Behind Add-ons, and at the side under it while one of them is open.
+    pub const ADDONS: [Self; 5] = [
         Self::Official,
         Self::Mods,
         Self::Packs,
         Self::Shaders,
         Self::Installed,
-        Self::Settings,
-        Self::Skins,
     ];
+    /// What the side lists with `self` open.
+    pub fn side(self) -> Vec<Self> {
+        let mut pages = Self::MAIN.to_vec();
+        if Self::ADDONS.contains(&self) {
+            pages.splice(2..2, Self::ADDONS);
+        }
+        pages
+    }
     pub fn name(self) -> &'static str {
         match self {
             Self::Play => "Play",
             Self::Mods => "Mods",
-            Self::Packs => "Resource Pack",
+            Self::Packs => "Resource packs",
             Self::Shaders => "Shaders",
             Self::Installed => "Installed",
             Self::Settings => "Settings",
             Self::Skins => "Skins",
             Self::Official => "Official mods",
+            Self::Addons => "Add-ons",
         }
     }
     pub fn is_catalog(self) -> bool {
@@ -505,9 +523,9 @@ impl SettingsCategory {
             Self::Video => "Video Settings",
             Self::Launcher => "Launcher Settings",
             Self::Theme => "Theme Customization",
-            Self::Controls => "Controls & HUD Layout",
-            Self::Experimental => "Experimental Stuff",
-            Self::Diagnostics => "Diagnostics & Logs",
+            Self::Controls => "Controls",
+            Self::Experimental => "Extras",
+            Self::Diagnostics => "Help and reports",
             Self::Account => "Account",
         }
     }
@@ -2065,7 +2083,7 @@ impl Catalog {
         };
         let game = self.config.game_home(home);
         let path = game.join("options.txt");
-        let mut settings = crate::ha_launcher::client::settings::Settings::load(&path);
+        let mut settings = self.config.game_settings(home);
         match item.kind {
             crate::ha_launcher::client::content_files::Kind::Mods => {
                 if !cfg!(target_pointer_width = "64") {
@@ -2191,7 +2209,7 @@ impl Catalog {
             installed.entries.retain(|e| e.file != relative);
             installed.save(&game)?;
             let path = game.join("options.txt");
-            let mut settings = crate::ha_launcher::client::settings::Settings::load(&path);
+            let mut settings = self.config.game_settings(home);
             if item.kind == crate::ha_launcher::client::content_files::Kind::Packs {
                 settings
                     .resource_packs
