@@ -1,6 +1,6 @@
 # Doge Client: how it works
 
-For players, for programmers, and for whoever continues the work. Version 0.6.8.
+For players, for programmers, and for whoever continues the work. Version 0.6.9.
 
 **Author:** Iaroslav Derevenskikh. Most of the code is written with Claude, Anthropic's AI, under his direction.
 
@@ -35,7 +35,7 @@ Rust, so no Java virtual machine runs while you play.
 | | |
 |---|---|
 | Android identifier | `io.github.onlyiaroslav.dogeclient` |
-| Version | 0.6.8 (code 14) |
+| Version | 0.6.9 (code 15) |
 | Minecraft | Java Edition 26.3 |
 | Android | 8.0 (API 26) or later, 64-bit phones (`arm64-v8a`) |
 | Made from | Starling 0.9.3 |
@@ -93,6 +93,7 @@ What the code asks:
 | 0.6.6 | Arc: reaching for Jump no longer runs, and its controls take about a tenth of the CPU time to draw |
 | 0.6.7 | Arc: a new touchpad (a quarter turn from the middle to an edge, smoothing, flicks, turning round, finer on blocks), a rectangular one to choose, a larger stick, Jump and Sprint higher, buttons that learn the thumbs; card pages for the official mods |
 | 0.6.8 | Less work for the GPU in every world: the depth is no longer kept and cleared whole for an effect no pack has; *Skip Behind the Hand* to try |
+| 0.6.9 | The game starts again on phones that use OpenGL ES, which 0.6.8 closed at every start; Arc's rectangular touchpad has its turns, one along each side |
 
 ## 4. Installing
 
@@ -166,7 +167,7 @@ look from the whole screen, aim speed, turn speed, size and opacity, and what fo
 At 100% of **Aim Speed** a brisk swipe from the middle of **Aim** to an edge turns 90 degrees, and a slow one turns less, to
 aim. **Smoothness** spreads a turn over a few frames. With **Flick**, lifting a fast finger lets the view turn on a little.
 With **Turn Around**, a double tap on **Turn** faces the other way. **Finer on Blocks** slows a slow finger further while a
-block is in reach, never on mobs or players. **Straight Touchpad** is a rectangle in place of the wheel. **Learn My Thumbs**
+block is in reach, never on mobs or players. **Straight Touchpad** is a rectangle in place of the wheel, with a narrow **Turn** along each side. **Learn My Thumbs**
 notices a button you keep missing on the same side and lets it answer there too; switched off, it forgets.
 
 The round button attacks and digs. **+** opens use, sneak, drop and inventory, and the tab at the top opens pause, chat and

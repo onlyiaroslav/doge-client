@@ -306,9 +306,19 @@ struct Layout {
     tab: [f32; 4],
     /// The rectangle to aim on, in the wheel's place (`Feel::pad`).
     pad: Option<[f32; 4]>,
+    /// The rectangle's two turns, a strip along each of its sides.
+    strips: Option<[(Part, [f32; 4]); 2]>,
     wedges: Vec<(Part, Wedge)>,
 }
 impl Layout {
+    /// The rectangle `part` is, with the straight touchpad.
+    fn rect(&self, part: Part) -> Option<[f32; 4]> {
+        if part == Part::Aim {
+            return self.pad;
+        }
+        let strips = self.strips.as_ref()?;
+        strips.iter().find(|(p, _)| *p == part).map(|(_, r)| *r)
+    }
     /// From where `part` answers to `p`, nothing inside it; none while it doesn't show.
     fn gap(&self, part: Part, p: [f32; 2]) -> Option<[f32; 2]> {
         let round = |c: [f32; 2], r: f32| {
@@ -320,8 +330,8 @@ impl Layout {
             Part::Attack => round(self.attack, self.attack_r * 1.15),
             Part::Menu => round(self.menu, self.menu_r * 1.2),
             Part::Stick => round(self.stick, self.stick_r * STICK_REACH),
-            Part::Aim if self.pad.is_some() => {
-                let [x, y, w, h] = self.pad?;
+            _ if self.rect(part).is_some() => {
+                let [x, y, w, h] = self.rect(part)?;
                 [p[0] - p[0].clamp(x, x + w), p[1] - p[1].clamp(y, y + h)]
             }
             _ => self.wedges.iter().find(|(p, _)| *p == part)?.1.gap(p),
@@ -482,9 +492,9 @@ impl TouchControls {
             Part::Stick => l.stick,
             Part::Attack => l.attack,
             Part::Menu => l.menu,
-            Part::Aim if l.pad.is_some() => {
-                l.pad.map_or(p, |[x, y, w, h]| [x + w / 2.0, y + h / 2.0])
-            }
+            _ if l.rect(part).is_some() => l
+                .rect(part)
+                .map_or(p, |[x, y, w, h]| [x + w / 2.0, y + h / 2.0]),
             _ => l
                 .wedges
                 .iter()
@@ -550,17 +560,30 @@ impl TouchControls {
             (Part::Sprint, wedge(stick, over, [212.0, 268.0])),
             (Part::Jump, wedge(stick, over, [272.0, 328.0])),
         ];
-        // The rectangle stands beside the attack button, towards the middle, over the hotbar.
+        // The rectangle stands beside the attack button, towards the middle, over the hotbar,
+        // with a narrow turn along each side: a finger slides from one to the other.
+        let [strip, between] = [0.07 * k, 0.008 * k];
         let pad = self.settings.arc.pad.then(|| {
-            let [w, h] = [0.42 * k, 0.36 * k];
             let beside = attack_r * 1.3;
+            let sides = 2.0 * (strip + between);
+            // On a narrow screen it gives way to Jump, over the stick.
+            let room = (attack[0] - stick[0]).abs() - beside - over[1] - sides;
+            let [w, h] = [(0.42 * k).min(room).max(0.2 * k), 0.36 * k];
+            let all = w + sides;
             let x = if attack[0] > aspect / 2.0 {
-                attack[0] - beside - w
+                attack[0] - beside - all
             } else {
                 attack[0] + beside
             };
+            let x = x.clamp(left, (right - all).max(left));
             let y = (attack[1] + 0.022).min(0.9) - h;
-            [x.clamp(left, (right - w).max(left)), y.max(0.02), w, h]
+            [x + sides / 2.0, y.max(0.02), w, h]
+        });
+        let strips = pad.map(|[x, y, w, h]| {
+            [
+                (Part::TurnLeft, [x - between - strip, y, strip, h]),
+                (Part::TurnRight, [x + w + between, y, strip, h]),
+            ]
         });
         if pad.is_none() {
             wedges.extend([
@@ -599,6 +622,7 @@ impl TouchControls {
             menu_r,
             tab: [tab_x - 0.13, 0.0, 0.26, 0.075],
             pad,
+            strips,
             wedges,
         }
     }
@@ -629,8 +653,10 @@ impl TouchControls {
         if super::layout::contains(l.tab, p) {
             return Some(Part::Tab);
         }
-        if l.pad.is_some_and(|pad| super::layout::contains(pad, p)) {
-            return Some(Part::Aim);
+        for part in [Part::Aim, Part::TurnLeft, Part::TurnRight] {
+            if l.rect(part).is_some_and(|r| super::layout::contains(r, p)) {
+                return Some(part);
+            }
         }
         l.wedges
             .iter()
@@ -767,7 +793,7 @@ impl TouchControls {
         }
         if let Some(pad) = l.pad {
             let held = touched(Part::Aim);
-            pen.pad(pad, held);
+            pen.pad(pad, held, true);
             let ink = if held { DARK } else { ICE };
             let [x, y, w, h] = pad;
             let at = [x + w / 2.0, y + h / 2.0];
@@ -775,6 +801,18 @@ impl TouchControls {
             pen.circle(at, r, fade(ink, 0.30), fade(ink, 1.0));
             pen.cross(at, [r * 0.25, r * 0.75], ink);
             pen.label("starling.touch.aim", [at[0], y + 0.03], ink);
+        }
+        for (part, strip) in l.strips.iter().flatten() {
+            let held = touched(*part);
+            pen.pad(*strip, held, false);
+            let ink = if held { DARK } else { ICE };
+            let way = if *part == Part::TurnLeft { -1.0 } else { 1.0 };
+            let [x, y, w, h] = *strip;
+            for i in 0..2 {
+                let at = x + w / 2.0 + way * (i as f32 * 0.018 - 0.002);
+                let faint = 0.6 + 0.4 * i as f32;
+                pen.chevron([at, y + h / 2.0], [way, 0.0], 0.013, fade(ink, faint));
+            }
         }
         // Attack: the crosshair in its ring.
         let held = touched(Part::Attack);
@@ -1045,12 +1083,14 @@ impl Pen<'_> {
         let wide = self.edge();
         self.stroke(points, true, wide, edge);
     }
-    /// The rectangle to aim on.
-    fn pad(&mut self, [x, y, w, h]: [f32; 4], touched: bool) {
+    /// A rectangle of the straight touchpad; the one to aim on stands out.
+    fn pad(&mut self, [x, y, w, h]: [f32; 4], touched: bool, aim: bool) {
         let (fill, edge) = if touched {
             (LIT, ICE)
-        } else {
+        } else if aim {
             (PICKED, fade(EDGE, 1.6))
+        } else {
+            (GLASS, EDGE)
         };
         self.kept(4, &[x, y, w, h], [fill, edge], |pen| {
             let r = 0.018_f32.min(w / 2.0).min(h / 2.0);

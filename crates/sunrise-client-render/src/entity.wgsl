@@ -56,8 +56,7 @@ struct Globals {
 // the same repeating, linearly filtered sampler as the item glint.
 @group(0) @binding(7) var glint_armor_tex: texture_2d<f32>;
 struct Out {
-    // Invariant: the hand and its mask (`vs_hand_mask`) cover the very same pixels.
-    @invariant @builtin(position) clip: vec4<f32>,
+    @builtin(position) clip: vec4<f32>,
     @location(0) uv: vec2<f32>,
     @location(1) color: vec4<f32>,
     // The distances fog reads: .x spherical, .y cylindrical. One vec2 rather than two floats, so that

@@ -582,6 +582,16 @@ fn the_rectangle_takes_the_wheels_place_and_nobody_elses() {
                         "{w}x{h} {left} {size}"
                     );
                 }
+                // The turns along its sides, left at the left on both hands, over nobody else.
+                let [tl, tr] = [Part::TurnLeft, Part::TurnRight].map(|p| l.rect(p).unwrap());
+                assert!(tl[0] + tl[2] <= x && tr[0] >= x + pw && tl[0] >= 0.0);
+                assert!(tr[0] + tr[2] <= tc.aspect() + 1e-3);
+                for (part, [x, y, w, h]) in [(Part::TurnLeft, tl), (Part::TurnRight, tr)] {
+                    for q in [[x + w * 0.1, y + h * 0.1], [x + w * 0.9, y + h * 0.9]] {
+                        assert_eq!(tc.arc_at(at(q)), Some(part), "{w}x{h} {left} {size}");
+                        assert!(tc.arc_stick(at(q)).is_none());
+                    }
+                }
                 assert!(tc.arc_stick(at(l.stick)).is_some());
                 for x in [0.4, 0.5, 0.6] {
                     assert_eq!(tc.arc_at([x, 0.96]), None);
@@ -597,6 +607,16 @@ fn the_rectangle_takes_the_wheels_place_and_nobody_elses() {
     tc.update(1, middle, true, false);
     tc.update(1, middle, false, true);
     assert_eq!(tc.take_tap(), Some(false));
+    // A finger that slides off its side keeps turning, and stops back on it.
+    let [x, y, w, h] = tc.arc_layout().rect(Part::TurnRight).unwrap();
+    let strip = [(x + w / 2.0) / tc.aspect(), y + h / 2.0];
+    tc.update(1, middle, true, false);
+    tc.update(1, [middle[0], middle[1] - 0.02], false, false);
+    tc.update(1, strip, false, false);
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    assert!(tc.turn_rate() > 0.0);
+    tc.update(1, middle, false, false);
+    assert_eq!(tc.turn_rate(), 0.0);
 }
 
 #[test]

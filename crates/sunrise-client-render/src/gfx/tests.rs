@@ -979,6 +979,26 @@ fn shaders_translate_to_hlsl_for_directx_12_and_glsl_for_opengl() {
             }
         }
         for entry in &module.entry_points {
+            // OpenGL ES takes `invariant` only on what a shader writes. On the position a fragment
+            // reads, no phone on OpenGL ES got past the entities' pipelines (Nokia C32, 0.6.8).
+            // By the module: the writer below never sees the files with storage buffers.
+            let read =
+                (entry.function.arguments.iter()).flat_map(|a| match &module.types[a.ty].inner {
+                    naga::TypeInner::Struct { members, .. } => {
+                        members.iter().map(|m| m.binding.clone()).collect()
+                    }
+                    _ => vec![a.binding.clone()],
+                });
+            assert!(
+                entry.stage != naga::ShaderStage::Fragment
+                    || !read.flatten().any(|b| matches!(
+                        b,
+                        naga::Binding::BuiltIn(naga::BuiltIn::Position { invariant: true })
+                    )),
+                "{} {}: @invariant on the position a fragment reads",
+                path.display(),
+                entry.name
+            );
             let (module, info) = naga::back::pipeline_constants::process_overrides(
                 &module,
                 &info,
