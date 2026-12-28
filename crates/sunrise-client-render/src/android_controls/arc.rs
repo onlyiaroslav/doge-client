@@ -7,7 +7,7 @@
 //! size; the icons are the Doge UI pack's, and without it the style draws nothing (Doge Client's
 //! own look and Bedrock's are for that).
 use super::{Control, ControlStyle, Mode, Placement, Role, TouchControls};
-use crate::hud::{HudAtlas, HudBatch, rgba};
+use crate::hud::{HudAtlas, HudBatch, HudVertex, rgba};
 use std::f32::consts::{PI, TAU};
 use std::time::Instant;
 
@@ -403,7 +403,17 @@ impl TouchControls {
         let l = self.arc_layout();
         let h = b.height;
         let opacity = opacity * self.settings.arc.opacity.clamp(0.1, 1.0);
-        let mut pen = Pen { b, a, h, opacity };
+        let Some(white) = a.sprites.get("sunrise/white") else {
+            return false;
+        };
+        let white = [(white.u0 + white.u1) / 2.0, (white.v0 + white.v1) / 2.0];
+        let mut pen = Pen {
+            b,
+            a,
+            h,
+            opacity,
+            white,
+        };
         let touched = |part: Part| {
             self.fingers.values().any(|(role, point)| match role {
                 Role::Turn { way, .. } => {
@@ -565,6 +575,18 @@ struct Pen<'a> {
     a: &'a HudAtlas,
     h: f32,
     opacity: f32,
+    /// The plain white texel every shape samples.
+    white: [f32; 2],
+}
+
+/// Everything a drawn shape depends on: which one, the pen, then its own numbers.
+type ShapeKey = [u32; 16];
+/// The shapes held at once: the whole style is about 25, and a moving thumb adds one a frame.
+const KEPT_SHAPES: usize = 160;
+thread_local! {
+    /// The vertices of the shapes drawn lately. Nearly all stay as they are from frame to frame.
+    static SHAPES: std::cell::RefCell<std::collections::HashMap<ShapeKey, Box<[HudVertex]>>> =
+        std::cell::RefCell::default();
 }
 impl Pen<'_> {
     fn color(&self, [r, g, b, a]: Ink, by: f32) -> u32 {
@@ -574,15 +596,54 @@ impl Pen<'_> {
     fn pixel(&self) -> f32 {
         1.0 / (self.b.scale * self.h)
     }
+    /// Draws what `draw` does, or what it did the last time with the same `kind` and `numbers`,
+    /// which must be all that it depends on besides the pen.
+    fn kept(&mut self, kind: u32, numbers: &[f32], inks: [Ink; 2], draw: impl FnOnce(&mut Self)) {
+        let pen = [
+            self.h,
+            self.b.scale,
+            self.opacity,
+            self.white[0],
+            self.white[1],
+        ];
+        let mut key: ShapeKey = [0; 16];
+        key[0] = kind;
+        key[1..6].copy_from_slice(&pen.map(f32::to_bits));
+        key[6..8].copy_from_slice(&inks.map(u32::from_le_bytes));
+        for (to, v) in key[8..].iter_mut().zip(numbers) {
+            *to = v.to_bits();
+        }
+        debug_assert!(numbers.len() <= 8);
+        let start = self.b.vertices.len();
+        let found = SHAPES.with_borrow(|shapes| {
+            shapes
+                .get(&key)
+                .map(|kept| self.b.vertices.extend_from_slice(kept))
+                .is_some()
+        });
+        if found {
+            return;
+        }
+        draw(self);
+        let drawn = self.b.vertices[start..].into();
+        SHAPES.with_borrow_mut(|shapes| {
+            if shapes.len() >= KEPT_SHAPES {
+                shapes.clear();
+            }
+            shapes.insert(key, drawn);
+        });
+    }
+    /// The angle a straight piece may span on a circle of radius `r` and stay within a quarter
+    /// of a pixel of it.
+    fn span(&self, r: f32) -> f32 {
+        2.0 * (1.0 - 0.25 / (r / self.pixel()).max(1.0)).acos()
+    }
     /// A quad whose corners are as opaque as `by` says.
     fn quad(&mut self, p: [[f32; 2]; 4], by: [f32; 4], ink: Ink) {
-        let Some(white) = self.a.sprites.get("sunrise/white").copied() else {
-            return;
-        };
-        let uv = [(white.u0 + white.u1) / 2.0, (white.v0 + white.v1) / 2.0];
         let start = self.b.vertices.len();
         let h = self.h;
-        self.b.quad(p.map(|p| p.map(|v| v * h)), [uv; 4], u32::MAX);
+        self.b
+            .quad(p.map(|p| p.map(|v| v * h)), [self.white; 4], u32::MAX);
         for (vertex, corner) in self.b.vertices[start..].iter_mut().zip([0, 1, 2, 0, 2, 3]) {
             let [r, g, b, a] = ink;
             let a = f32::from(a) * self.opacity * by[corner];
@@ -648,21 +709,27 @@ impl Pen<'_> {
     fn edge(&self) -> f32 {
         (self.h * self.b.scale * 0.0026).max(1.5)
     }
-    fn round(c: [f32; 2], r: f32) -> Vec<[f32; 2]> {
-        (0..48)
+    fn round(&self, c: [f32; 2], r: f32) -> Vec<[f32; 2]> {
+        // Even: `shape` takes the points two by two.
+        let n = 2 * (TAU / self.span(r) / 2.0).ceil().clamp(6.0, 40.0) as usize;
+        (0..n)
             .map(|i| {
-                let a = i as f32 / 48.0 * TAU;
+                let a = i as f32 / n as f32 * TAU;
                 [c[0] + a.cos() * r, c[1] + a.sin() * r]
             })
             .collect()
     }
     fn ring(&mut self, c: [f32; 2], r: f32, ink: Ink) {
-        let edge = self.edge();
-        self.stroke(&Self::round(c, r), true, edge, ink);
+        self.kept(1, &[c[0], c[1], r], [ink; 2], |pen| {
+            let edge = pen.edge();
+            pen.stroke(&pen.round(c, r), true, edge, ink);
+        });
     }
     fn circle(&mut self, c: [f32; 2], r: f32, fill: Ink, edge: Ink) {
-        let points = Self::round(c, r);
-        self.shape(&points, fill, edge);
+        self.kept(2, &[c[0], c[1], r], [fill, edge], |pen| {
+            let points = pen.round(c, r);
+            pen.shape(&points, fill, edge);
+        });
     }
     /// A filled shape without hollows, and its edge.
     fn shape(&mut self, points: &[[f32; 2]], fill: Ink, edge: Ink) {
@@ -683,6 +750,13 @@ impl Pen<'_> {
         } else {
             (GLASS, EDGE)
         };
+        let wide = if on || touched { 1.4 } else { 1.0 };
+        let numbers = [w.at[0], w.at[1], w.r[0], w.r[1], w.a[0], w.a[1], wide];
+        self.kept(3, &numbers, [fill, edge], |pen| {
+            pen.wedge_shape(w, fill, edge, wide);
+        });
+    }
+    fn wedge_shape(&mut self, w: &Wedge, fill: Ink, edge: Ink, wide: f32) {
         let [inner, outer] = w.r;
         let corner = ((outer - inner) * 0.16).min(0.018);
         let mut angles = Vec::new();
@@ -691,7 +765,8 @@ impl Pen<'_> {
         let steps = [0.0, 0.03, 0.10, 0.22, 0.40, 0.65, 1.0];
         angles.extend(steps.iter().map(|s| w.a[0] + s * bend));
         let [from, to] = [w.a[0] + bend, w.a[1] - bend];
-        angles.extend((1..16).map(|i| from + (to - from) * i as f32 / 16.0));
+        let n = ((to - from) / self.span(outer)).ceil().clamp(2.0, 24.0) as usize;
+        angles.extend((1..n).map(|i| from + (to - from) * i as f32 / n as f32));
         angles.extend(steps.iter().rev().map(|s| w.a[1] - s * bend));
         let rows: Vec<[[f32; 2]; 2]> = angles
             .iter()
@@ -714,8 +789,7 @@ impl Pen<'_> {
             .map(|r| r[1])
             .chain(rows.iter().rev().map(|r| r[0]))
             .collect();
-        let wide = self.edge() * if on || touched { 1.4 } else { 1.0 };
-        self.stroke(&path, true, wide, edge);
+        self.stroke(&path, true, self.edge() * wide, edge);
     }
     /// An arrow head pointing `way`, its tip at `at`.
     fn chevron(&mut self, at: [f32; 2], way: [f32; 2], size: f32, ink: Ink) {

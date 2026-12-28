@@ -1544,9 +1544,12 @@ impl TouchControls {
                     }
                     let length = state.left[0].hypot(state.left[1]).max(1.0);
                     state.left = state.left.map(|v| v / length);
+                    // Arc's thumb goes on to Jump or Sprint past the ring: only Sprint runs.
+                    let slides = self.arc() && self.settings.arc.slide;
                     if self.settings.mode != Mode::Dpad
                         && self.settings.sprint_with_joystick
                         && sprint
+                        && !slides
                     {
                         state.set(Button::LeftStick, true);
                     }

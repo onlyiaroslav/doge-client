@@ -1,6 +1,6 @@
 # Doge Client: how it works
 
-For players, for programmers, and for whoever continues the work. Version 0.6.5.
+For players, for programmers, and for whoever continues the work. Version 0.6.6.
 
 **Author:** Iaroslav Derevenskikh. Most of the code is written with Claude, Anthropic's AI, under his direction.
 
@@ -35,7 +35,7 @@ Rust, so no Java virtual machine runs while you play.
 | | |
 |---|---|
 | Android identifier | `io.github.onlyiaroslav.dogeclient` |
-| Version | 0.6.5 (code 11) |
+| Version | 0.6.6 (code 12) |
 | Minecraft | Java Edition 26.3 |
 | Android | 8.0 (API 26) or later, 64-bit phones (`arm64-v8a`) |
 | Made from | Starling 0.9.3 |
@@ -90,6 +90,7 @@ What the code asks:
 | 0.6.3 | Settings no longer stuck while a mod runs; sliders that answer a tap; the Arc touch style; hotbar slots before the stick; schematics seen twice as far, with the next block to place |
 | 0.6.4 | Game rules and other buttons before a world opens answer while a mod runs; Arc: the wheel is one touchpad, the stick slides onto Jump and Sprint, place and break from Aim, a still screen beside the wheel, and its own settings |
 | 0.6.5 | Doge Render and Doge Logic, on from the start; the Doge UI pack only draws: it no longer relabels settings or turns mob and particle culling off |
+| 0.6.6 | Arc: reaching for Jump no longer runs, and its controls take about a tenth of the CPU time to draw |
 
 ## 4. Installing
 
@@ -156,7 +157,7 @@ Over the hotbar a finger always picks a slot.
 
 In **Arc**, hold **Turn** to keep turning, and drag on **Aim** to look around; a finger slides from one to the other and
 back. Tap **Aim** to place, use or hit, and hold it still to break (or to eat and to draw a bow). Push the stick up onto
-**Jump** or **Sprint** without lifting your thumb. Beside the wheel the screen does not turn the camera. All of this is in
+**Jump** or **Sprint** without lifting your thumb. Only **Sprint** runs then, not a push past the ring. Beside the wheel the screen does not turn the camera. All of this is in
 the **H** menu under **Controls**, at the bottom, while Arc is on: slide to jump and sprint, place and break on the wheel,
 look from the whole screen, aim speed, turn speed, size and opacity.
 

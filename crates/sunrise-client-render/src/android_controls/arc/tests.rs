@@ -407,3 +407,77 @@ fn arc_picture() {
     file.extend(picture.iter().flatten().map(|v| *v as u8));
     std::fs::write(out, file).unwrap();
 }
+
+#[test]
+fn reaching_for_jump_never_runs() {
+    let mut tc = controls(2412, 1084);
+    let l = tc.arc_layout();
+    let middle = [l.stick[0] / tc.aspect(), l.stick[1]];
+    let (jump, sprint) = (on(&tc, Part::Jump), on(&tc, Part::Sprint));
+    let ways = |tc: &mut TouchControls, to: [f32; 2]| {
+        tc.clear();
+        tc.update(1, middle, true, false);
+        let (mut ran, mut jumped) = (false, false);
+        for i in 1..=60 {
+            let k = i as f32 / 60.0;
+            let p = [0, 1].map(|j| middle[j] + (to[j] - middle[j]) * k);
+            tc.update(1, p, false, false);
+            let s = tc.poll_state();
+            ran |= s.held(Button::LeftStick);
+            jumped |= s.held(Button::South);
+        }
+        (ran, jumped)
+    };
+    assert_eq!(ways(&mut tc, jump), (false, true));
+    assert_eq!(ways(&mut tc, sprint), (true, false));
+    // Without the slide the stick runs as in the other styles, pushed past its ring.
+    tc.settings.arc.slide = false;
+    assert_eq!(ways(&mut tc, jump), (true, false));
+}
+
+#[test]
+fn kept_shapes_draw_the_same_and_follow_what_changes() {
+    let mut atlas = HudAtlas::boot();
+    // The style draws only with the pack's icons there; any place of the atlas does here.
+    let place = *atlas.sprites.values().next().unwrap();
+    for name in [
+        "drop",
+        "run_man",
+        "up",
+        "sneak",
+        "use",
+        "shield",
+        "inventory",
+    ] {
+        let name = format!("doge/touch/{name}");
+        atlas.sprites.insert(name.as_str().into(), place);
+    }
+    atlas.sprites.insert("sunrise/white".into(), place);
+    let gui = crate::hud::GuiScale {
+        requested: 0,
+        unicode: false,
+    };
+    let drawn = |tc: &TouchControls| {
+        let mut b = HudBatch::new([2412, 1084], gui);
+        assert!(tc.draw_arc(&mut b, &atlas, 1.0));
+        bytemuck::cast_slice::<_, u8>(&b.vertices).to_vec()
+    };
+    let mut tc = controls(2412, 1084);
+    let still = drawn(&tc);
+    assert_eq!(drawn(&tc), still);
+    // A heavier style is felt on a phone: every vertex goes to the GPU each frame.
+    let size = std::mem::size_of::<crate::hud::HudVertex>();
+    assert!(still.len() / size < 13_000, "{}", still.len() / size);
+    // A press, a moved thumb and another opacity show at once, and go again.
+    let l = tc.arc_layout();
+    let middle = [l.stick[0] / tc.aspect(), l.stick[1]];
+    tc.update(1, middle, true, false);
+    let held = drawn(&tc);
+    assert_ne!(held, still);
+    tc.update(1, [middle[0], middle[1] - 0.05], false, false);
+    assert_ne!(drawn(&tc), held);
+    tc.clear();
+    assert_eq!(drawn(&tc), still);
+    tc.settings.arc.opacity = 0.5;
+    assert_ne!(drawn(&tc), still);
+}
