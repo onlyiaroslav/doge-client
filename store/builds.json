@@ -2,6 +2,18 @@
  "schema": 1,
  "builds": [
   {
+   "build": "c910abb66df6c7b57f13b79eeec95420f93efe24",
+   "nightly": "Doge Client 0.6.7",
+   "date": "2026-12-28",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
    "build": "c151d6c0222d35b74899f13eaa705877015a3bfd",
    "nightly": "Doge Client 0.6.6",
    "date": "2026-12-28",
