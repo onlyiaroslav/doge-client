@@ -2589,7 +2589,13 @@ impl Renderer {
         // Phase 2 of occlusion culling draws over the depth, and a shader pack or TAA reads it.
         // Post effects (a resource pack's chains, `use_depth_buffer`) read the world's depth
         // after the world pass, as `GameRenderer.render` hands them the main target's.
-        let post_reads_depth = !frame.title && !frame.post_effects.effects.is_empty();
+        // `end_of_frame` is asked for in every world, and only a resource pack has it: once it is
+        // known to be missing nothing reads the depth, and a phone need not write it to memory.
+        let post_reads_depth = !frame.title
+            && !frame.post_effects.effects.is_empty()
+            && (live_hooks
+                || !(self.post_effects.as_ref())
+                    .is_some_and(|post| post.has_none_of(&frame.post_effects)));
         let keep_depth = pack_reads_world
             || post_reads_depth
             || (taa && self.world_post.taa)
@@ -2885,6 +2891,7 @@ impl Renderer {
                 },
             })];
             let world_pixels = pixel_count(world_depth);
+            let keeps_depth = cull.is_some() || gpu_occluding || keep_depth || vis_frame;
             let first_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Sunrise world"),
                 timestamp_writes: self.own_timing.as_mut().and_then(|t| t.writes("World")),
@@ -2895,7 +2902,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Clear(0.0),
                         // The visibility buffer's passes, and those after an occlusion test,
                         // draw on after it.
-                        store: if cull.is_some() || gpu_occluding || keep_depth || vis_frame {
+                        store: if keeps_depth {
                             wgpu::StoreOp::Store
                         } else {
                             wgpu::StoreOp::Discard
@@ -2913,6 +2920,17 @@ impl Renderer {
             );
             pass.set_bind_group(0, &self.group, &[]);
             pack_frame(&mut pass);
+            // Doge Client: only where this pass alone draws the world and the hand, and nothing
+            // reads its depth.
+            if self.skip_behind_hand && hand_in_world && !keeps_depth && self.native.is_none() {
+                pass.stage(self.own_timing.as_mut(), "hand mask");
+                self.draw_hand_mask(
+                    &mut pass,
+                    frame.hand,
+                    hand_quads,
+                    world_quads + additive_quads,
+                );
+            }
             // Starling: the vanilla Overworld sky waits for solid terrain (`late_sky`), unless a
             // mod draws at the sky's boundary (`sky_stage`).
             let late_sky = self.late_sky.as_ref().filter(|_| {

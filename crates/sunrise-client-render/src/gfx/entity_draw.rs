@@ -364,6 +364,35 @@ impl Renderer {
         }
     }
 
+    /// Before the world, at the start of its pass: the near plane's depth where the hand will
+    /// cover the world whole, so that none of it is shaded there. `draw_hand` still draws all of
+    /// the hand at the pass's end, after the depth reset, and the picture is the same.
+    pub(super) fn draw_hand_mask(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        hand: &[Vertex],
+        quads: u32,
+        first: u32,
+    ) {
+        pass.set_bind_group(0, &self.hand_group, &[]);
+        pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
+        let base_vertex = self.bind_hand_vertices(pass, (first * 4) as i32);
+        for pipeline in &self.hand_mask {
+            pass.set_pipeline(pipeline);
+            let mut at = 0;
+            for run in hand.as_chunks::<4>().0[..quads as usize]
+                .chunk_by(|a, b| over_the_hand(a[0].layer) == over_the_hand(b[0].layer))
+            {
+                let end = at + run.len() as u32;
+                if !over_the_hand(run[0][0].layer) {
+                    pass.draw_indexed(at * 6..end * 6, base_vertex, 0..1);
+                }
+                at = end;
+            }
+        }
+        pass.set_bind_group(0, &self.group, &[]);
+    }
+
     pub(super) fn draw_hand(
         &self,
         pass: &mut wgpu::RenderPass<'_>,
@@ -426,4 +455,9 @@ impl Renderer {
         let first = if high_contrast { edges } else { 0 };
         pass.draw(0..4, first..first + edges);
     }
+}
+
+/// A quad of the hand that only adds to what is under it: a banner's pattern or a glint.
+fn over_the_hand(layer: u32) -> bool {
+    matches!(layer & 0xffff, BANNER_PATTERN_OVERLAY | GLINT_ONLY_OVERLAY)
 }

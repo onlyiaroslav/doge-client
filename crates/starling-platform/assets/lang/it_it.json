@@ -135,6 +135,8 @@
   "starling.on": "Sì",
   "starling.off": "No",
   "Doge Boost": "Doge Boost",
+  "Skip Behind the Hand (Experimental)": "Salta dietro la mano (sperimentale)",
+  "Leaves out what your hand covers. Same picture. Compare the FPS.": "Non disegna ciò che la mano copre. Immagine identica. Confronta gli FPS.",
   "Doge Render": "Doge Render",
   "Doge Logic": "Doge Logic",
   "Skips mobs and particles behind walls, reuses chests and signs. Same picture.": "Salta mob e particelle dietro i muri, riusa casse e cartelli. Immagine identica.",

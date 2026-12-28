@@ -128,6 +128,8 @@ pub enum H {
     /// Doge Client: `Graphics::render_boost` and `Graphics::world_boost`.
     RenderBoost,
     WorldBoost,
+    /// Doge Client: `Graphics::skip_behind_hand`.
+    SkipBehindHand,
     ShadowCache,
     GraphicsApi,
     TranslucentBatching,
@@ -226,6 +228,11 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                             H::WorldBoost,
                             Saves,
                             "Shares a heavy single player world among the cores. Same world, same rules.",
+                        ),
+                        h(
+                            H::SkipBehindHand,
+                            Saves,
+                            "Leaves out what your hand covers. Same picture. Compare the FPS.",
                         ),
                     ],
                 ),
@@ -1099,6 +1106,10 @@ impl H {
             H::SmartCores => labelled("Smart Cores", on_off(g.smart_cores)),
             H::RenderBoost => labelled("Doge Render", on_off(g.render_boost())),
             H::WorldBoost => labelled("Doge Logic", on_off(g.world_boost())),
+            H::SkipBehindHand => labelled(
+                "Skip Behind the Hand (Experimental)",
+                on_off(g.skip_behind_hand),
+            ),
             H::ShadowCache => labelled("Shadow Cache", on_off(g.shadow_cache)),
             H::GraphicsApi => labelled("Graphics API", g.api.label()),
             // These two are greyed out where the device can't (`Item::blocked`): Off, as
@@ -1245,6 +1256,7 @@ impl H {
             H::SmartCores => g.smart_cores = !g.smart_cores,
             H::RenderBoost => g.set_render_boost(!g.render_boost()),
             H::WorldBoost => g.set_world_boost(!g.world_boost()),
+            H::SkipBehindHand => g.skip_behind_hand = !g.skip_behind_hand,
             H::Turbo => g.turbo = step(&crate::turbo::TurboMode::ALL, g.turbo, back),
             H::ShadowCache => g.shadow_cache = !g.shadow_cache,
             H::GraphicsApi => g.api = step(GraphicsApi::choices(), g.api, back),
@@ -1497,6 +1509,7 @@ impl Item {
                         | H::SmartCores
                         | H::RenderBoost
                         | H::WorldBoost
+                        | H::SkipBehindHand
                         | H::ShadowCache
                         | H::GraphicsApi
                         | H::TranslucentBatching

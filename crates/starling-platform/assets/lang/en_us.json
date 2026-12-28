@@ -434,6 +434,8 @@
   "starling.on": "On",
   "starling.off": "Off",
   "Doge Boost": "Doge Boost",
+  "Skip Behind the Hand (Experimental)": "Skip Behind the Hand (Experimental)",
+  "Leaves out what your hand covers. Same picture. Compare the FPS.": "Leaves out what your hand covers. Same picture. Compare the FPS.",
   "Doge Render": "Doge Render",
   "Doge Logic": "Doge Logic",
   "Skips mobs and particles behind walls, reuses chests and signs. Same picture.": "Skips mobs and particles behind walls, reuses chests and signs. Same picture.",

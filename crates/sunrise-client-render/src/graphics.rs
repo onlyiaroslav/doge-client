@@ -919,6 +919,10 @@ pub struct Graphics {
     /// on a Mali GPU behind Android's Vulkan (`gfx::adreno::adreno_vulkan`). Off by default; saved
     /// only when on.
     pub mali_fast_terrain: bool,
+    /// Doge Client: Skip Behind the Hand, the world's pixels under the opaque ones of the
+    /// first-person hand are not drawn (`gfx::entity_draw`'s `draw_hand_mask`). Off by default: it
+    /// showed no gain on a computer, and a phone's GPU has yet to be measured.
+    pub skip_behind_hand: bool,
     /// Starling: Submit Thread, the frame's commands finished, submitted and presented on a thread of
     /// their own (`gfx::submit`). On by default; saved only when off. Applies at the next start.
     pub submit_thread: bool,
@@ -1044,6 +1048,7 @@ impl Default for Graphics {
             hdr_smooth_gradients: true,
             ray_tracing: false,
             mali_fast_terrain: false,
+            skip_behind_hand: false,
             submit_thread: true,
             shader_pack_guard: true,
             shader_pack: String::new(),
@@ -1304,6 +1309,7 @@ impl Graphics {
                 "hdrSmoothGradients" => g.hdr_smooth_gradients = flag(g.hdr_smooth_gradients),
                 "rayTracing" => g.ray_tracing = flag(g.ray_tracing),
                 "maliFastTerrain" => g.mali_fast_terrain = flag(g.mali_fast_terrain),
+                "dogeSkipBehindHand" => g.skip_behind_hand = flag(g.skip_behind_hand),
                 "submitThread" => g.submit_thread = flag(g.submit_thread),
                 "shaderPackGuard" => g.shader_pack_guard = flag(g.shader_pack_guard),
                 "graphicsApi" => g.api = GraphicsApi::from_name(value).unwrap_or_default(),
@@ -1432,6 +1438,7 @@ impl Graphics {
         if self.mali_fast_terrain {
             text += "maliFastTerrain:true\n";
         }
+        text += &format!("dogeSkipBehindHand:{}\n", bool_text(self.skip_behind_hand));
         if !self.submit_thread {
             text += "submitThread:false\n";
         }
@@ -1830,6 +1837,7 @@ mod tests {
             hdr_smooth_gradients: false,
             ray_tracing: true,
             mali_fast_terrain: true,
+            skip_behind_hand: true,
             submit_thread: false,
             shader_pack_guard: false,
             shader_pack: "Golden Hour".into(),

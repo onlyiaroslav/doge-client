@@ -1022,6 +1022,19 @@ impl PostEffects {
         }
     }
 
+    /// Whether every chain `req` names is known to be missing or to have failed, from the root it
+    /// names: `apply` will draw nothing. False for one not looked up yet or still compiling.
+    pub fn has_none_of(&self, req: &Request) -> bool {
+        self.root.same_generation(req.root)
+            && req.effects.iter().all(|effect| {
+                let id = normalise_cow(effect);
+                self.failed.contains(id.as_ref())
+                    || !self.pending.contains(id.as_ref())
+                        && (self.chain_ids.get(id.as_ref()))
+                            .is_some_and(|&slot| self.chains[slot].chain.is_none())
+            })
+    }
+
     /// `GameRenderer.preparePostEffects(Collections.emptyList())`: reload on pack generation
     /// change and retire persistent targets of chains active on the previous frame.
     pub fn clear_active(&mut self, root: &ResourceSource) {
@@ -2759,9 +2772,21 @@ mod tests {
         let mut effects = PostEffects::new(&device);
         let names = ["minecraft:reload_recover".to_owned()];
 
+        let request = |root, effects| Request {
+            effects,
+            root,
+            ..Request::none()
+        };
+        assert!(!effects.has_none_of(&request(&source1, &names)));
         let (ran, _) = run(&device, &queue, &mut effects, &source1, &names);
         assert!(!ran);
         assert!(effects.failed.contains("minecraft:reload_recover"));
+        // Known not to draw, from this root alone; one more name is not known yet.
+        assert!(effects.has_none_of(&request(&source1, &names)));
+        let more = [names[0].clone(), "minecraft:end_of_frame".to_owned()];
+        assert!(!effects.has_none_of(&request(&source1, &more)));
+        run(&device, &queue, &mut effects, &source1, &more);
+        assert!(effects.has_none_of(&request(&source1, &more)));
 
         // Resource reload with valid JSON clears failedPostEffects without resending PostEffects.
         std::fs::write(
@@ -2770,9 +2795,11 @@ mod tests {
         )
         .unwrap();
         let source2 = ResourceSource::directory(root.clone());
+        assert!(!effects.has_none_of(&request(&source2, &names)));
         let (ran, px) = run(&device, &queue, &mut effects, &source2, &names);
         assert!(ran);
         assert!(effects.failed.is_empty());
+        assert!(!effects.has_none_of(&request(&source2, &names)));
         let near = |a: u8, b: u8| a.abs_diff(b) <= 2;
         assert!(
             near(px[0], 204) && px[1] == 0 && near(px[2], 51) && px[3] == 255,
