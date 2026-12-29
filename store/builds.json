@@ -1,0 +1,173 @@
+{
+ "schema": 1,
+ "builds": [
+  {
+   "build": "015a191250a5f604160a4acbfe0c0f593982fd10",
+   "nightly": "Doge Client 1.0.1",
+   "date": "2026-12-29",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "baa3f6736935e8b855c914554ef2ad864860bbf2",
+   "nightly": "Doge Client 1.0",
+   "date": "2026-12-29",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "616656933a27691b344488992044a1937ced18b7",
+   "nightly": "Doge Client 0.9.0 (test 2)",
+   "date": "2026-12-29",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "6fe3b2f8c987f3a1b1d246f4dc6235dcb3f76341",
+   "nightly": "Doge Client 0.8.0",
+   "date": "2026-12-28",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "28ac4472d0c877e27168385d734905a934dcc6ba",
+   "nightly": "Doge Client 0.7.0",
+   "date": "2026-12-28",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "c7ba60198fd87c11fd6c0c87806d405861a55a5f",
+   "nightly": "Doge Client 0.6.9",
+   "date": "2026-12-28",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "734e83289d9471ffcaf088956b10df945abab252",
+   "nightly": "Doge Client 0.6.8",
+   "date": "2026-12-28",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "c910abb66df6c7b57f13b79eeec95420f93efe24",
+   "nightly": "Doge Client 0.6.7",
+   "date": "2026-12-28",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "c151d6c0222d35b74899f13eaa705877015a3bfd",
+   "nightly": "Doge Client 0.6.6",
+   "date": "2026-12-28",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "e547ecdf02e7098d0af9de2e01af5c7e549dade2",
+   "nightly": "Doge Client 0.6.5",
+   "date": "2026-12-27",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "a120fba6e1ab929d1127151235b32075670ea59c",
+   "nightly": "Doge Client 0.6.4",
+   "date": "2026-12-27",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "1995535b505f524573f58126163637db82fe6fa3",
+   "nightly": "Doge Client 0.6.3",
+   "date": "2026-12-27",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "09a21cf0e3b5305a1408dea1201c6e88e1609870",
+   "nightly": "Doge Client 0.6.2",
+   "date": "2026-12-27",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  },
+  {
+   "build": "2094aa0f73d6922d47367cc860e892f63ab41146",
+   "nightly": "Doge Client 0.6.1",
+   "date": "2026-12-27",
+   "game": "26.3",
+   "profile": "fast",
+   "abis": {
+    "arm64-v8a": {
+     "target": "aarch64-linux-android"
+    }
+   }
+  }
+ ]
+}
