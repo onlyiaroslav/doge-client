@@ -35,6 +35,9 @@ Questions, ideas and bugs: [Discord](https://discord.gg/Zc86ftzMrz).
 - **Offline**: a local name, for single player and servers that don't verify accounts
 - The project runs no servers and receives no player data. The launcher reads its news, its one ad and its mods from this
   repository. The game itself has no ads
+- Version 1.0 still has one inherited feature that is not ours: after you sign in with Microsoft, the game tells Sunrise's
+  cosmetics service that your account is playing. "Show me as a Sunrise player" in the Extras settings turns that off. The next
+  version does not contact that service at all
 
 ## Licence
 
