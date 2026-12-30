@@ -30,7 +30,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "r4: original registry icon drawn for this port (the old file copied upstream artwork); mod API entry point added (#[mod_api::horizon_mod] impl Hooks + horizon-mod-api dep); package rebuilt with the CC0 licence text, sha d2c85660 (13,581 B), asset replaced at v1.0.0; r5: [[versions]] sha256 aligned with the shipped asset (d2c85660, 13,581 B) and the summary trimmed to the 160-char listing limit",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "3dskinlayers-1.0.0.smod",
@@ -72,7 +72,7 @@
      "version": "0.2.46",
      "published": "2026-12-16",
      "changelog": "ActuallyAdditions 0.2.46 slice 44 rice crop + worldgen (content-only). Hosted run 49730842405 mirrored; package 0.2.46 deployed. 592,891 B sha 3d7307f0 600 entries x2 byte-identical; check/fits 0; gates slice strict 0, e2e 50/50 strict, skills PASS. Next 0.2.47 rice products and rice recipes.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "actuallyadditions-0.2.46.smod",
@@ -110,7 +110,7 @@
      "version": "0.1.2",
      "published": "2026-12-26",
      "changelog": "Apothic Enchanting 0.1.2 (Horizon ee172b7 / mixins 4b21053b, game 26.4.1; code MIT, no new jar-derived assets): adds the Deepshelf (apothic_enchanting:deepshelf, \"Abyssal Bookshelf\") as a content block on the minecraft:bookshelf template with blockstate/models/item/block declaration/loot table/axe tag/creative tab/lang, DEEPSHELF_STATS(70, 5, 5, 5) in runtime.rs (jar enchanting_stats/deepshelf.json: maxEterna 70, eterna 5, quanta 5, arcana 5, clues 0), DeepshelfPower BlockPart (enchant power 2.5), stat row, unit test and e2e phase; also makes the table screen's three offer labels (level + xp cost) and stats line legibly drawn, closing the 0.1.1 disclosed visual gap. Package sha256 f29ecd61ca2d0eb6a1959d1095aba3d0ce8fd111f07a136c160b18b9455fc9cf (45,506 B, 44 entries, version inside 0.1.2). Hosted proof: run 51931151789 on test/github-actions-apothic_enchanting — ladder green (fmt EXIT:0, clippy 0 warnings, 28 unit tests passed, package build x2 byte-identical, check/fits EXIT:0) and full e2e green (default EXIT:0, inverted SELFTEST EXIT:1, 5 screenshot frames read-open and deleted): Deepshelf one = eterna=5 quanta=20 arcana=5 clues=1, vanilla bookshelf differential = 2/15/0, two Deepshelves = 10/25/10, removal = 0/15/0; Hellshelf 3/18 (6/21 for two), Seashelf 3/15/3 (6/15/6 for two), table 30 Eterna with 15 bookshelves, survival press enchants a diamond sword (ench=2), spends one lapis and charges 134 points, no-lapis refused, vanilla table untouched.",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "apothic_enchanting-0.1.2.smod",
@@ -152,7 +152,7 @@
      "version": "0.2.1",
      "published": "2026-11-24",
      "changelog": "Treat the food saturation component as final points (no legacy x2 multiplier), switch tooltip labels to English to match the docs, and credit AppleSkin's saturation sprite artwork with the full upstream Unlicense text in NOTICE.md. Rebuilt package, no new SDK API uses.",
-     "api": "native-1/5ef7734fdd854add5efd6817178be3c988d8d050/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "appleskin_hzn-0.2.1.smod",
@@ -192,7 +192,7 @@
      "version": "0.4.1",
      "published": "2026-12-25",
      "changelog": "For Minecraft 26.4.1 (Nightly 2026-12-24). No gameplay changes. 0.4.0 stays the version for 26.3.",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "armorstatues-0.4.1.smod",
@@ -275,7 +275,7 @@
      "version": "0.2.10",
      "published": "2026-12-16",
      "changelog": "Artifacts 0.2.10 rabbit hurt-sound rule in pure runtime (hurt_sound_for + BUNNY_HOPPERS_HURT_SOUND, unit-proved); sound glue not shipped: pin has no ctl sound readback route blocked(no ctl sound readback), no behaviour change. Hosted GREEN run 49735077138 (unit/clippy/fmt 0, baseline 31 intact); package 38,676 B sha 798882fa x2 byte-identical deployed, check/fits 0; gates slice strict 0, e2e strict green, skills PASS.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "artifacts-0.2.10.smod",
@@ -314,7 +314,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "r4: RECEIPT.md + notes.md build ladder added at source main (same sources as f25b162, Cargo.lock refreshed by the build); package refreshed in place at v1.0.0, sha 27305f04 (40,353 B); real cargo build/test log (25/25 green) posted on the PR. Code, licence, icon and the setup-safe setting reads are unchanged from r3",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "authme-1.0.0.smod",
@@ -354,7 +354,7 @@
      "version": "1.0.5",
      "published": "2026-11-23",
      "changelog": "Fixes the mode migration 1.0.4 shipped with: the mode now lives under a new key, and the first load after updating migrates a mode saved by 1.0.3 to it — all four values keep the mode they had, before any automation runs. The old 1-4 slider stays beside the named choice and the two stay in sync. A value stored by 1.0.4 cannot be told apart from a 1.0.3 value, so 1.0.4 users should check the mode name on the /autofish status line once. Everything else is unchanged from 1.0.4.",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "auto_fishing-1.0.5.smod",
@@ -393,7 +393,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "r4: source repo main now carries the exact packaged src/lib.rs (the bare-setting setup fix) and the RECEIPT.md + notes.md build ladder for package 6d4df26f (12,893 B); real cargo build/test log (11/11 green) posted on the PR; PR body sha/size refreshed. Setup-safe toggle reads and the listing text are unchanged from r3",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "auto_reauth-1.0.0.smod",
@@ -434,7 +434,7 @@
      "version": "1.1.8",
      "published": "2026-11-23",
      "changelog": "Packaging fix: the .hmod archive now includes the repository's MIT LICENSE. Nothing else changes — the Friends-worlds fix and the per-server consent model carry over from 1.1.7 and 1.1.6.",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "autologin-1.1.8.smod",
@@ -472,7 +472,7 @@
      "version": "0.1.0",
      "published": "2026-11-24",
      "changelog": "A first port of Better Advanced Tooltips for Horizon 26.3. The client gate passed with a readable oracle — tooltip lines, exact modifier keys, burn time and a parsed command reply — so the fuel and component families are proved in game: coal reports sixteen hundred ticks, eighty seconds and eight items, a diamond sword reports its custom-name component, and a non-fuel or unknown id emits nothing. The tag family is blocked because the pin can test membership of a named tag but cannot enumerate an item's tags; no list was invented. The font glyphs are render-only and not carried.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "betteradvancedtooltips-0.1.0.smod",
@@ -511,7 +511,7 @@
      "version": "0.2.11",
      "published": "2026-12-16",
      "changelog": "BaubleyHeartCanisters 0.2.11 audit-close census complete + enchanted golden apple recipe lands: 8 gold blocks around an apple crafts 1 minecraft:enchanted_golden_apple at a crafting table with ingredients consumed; amulet family stays pin-gated blocked(no Registrar API declares a mod equipment/accessory slot at 7ec3f5b). Hosted green run 49764603737 success: 65 tests, clippy/fmt 0, e2e PASS EXIT:0; RED 49735086156 recipe absent FAIL expected; inverted SELFTEST FAIL zombie dropped 2 hearts EXIT:1. Package 74,125 B sha 6f4c2586 135 entries x2 byte-identical deployed; check/fits 0, verify-sdk 1/1; gates slice strict 0, e2e strict green, skills PASS.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "bhc-0.2.11.smod",
@@ -551,7 +551,7 @@
      "version": "0.2.5",
      "published": "2026-12-16",
      "changelog": "Bibliocraft 0.2.5 desk bell sound @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49700203945 SUCCESS route github/full (RED49691916972 after ~40min GH403 backoff E0432 bell_rings_on_use EXIT101; Circle401 -> GH override; clippy cycle is_none_or) released0.2.110: gate licence0 dispatch0 manifest0.2.4 62f380b2 42749B re-measured PR #2445 OPEN-at-gate merged-by-publish main0.2.4 0.2.5 unused upstream tag26.1.2-1.7.1 useWithoutItem rings neighborChanged rings hasNeighborSignal(below) sound bibliocraft:desk_bell 4oggs MIT pin typed play_sound neighbor_changed/tick_block PlayLevelSoundAtPosition present ctl events NO sound kind rings observed PlayLevelSoundEvent + new /bibliocraft bell command count_bookshelves short re-check stands empty leg re-green. Landed empty-hand click rings+consumes neighbour-change-signal rings 1-tick deferral deviation pin neighbour host cannot play sound 4 MIT oggs+sounds.json+subtitle byte-verified gen_content reproduced 20 tests. Evidence fmt/clippy/unit20/native0 BIBLIO_BELL rings0 none -> click rings1 last24,80,16 stone click still1 powered support+neighbour rings2 PASS EXIT0 SELFTEST FAIL expected99 found3 EXIT1 screenshots read-opened bell frame chat hashes e3dd38a3/70088daa PNGs deleted. Package396563B 28717c45 x2 identical deployed root 0.2.5 gates slice0 e2e8strict0 verify1of1 skills PASS cleanup target388K tmp clone54M PNGs deleted report var/migration/slice-bibliocraft-desbell.md publishable yes Update fresh manual gh (#2445 MERGED checked).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "bibliocraft-0.2.5.smod",
@@ -590,7 +590,7 @@
      "version": "0.2.36",
      "published": "2026-12-23",
      "changelog": "The ores generate (0.2.36): four ore worldgen families carried via worldgen/feature/ (configured features, placed features, biome modifiers); jar bigreactors:oregen_* modifier types rewritten to neoforge:add_features (underground_ores), c:end_stones/c:netherracks -> block_match end_stone/netherrack, three-anchor height absolute; in game overworld chunk 27 yellorite + 14 deepslate, nether 21 benitoite, end 68 anglesite, placed blob 6 blocks, SELFTEST=worldgen FAIL EXIT:1; 181 tests, red 51022204804 (flaky machine e2e), green 51030368374 GitHub; fmt/clippy/package x2 412,596 B/CHECK/FITS EXIT:0, e2e PASS EXIT:0, SHOT_GATE=PASS 9 frames read-open/deleted. Package sha256 6e112eab5992fedf50abed9161448b48c4ff3792e17607c40508694050ca045b.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "bigreactors-0.2.36.smod",
@@ -629,7 +629,7 @@
      "version": "0.4.0",
      "published": "2026-11-19",
      "changelog": "Built with the exact-build SDK dd67b76 on the mod API only, with LICENSE and NOTICE in the package. Replaces the retired .hnmod.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "blockrunner-0.4.0.smod",
@@ -668,7 +668,7 @@
      "version": "0.2.4",
      "published": "2026-12-18",
      "changelog": "Add crouch-conditioned bridging (onlyBridgeWhenCrouched + supportedBridgeAxesWhenCrouched) via EntityRef::is_shift_key_down.\n\nProven hosted in runs 50203224983 (red) and 50236800489 (green) at 7ec3f5b: 23 unit tests pass, fmt/clippy clean, two builds byte-identical, check/fits exit 0, default e2e PASS/EXIT:0 (standing leaves the gap air, sneaking fills it with dirt 30->29, vertical-only crouch skips the horizontal gap) and inverted SELFTEST EXIT:1. The slice-scoped bridgingmod-e2e audit passes 9/9; the port-wide audit retains three documented 0.1.0-era logs without EXIT lines. Package 32,204 B sha256 20f7f757cbcda5d2f269179ff99c2277e4a88be462b9e33ea8c757452f3a7638.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "bridgingmod-0.2.4.smod",
@@ -707,7 +707,7 @@
      "version": "0.2.12",
      "published": "2026-12-15",
      "changelog": "BuildingGadgets2 0.2.12 recut @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49667965958 SUCCESS route github/full GHcore97 released0.2.110 (run1 49665609217 inverted leg REGFILTER_SELFTEST=1 harness read only SELFTEST aliased tools/e2e.sh kept): gate scoped notes-tail verbatim nothing dispatchable at11cd443 next action is not a slice template_manager/template/redprint re-gated7ec3f5b surface exists multi-slice machines dispatch explicitly not logic slice NOT carried licence0 dispatch0 precheck3 manifest0.2.11@11cd4438 retired recut repin-port.sh --bump patch --apply 0.2.12@7ec3f5b46c merge GitLab main head0.2.10-at-gate 0.2.12 unused no open MR repo AdLf0208/building_gadgets exists Tier G resume none per-part block writes blocked(no-cancellable-placement) level_use_item_on_block connectionless cannot write planned state player_place_block/NotFake unchanged preview blocked(no-client-held-stack-components) player_inventory_slots server-only RenderBlock blocked(no-render-block-surface) baseline71 intact. Evidence fmt/clippy/unit71/native0 PASS all five carried recipes crafted one gadget each EXIT0 SELFTEST FAIL all24 phases rejected wrong expectation40assertions observed3cells vs expected4 EXIT1 no e2e-shots text only. Package76793B f48b65e8 x2 identical deployed root version0.2.12 check/fits0 gates slice0 e2e29strict0 verify1of1 skills PASS cleanup target1.6G clone960K tmp76K deleted report var/migration/slice-buildinggadgets2-topup.md publishable yes Update (route per current registry state verified at publish).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "buildinggadgets2-0.2.12.smod",
@@ -747,7 +747,7 @@
      "version": "0.2.2",
      "published": "2026-12-15",
      "changelog": "bwncr 0.2.2 recut 0b14f8a->11cd443(not built)->7ec3f5b @7ec3f5b MIT native-mod: repin audit logged before edits hooks749-819-854 handles1765-1930-2031 types1647-1834-1934 traits215-231-244 functions63-68-70 0 removals all164 uses present identical hashes at7ec3f5b used hooks play_sound/command/register_configs/config_loading+reloading/register_commands/run_mod_command/register_client_commands hash-identical all pins; breaking subset zero hits entity_inside/living_breathe/server_list_ping/scaffolding_collision/GeneralEntityCategory/SceneBlock.light/item_transform/PoseOp/Datapack; surface.source breaking intersects trait Host/ServerHost/ClientHost unchanged + type Command denied field None via Command::new/op constructors used not breaking; registry GitLab owners AdLf0208 sole0.2.1 sha216ccb50 0.2.2 unused Update; before0.2.1 23766B 216ccb50 after0.2.2 23764B adfcda9d 12 entries rebuilt identical x2 forwarded cmp clean manifest flips only version/pin/README/e2e SHARED/stale .horizon/sdk zero glue runtime byte-identical src untouched; ladder test22 passed (after logged bare forwarded EXIT:101 SDK-materialising invocation) clippy0 fmt clean buildx2 check0 fits full-hash0 verify local1/1 (forwarded attempt logged); launcher forwarded EXIT:127 then fresh EXIT:7 remote Nightly!=7ec3f5b scoped-local pinbuilt override EXIT:0; in-game e2e-pass PASS EXIT:0 native-7ec3f5b-3775573b6c55 defaults silenceWither=on custom=0 debug=off all five rule families SILENCE correct names incl prefixed/upper wither death cow ALLOW custom +=(now1)->SILENCE(silenceUs)->-=(now0)->ALLOW config silenceWither=true silenceUs empty-string entry listen feed played entity.cow.ambient LAN guest isolation host pig ambient host-heard guest-line pig-free control Unknown or incomplete command no bwncr:; NEGATIVE=1 SELFTEST=1 FAIL EXIT:1; audible-half disclosed decision+feed proven sound=None unit-tested headless no visual; gates check-slice0 e2e10/10 strict0 skills PASS report var/migration/slice-bwncr-recut7ec3f5b.md Tier R compiles forwarded launcher scoped-local empty-string list rendered in prose changelog by agent Tier G n/a.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "bwncr-0.2.2.smod",
@@ -787,7 +787,7 @@
      "version": "0.3.5",
      "published": "2026-12-11",
      "changelog": "First registry version, also known as Calculator in earlier drafts. Pinned to f1bb66f353cf67f2aa4665293fc75c8d91186fc7, which has a published signed SDK.",
-     "api": "native-1/f1bb66f353cf67f2aa4665293fc75c8d91186fc7/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "calc_is_short_for_calculator-0.3.5.smod",
@@ -826,7 +826,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "Initial registry submission",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "centered_crosshair-1.0.0.smod",
@@ -869,7 +869,7 @@
      "version": "0.2.9",
      "published": "2026-12-16",
      "changelog": "ChargingGadgets 0.2.9 comparator output @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49695440343 SUCCESS route github/full override (route said circle spend-Circle-first, Circle HTTP403 red recorded) released0.2.110 (RED49688416308 fmt EXIT1 e2e legO FAIL powered=false wire0; first-green49690523066 clippy type_complexity EXIT101 fixed AnalogCache alias): gate deviation7 verbatim licence0 dispatch0 manifest already7ec3f5b no recut delivered0.2.8 56630B 35f9cf09 main0.2.8 0.2.9 unused no open PR per-part comparator expressible BlockPart has_analog_output/analog_output + tick-mirrored strength powah/AA pattern sounds blocked(no upstream sound behaviour; play_sound exists no ctl reply) particles not ported upstream none provenance honest upstream no analog override signal follows pin EnergyHandler::comparator_signal vanilla-container convention. Landed runtime comparator_signal 0empty 1+floor(14*amount/capacity) 15full mirror/publish glue station.rs e2e legO bump0.2.9. Evidence fmt/clippy/unit37/native0 PASS legO half powered=true wire8 empty0/false full15 A-N+CONTROL EXIT0 SELFTEST EXIT1 station20000 expected19375 at E legO SELFTEST_COMPARATOR flip coded not separately exercised hosted stated 4 screenshots read-opened agree counts PNGs deleted. Package58813B 76f6955f x2 identical deployed root version0.2.9 check/fits0 gates slice0 e2e39strict0 verify1of1 skills PASS cleanup hosted-only target60K kept package source PNGs deleted report var/migration/slice-charginggadgets-topup.md publishable yes Update fresh manual gh (no open PR checked).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "charginggadgets-0.2.9.smod",
@@ -910,7 +910,7 @@
      "version": "0.1.1",
      "published": "2026-12-16",
      "changelog": "First release: a port of Chat Heads 1.3.4. Pinned to Horizon 8c40222 and Horizon Mixins e59da90.",
-     "api": "native-1/8c402229c92778294e2a729623355f8427372a3c/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "chat_heads-0.1.1.smod",
@@ -951,7 +951,7 @@
      "version": "0.2.1",
      "published": "2026-11-24",
      "changelog": "A trailing keyword match no longer tints the following appended chat text; English settings labels. No new SDK API uses.",
-     "api": "native-1/5ef7734fdd854add5efd6817178be3c988d8d050/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "chathighlight-0.2.1.smod",
@@ -993,7 +993,7 @@
      "version": "0.2.1",
      "published": "2026-11-24",
      "changelog": "English settings labels and NOTICE clarifies the six fixed presets (no SimpleDateFormat patterns). No new SDK API uses.",
-     "api": "native-1/5ef7734fdd854add5efd6817178be3c988d8d050/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "chattimestamps-0.2.1.smod",
@@ -1076,7 +1076,7 @@
      "version": "1.0.0",
      "published": "2026-12-24",
      "changelog": "First release.",
-     "api": "native-1/c666da0ce8ba97d5542e9d321d40f9df10455e29/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.3",
      "file": {
       "name": "christmas_village-1.0.0.smod",
@@ -1115,7 +1115,7 @@
      "version": "0.2.3",
      "published": "2026-12-16",
      "changelog": "CloudGlass 0.2.3 recut + beacon tint/note-block parts @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49686291110 SUCCESS route github/full override (auto-route circle spend-Circle-first, circle dispatch HTTP403 recorded, GHSLICE_BACKEND=github quoted) released0.2.110 (TDD red49666145638 white beam above orange block): gate notes-tail verbatim no remaining family implementable except two cosmetic content-schema gaps blocked(content-schema) by design not work licence0 dispatch0 manifest0.2.2@0a875da retired 59244B bc86c31e recut 7ec3f5b re-gate: no instrument field BlockProperties but note_block_play mutable NoteInstrument::Hat + beacon_color_multiplier BlockPart exist -> both landed native glue bump0.2.3. Landed runtime beacon_color + beam part all16 blocks is_cloud_glass + note_block_play hat hook tests10->12. Evidence PASS beacon red-minus-blue air-11.9 glass-12.7 orange57.7 note reply instrument=harp cloud... stone basedrum tint eye150.8 vs off219.5 EXIT0 SELFTEST FAIL white dropped1 expected nothing EXIT1 screenshots read-opened orange beam/full orange eye sha manifest notes PNGs deleted blocked proof blocked(ctl-sound-observation) no ctl readout names played sound hat unit-proven play path proven note state template harp deviation recorded. Package62342B 8b21c75a x2 identical deployed root version0.2.3 check0 gates slice0 e2e10strict0 verify1of1 skills PASS cleanup tmps shots5runs deleted report var/migration/slice-cloudglass-topup.md publishable yes Update fresh manual gh unless open PR at publish. Port complete pending pin instrument field confirmation.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "cloudglass-0.2.3.smod",
@@ -1155,7 +1155,7 @@
      "version": "0.2.3",
      "published": "2026-12-10",
      "changelog": "0.2.3: silk touch checks in the loot tables use 26.3's `minecraft:tool/can_silk_touch`, so food boxes, ores, coral and the rest drop their contents or usual drop by hand and themselves only with silk touch; built for Horizon 11cd443.",
-     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "clutter-0.2.3.smod",
@@ -1238,7 +1238,7 @@
      "version": "0.2.5",
      "published": "2026-11-21",
      "changelog": "Slice 2, the sticks' tier durability and stack size, so the wear finally trips, plus every carried recipe proven in a table. The items were on the stick template, so `max_damage` was 0 and nothing ever wore; each now declares its vanilla tier's uses — 59, 131, 250, 1,561 and 2,031 — and stacks one per slot, as upstream's do. Proven in game: all ten recipes craft with their result id and count and their ingredients consumed; two given sticks are two stacks of one; three blocks leave `minecraft:damage: 3` on the stack; and a stick at damage 58 places exactly one block and is gone. The slice also found a 26.3 collision the parity rule exists for: the jar's metal-stick pattern is exactly vanilla's `copper_spear` recipe, so vanilla won the identical grid and the four metal sticks were uncraftable — the tip moves to the centre with the same ingredients and result, recorded under upstream defects fixed. Two harness facts are noted: `worldborder set 60000000` is refused and leaves a narrow border that blocks a table, and `item replace … hotbar.0` overwrites the supply.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "constructionstick-0.2.5.smod",
@@ -1278,7 +1278,7 @@
      "version": "0.2.3",
      "published": "2026-12-15",
      "changelog": "CrashUtilities 0.2.3 cu chunks bylocation @7ec3f5b: gate LoadedChunksCommand22-33 chunks[dim]/byLocation<loc>/byTicket<tic> scope named-dim else all WorldUtils42-56 location PRIMED/full-status/FULL|PARTIALLYGENERATED ticket names LoadedChunkData49-113 byLocation reply Chunks with LocationType<word>+clickable ChunkPos HashSet order NO distance ordering125-139 byTicket141-146; pin chunk_load(dimension,chunk:[i32;2],new)+chunk_unload present exit blocked(chunk_load) no status/ticket events spawn chunks load before server_started table must not reset there; deviation dispatch substitute no-arg cu chunks bylocation invocation-dimension nearest-first cap64 count header tracked-table+tick-deferred reply status filter/plain counts/byTicket NOT implemented (byTicket separately gated live loaded_chunks/full_status/tickets=form next slice). TDD red forwarded exit101 green39 (33+6 chunk parse/prune/reset/order/floor/format) second red/green joined chunks_reply burst diagnosis harness ctl messages newest-first HELP11 lines pushed first out newest-10 window now30. Package37582B e6eb3eec buildx2 identical before34110B b5ed713c ladder unit39 clippy0 fmt check0 fits made-for verify1/1 launcher forwarded EXIT:7 override local native-7ec3f5b-569672f18059 one counterfactual waiter starved~100min rotation. In-game default PASS EXIT:0 End header Chunks in minecraft:the_end:841 loaded showing nearest64 first0,0 then-1,0 0,-1 500,500 absent Nether first0,0 after100-chunk hop player1600.3 first100,100 0,0 absent latest back End first0,0 100,100 absent entitydata/find/remove callitemclear5->0 tp refusal unmoved tp10.0 70.0 10.0 unstuck10 72 10 CONTROL5->5 no Chunks-in reply COUNTERFACTUAL PASS EXIT:0 SELFTEST FAIL expected999,999 observed0,0 header841 EXIT:1 headless no vision attempts1-5 kept assertions never weakened. Gates skills PASS e2e both dirs0 check-slice0 verify1/1 report var/migration/slice-crashutilities-chunksbylocation.md gate evidence/crashutilities-chunksbylocation/gate.log MIT publishable yes Tier R compiles forwarded launcher override scoped-local logged.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "crashutilities-0.2.3.smod",
@@ -1363,7 +1363,7 @@
      "version": "0.2.3",
      "published": "2026-12-19",
      "changelog": "Multi-axis runs (corners): runtime::plan follows each tube state axis (Cell::Tube(Axis), first unvisited face of axis, jar TravelPathData/getConnectedFaces loop) instead of one straight line, and the exit follows last travel direction; lib reads axis booleans via LevelRef::block_property. In game L run arrives at x=207.5 z=9.0, control (corner removed) ends x=207.0 z=0.5 never reaching far entrance; default PASS + EXIT:0 and inverted SELFTEST FLIP FAIL + EXIT:1. Red 50430471585 (25 passed 1 failed exactly new corner test), green 50430950269: 27 tests, fmt/clippy 0 warnings, package x2 byte-identical 41,097 B sha256 f01e484d26a108e6708f7b4e428ecb75d5170d6064b796fca767596cb95b67c7, check/fits EXIT:0; 1 frame read-open.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "create_hypertube-0.2.3.smod",
@@ -1398,7 +1398,7 @@
      "version": "0.1.19",
      "published": "2026-12-17",
      "changelog": "Add the first machine, create_reborn:millstone: block entity with 4-slot container meshed from the side as a kinetic terminal, grinding 42 carried milling recipes while turning, insert/take by right-click, craft recipe and generated assets; speed=rev meshed read rpm=-32 class=rev, sugar_cane -> sugar.\n\nProven hosted in run 50285630657 at 7ec3f5b: 92 unit tests pass, fmt/clippy clean (0 warnings), two builds byte-identical, check/fits exit 0, default e2e PASS/EXIT:0 and inverted SELFTEST FAIL/EXIT:1. Package 111,088 B sha256 c98c3cddd61b66c8942783c4d3bfed8310885643fbfd6e3fc712b525df4ca00c.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "create_reborn-0.1.19.smod",
@@ -1437,7 +1437,7 @@
      "version": "0.2.8",
      "published": "2026-11-23",
      "changelog": "Slice 8, the festive wire and its spool: the jar's fourth wire kind, which carries copper's current rule and its own spool, with the iron wire carried as an item the reference registers but never lets you lay. The rules were read from the wire type rather than inferred from the names, and the surprise is worth recording: there is no per-kind loss rate at all in this release, so throughput belongs to the connector and the festive wire measures exactly one thousand a tick like copper. The low-current rule is not a field either: copper and festive are refused only between two large connectors, while a large and a small pair take any of the four. Proving the empty spool gives back the right kind found a defect of ours that had been shipping since the first version: the click that lays a wire wrote the changed spool back through an extract and insert, which loses a stack whose components differ, so one spool became three and the copper spool could not be used at all. The selection now belongs to the player rather than the item, and one spool makes one wire and returns exactly one empty spool. The second build check stays red for the reason established two slices ago.\n",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "createaddition-0.2.8.smod",
@@ -1472,7 +1472,7 @@
      "version": "0.1.17",
      "published": "2026-12-20",
      "changelog": "Iron and copper hulls: stonecutting recipes from minecraft:iron_block and minecraft:copper_block (c:storage_blocks/iron, c:storage_blocks/copper) plus the two hull blocks with all six facing states, survival drops, and vanilla stone control refusal; shaped hull twins stay blocked(parent-surface: c:plates/*) and the other four hull metals await create_reborn items. 45 tests, 0 warnings; hosted red 50649753022 (19 missing hull test symbols), green 50652892857 SHOT_GATE=PASS frames=10, default e2e PASS EXIT:0 and SELFTEST EXIT:1. Package built twice byte-identical (261,019 B, sha256 c72790ed64c3cbbefbf765caaba1b4cd1190bc36fd6a83ff91e4ade8deb13d65), check/fits EXIT:0; PNGs deleted.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "createdeco-0.1.17.smod",
@@ -1507,7 +1507,7 @@
      "version": "0.1.0",
      "published": "2026-12-16",
      "changelog": "Create Diesel Generators first slice 0.1.0 @7ec3f5b MIT rank0 (Tier G skipped no-repo at slice time local fallback released0.2.110 native-build; repo AdLf0208/createdieselgenerators created owner ruling after): gate licence MIT whole incl assets Modrinth ZM3tt6p1 jar mods.toml MIT upstream LICENSE plain no split assets regenerated anyway provenance 0/5 generated PNGs identical any of 265 jar textures jar e04eba6e licence-cache ledger-> licence0 dispatch0 registry 404 both guesses census 66 blockstates 138 recipes (34 shaped 53 Create-typed 49 CDG-machine) 3 engine tiers 5 fuels 0.05mB/t diesel normal96RPM/6144 strength tank1000mB LOAD-BEARING upstream engines output Create rotation only NO FE anywhere jar brief standalone-FE subset landed disclosed port-defined rate 10FE/tick 200FE/mB deviation1 no jar FE rate quoted parent create_reborn slice1 motor/shaft/cogwheel zero fluid/FE/diesel engine recipe/Create recipes/kinetic/pipe filling blocked(parent-surface) precise standalone binds pin BE/block_energy/block_fluids/tick/data readbacks. Landed diesel_engine furnace-template BE1000mB tank+100000FE buffer pickaxe/needs-iron tags (loot measured nothing without) diesel_bucket whole-bucket fill returns empty pure burn rules runtime /cdg engine|set readouts no recipe carried parent-blocked not faked TDD red4failed/2passed -> green6 clippy/fmt0. In-game PASS bucket fill empty1 burn identity dFE430/43ticks clamp exactly100000 unfuelled fe0 loot1 SELFTEST FAIL fe0=120 fe1=550 EXIT1 control unmodded PASS screenshot read-opened chat fe=100000 fuel_mb=997 rpm=96 engine block not clearly framed no visual claim sha in log PNG deleted check-e2e3/3. Package21857B 57953dc4 x2 identical deployed root version0.1.0 check0 verify1of1 gates slice0 (repin evidence assembled orchestrator-side from mirrored verdict excerpts) skills PASS cleanup clone11M export459M natives320Mx5 target deleted report var/migration/slice-createdieselgenerators-first.md FIRST PUBLICATION kind native-mod.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "createdieselgenerators-0.1.0.smod",
@@ -1542,7 +1542,7 @@
      "version": "0.1.7",
      "published": "2026-12-23",
      "changelog": "createnewage 0.1.7: re-cut to c666da0/4b21053b and basic_motor block half — recipe 6x iron nugget + magnetite_block + create_reborn:{andesite_casing,shaft} -> 1 basic_motor with pure rules/tests (54->59); place/readback facing=up and facing=north, pickaxe tag matches / axe does not, pickaxe loot 1 vs bare-hand drops {}, advancement grants and re-grants. Hosted green run 51446890655 (GitHub ubuntu-24.04): 59 tests, fmt/clippy EXIT:0 (0 warnings), package twice byte-identical 62,699 B sha256 d574b2d612b58e66deb6aec6dcf67708fc485bebf155d9f715990081e52f74d3, CHECK/FITS EXIT:0, default e2e PASS EXIT:0, inverted SELFTEST EXIT:1, 1 frame read-open/deleted, SHOT_GATE=PASS; red 51430543125 (54 passed/5 failed). Kinetic half stays blocked(parent-surface: create_reborn:kinetic_network_join: 0 horizon:kinetic providers / 0 with_mod_block_entity).\n",
-     "api": "native-1/c666da0ce8ba97d5542e9d321d40f9df10455e29/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.3",
      "file": {
       "name": "createnewage-0.1.7.smod",
@@ -1581,7 +1581,7 @@
      "version": "0.4.0",
      "published": "2026-11-19",
      "changelog": "Built with the exact-build SDK dd67b76 on the mod API only, with LICENSE and NOTICE in the package. Replaces the retired .hnmod.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "cropsloverain-0.4.0.smod",
@@ -1619,7 +1619,7 @@
      "version": "0.1.1",
      "published": "2026-12-26",
      "changelog": "Dark Mode Everywhere 0.1.1 — the enabled toggle and five-mode selector (client-ui / client tier, MIT, native-mod) on Horizon ee172b7b26ebc080a62d0914363e5e3c4de68c84 + horizon-mixins 4b21053b491513f3991272cca1898e39889de06c, game 26.4.1, launcher 0.2.123. Adds the jar's second en_us.json family: the `enabled` toggle (`config.darkmodeeverywhere.enabled`) and the mode selector for the five `gui.darkmodeeverywhere.*` modes (Dark, Light, Perfect Dark, Less Perfect Dark, Toasted Light). Both are registered client settings on Options > Mods (`enabled` toggle + `mode` choice, synced by `setting_changed` and `level_tick_post`) and exposed through the stamped client command surface (`register_client_commands` + `command`): `/darkmodeeverywhere status | mode <id> | enabled <true|false> | on | off`, with chat readbacks via `host.chat_line`. Pure runtime.rs holds the mode ids/indices/divisors, Settings overlay rule and command parser with 10 unit tests. 0 jar-derived asset bytes (no shader, lang, mixin or jar icon copied). Hosted proof run 51988731310: fmt EXIT:0, 10/10 tests passed, clippy 0 warnings, package build x2 byte-identical 11,169 B sha256 450f22d1b7fa5dd373c15087d0b319355d9275c044be65a2365d7bb29270e8b9, cargo horizon-mod check EXIT:0, fits EXIT:0, default e2e PASS + EXIT:0 (inventory panel mean luminance 139.77 unmodded control; default Dark 25.26 ratio 0.1807; mode light 139.80 ratio 1.0002 >= 0.90; mode dark restored 25.25 ratio 0.1807 < 0.25; enabled false 139.73 ratio 0.9997; enabled true 25.26 ratio 0.1807; toasted_light 0.6680; less_perfect_dark 0.3320; perfect_dark 0.0656; every chat reply asserted from ctl messages), inverted SELFTEST EXIT:1 (light mode panel is not darkened), SHOT_GATE=PASS frames=12 read-open PASS-VISUAL with PNGs deleted. TDD red run 51761584452: 4 passed, 4 failed, EXIT:101. Supersedes 0.1.0 (PR #4045 merged 2026-12-25).",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "darkmodeeverywhere-0.1.1.smod",
@@ -1660,7 +1660,7 @@
      "version": "0.2.0",
      "published": "2026-11-19",
      "changelog": "First publication, in the SDK format (mod API 0.2, Nightly 2026-11-18, Horizon dd67b76). Replaces the .hnmod 0.1.1 submission (#718), closed when the format was retired.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "data_exporter-0.2.0.smod",
@@ -1801,7 +1801,7 @@
      "version": "0.3.1",
      "published": "2026-11-22",
      "changelog": "Pinned to Nightly 2026-11-22 (2b77287) and Horizon Mixins e59da90, so it builds on that Nightly (a launcher there left 0.3.0 out). No change in the mod itself.",
-     "api": "native-1/2b77287de099c9316278ba7ac4d83590fdb7ef30/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "deepbore_quarry_native-0.3.1.smod",
@@ -1844,7 +1844,7 @@
      "version": "0.2.5",
      "published": "2026-12-15",
      "changelog": "DisEnchantingTable 0.2.5 remaining baked knobs @7ec3f5b hosted run49570181133 SUCCESS released0.2.110 native-build direct (RED49549364715 37passed1failed new knob test only -> ladder EXIT0x3 38passed): resets_repair_cost EXPRESSIBLE upstream DisEnchantingMenu96-97/AutomaticDisEnchantingProcess26-28 sets REPAIR_COST0 landed reader lone baked-constant strip_patch threaded live settings through finish; requires_experience EXPRESSIBLE DisEnchantingStrategy53-56 runtime::charge already honoured live settings parser-only; uses_points EXPRESSIBLE DisEnchantingMenu119-122 points-vs-levels deferred take carries Charge executes/refunds by console name in priced units (automatic+levels included) manual levels unchanged. Evidence levels charge level9->7 xp135->91 book sharpness3 uses_points=false cost2 live reload; points control cost2 xp133 level8 exactly2 points; free take cost0 xp0 level0 book produced requires_experience=false at 0xp; resets true repair_cost {} removal marker cleared false repair_cost7 kept both data get readbacks; automatic same run charge30 xp135->105 far table intact PASS E2E EXIT0; SELFTEST FAIL expected points charge2 xp135->133 observed level drop9->7 xp135->91 EXIT1 in-workflow inverted. No visual claim offscreen parsed only no screenshots. Package63538B bdf8df59 built x2 identical hosted proved check/fits0 gates slice0 e2e30strict0 verify1of1 skills PASS cleanup export274M native1006Mx2 target480K clones deleted remote unreachable recorded report var/migration/slice-disenchanting_table-knobs.md publishable yes Update fresh manual gh (#2328 merged checked, 0.2.4 not duplicated; 0.2.5 verified unused).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "disenchanting_table-0.2.5.smod",
@@ -1885,7 +1885,7 @@
      "version": "0.2.2",
      "published": "2026-11-24",
      "changelog": "Read the stack's own max-damage component before the item default; English slot labels and settings labels; regenerate uses.json for the new component handles.",
-     "api": "native-1/5ef7734fdd854add5efd6817178be3c988d8d050/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "durability-0.2.2.smod",
@@ -1926,7 +1926,7 @@
      "version": "0.2.2",
      "published": "2026-11-24",
      "changelog": "Migrate legacy index 3 to 2 on read so users who picked the old 20 FPS option keep the effective 10 FPS cap instead of silently falling to 1 FPS; align Cargo.toml version. No new SDK API uses.",
-     "api": "native-1/5ef7734fdd854add5efd6817178be3c988d8d050/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "dynamicfps-0.2.2.smod",
@@ -1964,7 +1964,7 @@
      "version": "0.1.17",
      "published": "2026-12-17",
      "changelog": "Add the mega crimson species: signal 30, growth 0.9, lowest-branch bound 10, tapering 0, crimson family and leaves, with an in-game cross-species differential (warped, crimson, mega_crimson).\n\nProven hosted in run 50268993199 at 7ec3f5b: 63 unit tests pass, fmt/clippy clean, two builds byte-identical, check/fits exit 0, default e2e PASS/EXIT:0 and inverted SELFTEST EXIT:1. Package 125,583 B sha256 ae51489d7a11e6f3d42d225a367dd47c158df8eac0ce484a660bb8952a375178.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "dynamictrees-0.1.17.smod",
@@ -2004,7 +2004,7 @@
      "version": "0.2.7",
      "published": "2026-12-19",
      "changelog": "Ejector menu data slots on the server: Ejector::menu_data() = [progress, energy/1000] (MENU_POWER_SCALE for the 16-bit wire slot), written to ModBlockEntityFields.data by the ejector tick and declared as data_slots: 2; /dysoncubeproject status reads data [bar, kFE]. Red 50298384915 (84 passed 1 failed), green 50419479702: 85 tests, fmt/clippy 0 warnings, package x2 byte-identical 97,070 B sha256 695d8d23b864c140dc6e64ce412c41328a9d145c657e8985042a16e903a01cd6, check/fits EXIT:0, e2e PASS + EXIT:0 with data slots [2,399] tracking bar 2->27 and buffer 399->398, inverted SELFTEST=menu-data FAIL + EXIT:1; 2 frames read-open.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "dysoncubeproject-0.2.7.smod",
@@ -2043,7 +2043,7 @@
      "version": "0.2.2",
      "published": "2026-11-21",
      "changelog": "Slice 2, the arrival view: the `facing` and `directional` states and the landing rule. A plain elevator keeps the player's yaw and pitch; a directional one turns them to the block's face and levels the pitch, which is upstream's own rule and was previously always passed through from the jump. Proven in game on the same block with only `directional` flipped: a plain ride lands at yaw 33 and pitch 40, and a directional ride at yaw 270 and pitch 0. This version also closes the parity rule's sharpest hole in the port: 32 recipe files had shipped and not one had ever been crafted, and a new phase crafts all 16 — the shaped white and the fifteen shapeless redyes — asserting each output and that its ingredients were consumed, with eight wool and no pearl as the control. Four harness facts are recorded: `ctl click-slot`/`screen`/`ui` need `--offscreen` and hang headless, `ctl state` puts the view under `.player.yaw`/`.pitch`, `ctl block` puts the state at `.state` and needs a tick after `setblock`, and a forwarded run can overwrite a fresh log with the far box's copy.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "elevatorid-0.2.2.smod",
@@ -2163,7 +2163,7 @@
      "version": "0.1.0-beta.2",
      "published": "2026-11-21",
      "changelog": "Cinematic beta with the full MIT notice in this standalone download.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "ender_undertow_cinematic-0.1.0-beta.2.smod",
@@ -2243,7 +2243,7 @@
      "version": "0.2.25",
      "published": "2026-12-24",
      "changelog": "enderstorage 0.2.25: ee172b7 re-cut and hosted re-proof of the crafted ender tank, ender pouch and pouch menu — the container declaration drops the removed ModContainer.facing field (world-fixed 27-slot store), and the carried ender_tank/ender_pouch shaped recipes are re-proved in a real crafting table (ingredients consumed, grid emptied, wrong-pattern controls empty, crafted pouch opens its 27-slot menu). Re-gated blocked(dye-pad-subhit-region) and blocked(cauldron-whole-level-fill); grid crafting carrying wool colours/recolour_recipe is unblocked at ee172b7 by prepare_item_craft_result. Hosted green runs 51605117321 plus named inversions 51610002844 (SELFTEST=crafttank) and 51625642298 (SELFTEST=craftpouch) on GitHub ubuntu-24.04: 93 tests, package 95,061 B sha256 dceadb3612495f4648821fcb1e3d981618879ec8891df98e05234b284058b40a, default e2e PASS EXIT:0, both named inversions EXIT:1, 68 frames read-open across the runs with sha256 hashes and verdict recorded, PNGs deleted.",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "enderstorage-0.2.25.smod",
@@ -2332,7 +2332,7 @@
      "version": "1.0.1",
      "published": "2026-11-21",
      "changelog": "Full 1:1 rebuild on the current SDK: the real upstream progress chain, the nine config entries as settings, and the crosshair layer replacement (the engine's own crosshair sequence with the chain's answer) in place of the render-crosshair redirect.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "enhanced_attack_indicator-1.0.1.smod",
@@ -2372,7 +2372,7 @@
      "version": "0.2.27",
      "published": "2026-12-22",
      "changelog": "Blazing starcore lava absorb (0.2.27): carry blazing_starcore_block; StarcoreLava block part neighbor_changed/tick_block drains connected lava via pure lava_absorb traversal (BFS radius 6 count 65) and swaps to blazing when >1 cell; e2e absorb/blazing mining/no-lava phases; 55 tests (+6 traversal +1 carry), red 50990845101 (48 passed / 7 failed), fmt-red 50992652905 fixed, green 50994021895 GitHub (fmt/clippy/package x2/CHECK/FITS EXIT:0, e2e PASS EXIT:0, SELFTEST FAIL EXIT:1, 2 frames read-open/deleted). Package sha256 395e4a4033808d10a66c8337cef82c903cb68aca559ea462d0044a8217bc759a.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "eternal_starlight-0.2.27.smod",
@@ -2412,7 +2412,7 @@
      "version": "0.6.1",
      "published": "2026-12-10",
      "changelog": "0.6.1: silk touch checks in the loot tables use 26.3's `minecraft:tool/can_silk_touch`, so salt ores drop salt rock and the cinnamon log its usual drop unless broken with silk touch; built for Horizon 11cd443.",
-     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "dependencies": [
       {
@@ -2457,7 +2457,7 @@
      "version": "0.1.2",
      "published": "2026-11-22",
      "changelog": "Slice 3, the solar boilers: a bronze and a steel boiler that turn water into steam only in daylight with a clear view of the sky, and that calcify as they work, losing efficiency until a wrench scrapes them clean. The steam question was the point of this slice and it is answered by measurement rather than assumption: the campaign's own parent port models steam as energy and registers no steam fluid, and a package may only declare a fluid in its own namespace, but the engine does offer a tank-only fluid declaration, so the boiler declares its own steam, fills a real tank with it, and a pipe drains it. That also corrects an earlier claim in this port that distilled water was blocked for want of a fluid registry. Proven in game with the ratio and the sky rule: sixteen millibuckets of steam per millibucket of water, four a tick at noon, three hundred and twenty drained back out by a pipe, the tank frozen for forty ticks when a block is placed above and running again when it is removed, and calcification at fifty percent halving the rate until an iron axe resets it. Two defects only the game found are recorded: one part type attached as both the block and the block-entity part makes the engine refuse the package, and this data set spells the axe tag differently from the loader's convention, so both spellings are accepted.\n",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "extended_industrialization-0.1.2.smod",
@@ -2496,7 +2496,7 @@
      "version": "0.2.2",
      "published": "2026-12-16",
      "changelog": "ExtraDisks 0.2.2 recut + block_drops contents carry @7ec3f5b Apache-2.0 rank0 dispatch0 OURS-on-main Update hosted run49784925180 SUCCESS route github override (Circle401 suspended recorded; red49771917550 breaker got contents instead of item EXIT1 baseline26 intact): gate gap6 block_drops route licence0 dispatch0 recut 0.2.2 pin0a875da retired clippy pin-breakage codec.rs as_chunks fixed. Landed broken storage block item carries minecraft:block_entity_data placing restores clamped1048576 empty nothing give-to-breaker removed no duplication. Evidence ladder29 clippy/fmt0 e2e PASS carried line ExtradisksStorage 100|stone empty inversion absent clamp1048576 SELFTEST FAIL got1048576 EXIT1. Package40405B f119ab09 x2 byte-identical version0.2.2 inside check0 fits made-for0 verify1of1 gates slice0 e2e8ok skills0 verify0 no frames headless.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "extradisks-0.2.2.smod",
@@ -2582,7 +2582,7 @@
      "version": "0.5.1",
      "published": "2026-11-19",
      "changelog": "Installed alone, 0.5.0 lost the stove, cooking pot, skillet and iron knife recipes and a few foods: they name c item tags that only other mods define. 0.5.1 defines them, and its biome tags' c references are optional.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "farmersdelight-0.5.1.smod",
@@ -2623,7 +2623,7 @@
      "version": "0.1.1",
      "published": "2026-12-15",
      "changelog": "Off by default (switch it on in Options > Mods) and a multiplayer warning on the page. Pinned to Horizon 8c40222 and Horizon Mixins e59da90.",
-     "api": "native-1/8c402229c92778294e2a729623355f8427372a3c/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "fastleafdecay-0.1.1.smod",
@@ -2710,7 +2710,7 @@
      "version": "0.2.34",
      "published": "2026-12-20",
      "changelog": "Device menu surface: every device and controller declares one-slot block container with content menu type fluxnetworks:device_menu; DeviceMenuPart::menu_slot_rules governs cell (menu_cell_limit: mod items engine limit, others 0); block entity part lays out screen and right_click_block opens it via Player::open_menu; 137 tests, 0 warnings; hosted red 50634996961 (four E0425 menu_cell_limit), green 50667664286 SHOT_GATE=PASS frames=19 default e2e PASS EXIT:0 and SELFTEST=menu-surface 50672625190 EXIT:1. Package built twice byte-identical (233,010 B, sha256 bf90ecc2e37413de0df50b4c0ffdfeabcb66b34d1e181105c33eb812a1094309), check/fits EXIT:0; PNGs deleted.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "fluxnetworks-0.2.34.smod",
@@ -2751,7 +2751,7 @@
      "version": "2.0.3",
      "published": "2026-12-25",
      "changelog": "For Minecraft 26.4.1, pinned to ee172b7b26ebc080a62d0914363e5e3c4de68c84. Settings, defaults and code are unchanged from 2.0.2.",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "fog_control-2.0.3.smod",
@@ -2835,7 +2835,7 @@
      "version": "0.2.18",
      "published": "2026-12-17",
      "changelog": "Add the multi-tank fluid drawers (fluid_1/2/4, tanks 32,000/16,000/8,000 mB): FLUID_BLOCKS carries fluid_1/2/4, block paths join DRAWER_PATHS, fluid_menu_data reports total capacity, content/recipes/lang/creative/pickaxe tag and multi-tank e2e phase with fluid2 SELFTEST; fluid_2 reads 1000/16000 water, generator 16000/16000, control empty.\n\nProven hosted in run 50288391585 and named SELFTEST=fluid2 FAIL/EXIT:1 at 7ec3f5b: 102 unit tests pass, fmt/clippy clean, two builds byte-identical, check/fits exit 0, default e2e PASS/EXIT:0. Package 273,386 B sha256 38afff7b2768e34a8b618a7743b6b2b7e7e1ff91efbf3fa9d718de1b774f51b8.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "functionalstorage-0.2.18.smod",
@@ -2878,7 +2878,7 @@
      "version": "0.1.0",
      "published": "2026-12-03",
      "changelog": "First release: player ragdoll physics for Horizon, written from scratch in Rust. Server-authoritative simulation with client-side rendering, ragdolls that keep their armour and held items, collision with the world and with fluids, and a right-click grab-and-drag interaction that the server can switch off.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "galaxy_physics-0.1.0.smod",
@@ -2917,7 +2917,7 @@
      "version": "0.2.27",
      "published": "2026-12-20",
      "changelog": "gates_defeated statistic and finish_gateway advancement trigger: registered custom stat minecraft.custom:gateways.gates_defeated, trigger criterion hooks and completion box 2x3 inflated 10 + leash_range; 118 tests, 0 warnings; hosted run 50549888272 SHOT_GATE=PASS frames=13, default e2e PASS EXIT:0 (objective created on custom stat, gates_defeated 0->1, e2e_finish_gateway 0->1) and SELFTEST EXIT:1. Package built twice byte-identical (99,361 B, sha256 e7e13b51a248a2b2027115b7ac0665421b283ab234977b12ae8657f01bdf6fa1), check/fits EXIT:0; PNGs deleted.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "gateways-0.2.27.smod",
@@ -2956,7 +2956,7 @@
      "version": "0.2.8",
      "published": "2026-12-16",
      "changelog": "Glassential 0.2.8 one-way + tinted one-way glass @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49788499638 SUCCESS route github (Circle401 sanctioned GH override; red49734902911 setblock one_way_glass failed baseline42): gate REPIN-AUDIT#8 verbatim renderer PRESENT block_entity_submit native_draw_cube framedblocks precedent decision production BE renderer static model empty+particle mimic first side sprite collision blocked #44 short-quote last block family licence0 dispatch0 main0.2.5-at-gate merged-by-publish 0.2.8 unused. Product oneway.rs implemented from RED tests placement Direction.orderedByNearest ordering vanilla face parsing mimic refusal camera-side cull both blocks declared opaque_face6 default north ENTITYBLOCK_ANIMATED occludes:false glass/tinted templates empty static model glass particle upstream item models recipes silk loot tags functional tab lang tooltip glue OneWay BlockPart+BlockEntityPart placement default block-item disguise face+mimic one-way refused empty-hand re-aim Mimic update tag sync BE submit cube mimic on opaque face camera culling far side. Evidence red -> accepted 49788499638 success east mimic patch 34 9 7 west through-glass 55 63 55 never mimic Mimic red_wool read back SELFTEST FAIL east centre not cyan-dominant RGB 71 12 16 EXIT1 whole scenario PASS EXIT0 unit49 fmt/clippy0. Three measured findings fixed cube units texels16, centre sample on crosshair, mimic face camera culling double-sided. Package620166B b45ef690 x2 byte-identical version0.2.8 pin7ec3f5b check0 fits made-for0. Gates slice strict0 e2e24/24 skills PASS verify1of1. Cleanup shot PNGs hashes notes tmp hmod shot dirs target800M deleted kept delivered hmod SDK evidence mirrored runs.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "glassential-0.2.8.smod",
@@ -3039,7 +3039,7 @@
      "version": "0.2.3",
      "published": "2026-12-17",
      "changelog": "GMut 0.2.3 keybind slice @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update main0.2.2: keybind implemented 18 unit tests manifest 0.2.3; respawn adopted tree finish-only diagnosed run 49900253585 harness seeded horizon-mods.txt in HORIZON_HOME while game runs in SCRATCH fixed one line tools/e2e.sh. Green GH run 49912312537 ROUTE_DECISION backend=github kind=full fmt/clippy/test/native0 18 passed e2e PASS EXIT:0 phase K press->off shift+press->ultra no-unit Hold the unit first. inverted SELFTEST FAIL the mode is low expected high EXIT:1. CI: backend=github (ROUTE_DECISION backend=github kind=full); single backend: no other backend tried. Visual: screenshots read-open 1 frame sha256 541e4ed5 verdict PASS-visual PNG deleted (HUD gmut held mode=ultra info line unit hotbar no flight). Package 23,933 B sha 5dc434b7 15 entries x2 byte-identical deployed check/fits0 verify-sdk 1/1; gates slice strict0 e2e strict skills PASS vision PASS ci PASS. Audit-closed at pin (no workable gap; blocked no-mekasuit/ctl-hover).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "gmut-0.2.3.smod",
@@ -3132,7 +3132,7 @@
      "version": "1.0.0",
      "published": "2026-12-15",
      "changelog": "Initial release with six mining modes, configurable limits and optimized mining. Built for Horizon 7ec3f5b and Mixins e59da90.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "horizon_ultimine-1.0.0.smod",
@@ -3171,7 +3171,7 @@
      "version": "0.2.67",
      "published": "2026-12-25",
      "changelog": "hostilenetworks 0.2.67: the winter_wolf host model family — adds the sixty-fifth data model hostilenetworks:winter_wolf (sim cost 1024, Prediction Matrix input, twilight_prediction x1 base drop, one carried twilightforest:arctic_fur x16 row consumed writing nothing), with all gates green on hosted run 51682293354 (GitHub ubuntu-24.04; fmt/clippy/95 tests/package x2 byte-identical/check/fits/e2e PASS/SELFTEST EXIT:1/SHOT_GATE=PASS); package 91,048 B sha256 c6265ef1412af126abcbff8ec47f1ba10d59ea824679adc7519438eb8ec2f70c, 1 frame read-open against parsed assertions with sha256 and verdict recorded, PNGs deleted. Full slice record in ports/hostilenetworks/notes.md and var/migration/slice-hostilenetworks-hy4.md.",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "hostilenetworks-0.2.67.smod",
@@ -3214,7 +3214,7 @@
      "version": "0.2.1",
      "published": "2026-11-09",
      "changelog": "First release: player and elytra movement checks disabled per world",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "imfast-0.2.1.smod",
@@ -3253,7 +3253,7 @@
      "version": "0.2.52",
      "published": "2026-12-21",
      "changelog": "Sludge Refiner: fill-only 8,000 mB sludge tank, 15-slot output, 10,000 FE buffer at 40 FE/tick on the shared 100-tick bar; a completion needs 500 mB, draws one item from the industrialforegoing:sludge tag, inserts it only when the output has room, then drains exactly 500 mB. Implemented the two remaining pure methods in src/sludge.rs; 927 tests, 0 clippy warnings; hosted fmt red 50720247490, TDD red 50721593660 (915 passed 12 failed at sludge todo!()), green 50750274748 SHOT_GATE=PASS frames=1 (read-open/deleted), default e2e PASS EXIT:0, inverted SELFTEST=sludge FAIL EXIT:1 (the 500 mB an operation drains is 0, expected 1). Package built twice byte-identical (884,125 B, sha256 3001f8dcf2e9879b58a30f3644f2ddbaea26d11963b20419fed92ddd555a06f8), check/fits EXIT:0.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "industrialforegoing-0.2.52.smod",
@@ -3291,7 +3291,7 @@
      "version": "0.2.7",
      "published": "2026-12-16",
      "changelog": "IndustrialForegoingSouls 0.2.7 recut @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49778998127 SUCCESS route github (Circle suspended; template native-build refuses port without parent run49771238218 so test-branch workflow carries staged two-mod bundle step manual template fallback documented + e2e-hosted.sh): gate notes §1.9 licence0 dispatch0 precheck3 main entry0.2.6..0.2.0 so0.2.7 unused no open PR repo exists no prior runs. Recut manifest0a875da retired repin-port --bump patch 0.2.7 at pin+e59da909 four blocked families re-measured all still blocked comparator surge block-entity surge entity waterlogged interface grep cites no Rust changed. Evidence ladder green 60 tests fmt clippy0 pair built1of2/2of2 package0 CHECK0 FITS0 e2e PASS EXIT0 inverted SELFTEST FAIL EXIT1. Package122021B c40d0cfe 65entries no packed lock x2 CMP-IDENTICAL verify1of1. Gates slice problems0 e2e22/22 skills PASS content OK57 files. Cleanup target128K scratch240K clone1.3M. Next surge block-entity acceleration gated tick_block_entity.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "dependencies": [
       {
@@ -3337,7 +3337,7 @@
      "version": "0.1.7",
      "published": "2026-12-21",
      "changelog": "MPA shaped craft recipe proven in game: jar pattern ADA/CSC/ADA glyph counts A 4, D 2, C 2, S 1 (brief's 3 casings/1 processing unit disagrees with jar and assembler row; artefact wins); new test + data machines/multi_processing_array/craft.json; craft_check.py recipe-driven MPA + /data get entity; e2e leg O both recipes both inversions. In game jar's mpa pattern -> {\"count\": 1, \"item\": \"industrialization_overdrive:multi_processing_array\", \"slot\": 200}; inventory slot 0b MPA + slot 4b stick; ingredients consumed grid empty; one D swapped for stick -> null; inverted SELFTEST=craft FAIL EXIT:1. Red hosted 50826008575 (missing craft.json compile error EXIT:101); green 50829900607 and final 50836246219 (47 passed 0 failed, clippy 0 warnings, package x2 identical 71,647 B, CHECK/FITS EXIT:0, e2e PASS EXIT:0, SHOT_GATE=PASS 3 frames read-open/deleted). Package sha256 b94c77b09c374588cd1272095fc000904b16d255790d1c9a2362c6d56ee991d5.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "dependencies": [
       {
@@ -3385,7 +3385,7 @@
      "version": "0.2.14",
      "published": "2026-12-18",
      "changelog": "- Settings screen's target button: a second button beside the blocking one draws `Target: auto` / `Target: <side>` from menu data slot 1, cycles the saved target through the game's six sides and clears back to the adjacency scan via the server menu-button path; the target key is removed from the saved compound when cleared.\n- Engine/glue: `SETTINGS_TARGET`, `SETTINGS_TARGET_BUTTON`, `target_label`/`target_cycle`/`target_code`/`target_from_code`, `Layout.settings_target`, `cycle_saved_target`; menu `data_slots: 2`.\n- Hosted TDD: red runs 50143323446 (in-game `FAIL: M the target button advances the saved side ... target west`, `EXIT:1`) and 50148480943 (unit `EXIT:101`, 18 errors naming the missing surface); green final run 50167586240 (`backend=github kind=full runner_label=ubuntu-24.04`) SUCCESS: 102 passed, fmt/clippy/native-build `EXIT:0`, e2e PASS `EXIT:0`, inverted `SELFTEST=1` `FAIL: M selftest: expected the old target ... target east (selftest, must fail)` `EXIT:1`.\n- Delivered package 0.2.14: 83,116 B, sha256 `2570e05d...`, built twice byte-identical (`BUILD_CMP=identical`), check/fits `EXIT:0`; gates check-slice strict0, e2e 22/22, skills notes/vision/ci, verify-sdk-package 1/1; 2 frames read-open, verdicts recorded, PNGs deleted.\n- Next slice: comparator output (`analog_output` hook).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "integratedcrafting-0.2.14.smod",
@@ -3424,7 +3424,7 @@
      "version": "0.2.26",
      "published": "2026-12-20",
      "changelog": "Other channels adopted across a join: Channels struct + adopt_network_channels and Fluids::merge; pass adopts store, fluids, network_energy and player records on root then clears other holders, fake player shared guest merged as first non-empty never summed; 98 tests, 0 warnings; hosted red 50669619535 (15 compile errors on new Channels), green 50671345382 SHOT_GATE=PASS frames=6 (read-open/deleted), default e2e PASS EXIT:0 (far network 1000 mB/5000 FE; root reads 13 items/1000 mB/5000 FE; survives break; refill 1000/2000 stays separate) and SELFTEST B EXIT:1. Package built twice byte-identical (139,376 B, sha256 74409353b23262ecb4915985d016e36117ee4251d0c5725c4d776091368214a3), check/fits EXIT:0.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "integratedtunnels-0.2.26.smod",
@@ -3462,7 +3462,7 @@
      "version": "0.1.10",
      "published": "2026-12-25",
      "changelog": "invtweaks 0.1.10: selftest-marker and /OTHER grid proof slice at the ee172b7 pin (game 26.4.1, mixins 4b21053b), no Rust product code change (src/lib.rs and src/runtime.rs byte-identical to 0.1.9; 61 tests; 0 clippy warnings); the 0.1.10 package now also packs LICENSE-NOTICE.md (the 0.1.9 archive was packed on the temporary moreoverlays override repo and omitted it). Harness: every one of the ten e2e families now prints the compacted `(selftest: must fail); (selftest, must fail)` marker from its inverted assertion and accepts SELFTEST=1 or SELFTEST=<family>; a new FAMILY=other-grid leg proves the vertical /OTHER grid order (D9-A1v -> apple slot 35, stone slot 26, 9/10 empty) and the /OTHER condense destination (D9-A1: 18+30 stone -> slot 35 = 48) with an unmodded control; FAMILY=all matrix mode runs all ten families in one hosted run. Hosted red 51685520579 (inverted leg failed without the compacted marker -> workflow failure), single-family greens 51687669430 (sort), 51691616007 (other-grid), 51695294529 (quickstack), final green 51710234148 (FAMILY=all, SELFTEST_NAME=1: fmt EXIT:0, clippy 0 warnings, 61 tests, package x2 byte-identical, check/fits ee172b7 made for, default+control PASS/EXIT:0 on all 10 families, inverted matrix EXIT:1 with FAIL ... ((selftest: must fail); (selftest, must fail)) on all 10, SHOT_GATE=PASS 10 frames read-open, verdict recorded, PNGs deleted); package 35,772 B sha256 2bb784b2f931ef686edfa4c057b8b9d0aea82dee86305c80c419969ddc6bbe85, verify-sdk-package 1/1. Full slice record in ports/invtweaks/notes.md and var/migration/slice-invtweaks-hy4.md.",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "invtweaks-0.1.10.smod",
@@ -3501,7 +3501,7 @@
      "version": "0.2.30",
      "published": "2026-12-22",
      "changelog": "Rainbow generator multi-furnace check (0.2.30): FurnaceList attachment/codec, rainbow scan/ready/split/generating rules, placed/destroyed tracking, rainbow_tick + push_rainbow; in-game million rainbow=true target energy 600000->1000000 over 16 ticks, breaking silver turns rainbow=false; 108 tests (+5); red 50937152411 (99 passed 5 failed EXIT:101); green 50966391490 GitHub (fmt/clippy EXIT:0, 108 passed, 0 warnings, package x2 identical 359,563 B CHECK/FITS EXIT:0, e2e PASS EXIT:0, SELFTEST FAIL EXIT:1, 10 frames read-open/deleted). Jar rainbow_generation=50,000 FE/t split among targets. Package sha256 39c538201eb442f821dabe9c202235699d881d3a5a61271a772a26c8b24ebcfa.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "ironfurnaces-0.2.30.smod",
@@ -3540,7 +3540,7 @@
      "version": "0.2.7",
      "published": "2026-12-15",
      "changelog": "IronJetpacks 0.2.7 fmt+hover TierG blockers fixed + forced recut @7ec3f5b released0.2.110: gate pin assumption wrong manifest still11cd443 released build EXIT:5 pin-vs-nightly refusal flipped pin identity gate/proof src untouched gate; fmt format-only forwarded check EXIT:1 five hunks runtime447/1274/1285/1306/1333 identical hosted49450746494 pin-independent; hover harness sampling not product gatex2 run1 hoverfwd vy_min-0.2667 PASS key-hover-0.4534 FAIL run2 hover-0.5400 FAIL distributions hosted min-0.4544 median-0.0751 gate1 hover-0.3741/-0.1543 hoverfwd-0.2667/-0.1169 key-0.4534/-0.1466 gate2 hover-0.5400/-0.2255 derivation iron speedHoverSlow0.075 ModJetpacks30 PlayerTickHandler31,65-66 port min(motion_y+accel,-0.075) every tick fuel drains sampled client vy lags push-sync gravity single-sample spikes next >=-0.33 exact target-0.0750167 recurs 3of6 windows crossed old bound three legs. Fixes fmt scoped-local leased cargo fmt runtime763f5cf0->4e8c0da8 lib unchanged whitespace-only hover harness vy_median fall_sample/horiz_window assert median>-0.45 AND vy_min>-0.75 bound unchanged floor ~9 unsynced gravity ticks worst legit-0.5400 dead hover crosses1-2 samples -1.02 control no product change. Bump yes bytes beyond version: old-pin build failed both placements signed SDK404 check-slice INCOMPLETE recut manifest7ec3f5b version0.2.7 unused GitLab only0.2.1/0.2.3... (agent verified unused) package72493B 1cebfda9 118 entries buildx2 identical before33762B-era0.2.6 95d8f35c. Proofx2 released0.2.110 direct override unset forwarded EXPORT_BUILD_EXIT:7 Nightly-not-7ec scoped-local licensed proof1 PASS hover vy_min-0.2258 median-0.225792 hoverfwd same proof2 PASS hover vy_min-0.44191 median-0.155069 hoverfwd-0.35691/-0.0958659 key-hover median-0.193496 SELFTEST FAIL wood_jetpack id wood!=copper EXIT:1 screenshot read-opened worn jetpack yellow bar agrees7 GUI px no visual velocity legs. Ladder local-pipeline OVERALL PASS unit57 clippy/fmt/check/fits remote verify PASS manual buildx2 identical pipeline build-cmp vacuous layout recorded gates e2e41/41 strict0 check-slice PASS skills PASS verify1/1 report var/migration/slice-ironjetpacks-fmthover.md dispatch-gate EXIT:0 MIT ours-on-main publishable yes Tier R compiles forwarded e2e local Tier L.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "ironjetpacks-0.2.7.smod",
@@ -3580,7 +3580,7 @@
      "version": "0.2.2",
      "published": "2026-11-24",
      "changelog": "Read the stack's own max-stack-size and max-damage components before the item defaults; English settings labels; regenerate uses.json for the new component handles.",
-     "api": "native-1/5ef7734fdd854add5efd6817178be3c988d8d050/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "itemtooltip-0.2.2.smod",
@@ -3619,7 +3619,7 @@
      "version": "0.2.6",
      "published": "2026-12-16",
      "changelog": "JustDireThings 0.2.6 ferricore base tools @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49775631898 SUCCESS route github (Circle suspended GH core89; RED49770940686 Unknown recipe ferricore_pickaxe got None craft_check failed EXIT1; intermediate49773674921 harness NBT probe defect fixed parsed max_damage): gate licence0 dispatch0 manifest at pin no recut main0.2.5 #2390 merged 0.2.6 unused repo resolved. Carry ferricore pickaxe/axe/shovel/hoe/sword+bow on vanilla templates GooTier.FERRICORE 500 uses speed7 +2.5 damage enchant15 iron incorrect tag ingot repair per-tool attack bow250 jar recipes 26.3 models minus code overrides c:tools tag slices abilities blocked(ability-system) no Rust 27 baseline. Evidence e2e PASS EXIT0 SELFTEST EXIT1. Package72028B 5e7ae02e x2 byte-identical version0.2.6 check/uses green fits refused locally releases list environment stated. Gates slice0 e2e11strict0 skills PASS cleanup PNGs hashes notes target1.1G deleted. Next ferricore armour.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "justdirethings-0.2.6.smod",
@@ -3713,7 +3713,7 @@
      "version": "0.1.21",
      "published": "2026-12-20",
      "changelog": "Title box Enter focus move: EditField enum + enter_focus_target rule, Screen::{field_of,widget_of}, submit_field moves focus from title to icon field (title unchanged, icon= applied, notice=iconed <key>); 79 tests, 0 warnings; hosted runs 50606761560/50608308111 SHOT_GATE=PASS frames=34 (17+17), default e2e PASS EXIT:0 (title field Enter leaves title unchanged icon stone notice added; icon field Enter sets icon diamond notice iconed) and SELFTEST=enterfocus EXIT:1. Package built twice byte-identical (66,332 B, sha256 e7090ba61b459a6a7849d732a3bf7af759a5ff9c9afb7509390266cdb354db66), check/fits EXIT:0; PNGs deleted.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "keybindbundles-0.1.21.smod",
@@ -3758,7 +3758,7 @@
      "published": "2026-12-28",
      "changelog": "Initial Fieldwork release for Horizon 26.3.",
      "api": "0.2",
-     "side": "server",
+     "side": "both",
      "capabilities": [
       "registries"
      ],
@@ -3805,7 +3805,7 @@
      "published": "2026-12-28",
      "changelog": "Initial Fieldwork release for Horizon 26.3.",
      "api": "0.2",
-     "side": "server",
+     "side": "both",
      "capabilities": [
       "registries"
      ],
@@ -3851,7 +3851,7 @@
      "version": "0.3.3",
      "published": "2026-12-29",
      "changelog": "Built-in animated 16 px sprigs and varied canopies for amber, blush and rowan trees. No extra resource pack needed. Terrain and block IDs are unchanged.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "kotost_highlands-0.3.3.smod",
@@ -3896,7 +3896,7 @@
      "version": "0.2.0",
      "published": "2026-12-28",
      "changelog": "Initial Fieldwork release for Horizon 26.3.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "kotost_keepsakes-0.2.0.smod",
@@ -3989,7 +3989,7 @@
      "version": "0.2.1",
      "published": "2026-12-28",
      "changelog": "Initial Fieldwork release for Horizon 26.3.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "kotost_mill-0.2.1.smod",
@@ -4027,7 +4027,7 @@
      "version": "0.2.1",
      "published": "2026-12-29",
      "changelog": "Restore multiplayer inventory slots, expand item pricing and save pending payouts on clean shutdown.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "kotost_roulette-0.2.1.smod",
@@ -4070,7 +4070,7 @@
      "version": "0.2.0",
      "published": "2026-12-28",
      "changelog": "Initial Fieldwork release for Horizon 26.3.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "kotost_satchel-0.2.0.smod",
@@ -4150,7 +4150,7 @@
      "version": "0.0.3",
      "published": "2026-12-16",
      "changelog": "Support the December 13 Horizon Nightly (7ec3f5b); retain the previous build as a separate download.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "kungfukitty-0.0.3.smod",
@@ -4189,7 +4189,7 @@
      "version": "0.2.6",
      "published": "2026-12-16",
      "changelog": "LaserBridges 0.2.6 off-hand dye clicks + ITEM_USED @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49724415543 SUCCESS route github/full (RED49715173644 49p/3f not-yet-implemented dye hand EXIT101; attempts fmt/clippy scoreboard spelling double-dye2->0 phaseP settle waits kept) released0.2.110: gate Next-slice verbatim offhand dye second try licence0 dispatch0 manifest0.2.5 8a934b48 86877B no recut PR #2489 OPEN-at-gate merged-by-publish main0.2.3 0.2.6 unused upstream per-hand handleUseItemOn consume1 creative-noop award ITEM_USED set COLOR main-first off-second pin other-hand inventory_slots40 writeback player_award_stat Used present separately. Landed runtime DyeHand+dye_hand precedence 3 tests lib both-hands resolution clicked stack+inventory dye only clicked hand event (both fire measured twice-dye fix) consumption dyed-hand slot ITEM_USED every dye e2e phaseS scoreboard used:red_dye delta offhand2->1 SELFTEST=7 flip. Evidence unit52 fmt/clippy/native0 PASS offhand count2->1 scoreboard has1 lbused 0->1 color14 stick-offhand changed:false colour0 EXIT0 SELFTEST EXIT1 screenshot read-opened red plate crosshair 39982 red px sha aaea8d07 PNG deleted manifest retained. Package88040B ead302c4 x2 identical deployed root 0.2.6 check/fits0 gates slice0 e2e14strict0 verify1of1 skills PASS cleanup PNG target deleted report var/migration/slice-laserbridges-offhanddye.md publishable yes Update fresh manual gh (#2489 MERGED checked).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "laserbridges-0.2.6.smod",
@@ -4229,7 +4229,7 @@
      "version": "0.2.11",
      "published": "2026-12-16",
      "changelog": "LaserIO 0.2.11 allow/deny inversion @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update main0.2.10 no recut: FilterMode Allow/Deny + SideFilter runtime.rs (upstream accepts_stack semantics BaseFilter.java:74-75 BaseCardCache.java:43,90,215-251), deny_<face> saved beside filter_<face>, /laserio deny <pos> <side> on|off, readout deny, applied to extract scan insert acceptance sensor scan and stock pull (stocker refuses deny); upstream Direwolf20-MC/LaserIO 4d278a63. TDD red Circle ladder 0dc4d182 EXIT:101 21x E0433 cannot find type SideFilter/FilterMode 38 baseline intact -> green 41 passed (38+3); hosted Circle e8405205 pipeline 59 success ROUTE_DECISION backend=circle kind=full (spend-Circle-first) fmt/clippy/unit0 package0 e2e PASS EXIT:0 phase X after deny source stone 0 source dirt 20 target stone 20 target dirt 0 after allow target stone 20 target dirt 1, inverted SELFTEST_DENY FAIL allow filter moved dirt EXIT:1. Package 69,102 B sha d95a165c x2 byte-identical deployed check/fits0 53 entries; gates slice strict0 e2e24/24 strict skills PASS. No screenshots headless. Incident: notes.md restored byte-exactly after bad splice and re-gated. Next overclockers gap5.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "laserio-0.2.11.smod",
@@ -4267,7 +4267,7 @@
      "version": "0.2.24",
      "published": "2026-12-22",
      "changelog": "Sticky notes and note-board data family (0.2.24): 16 sticky note items + recipes, note save/name/keep-through-edit/remove, note-only board naming, logic-array travel, floppy phase consumes note item, second removal and unknown colour refused; 157 tests (+9, red 51001437890 148 passed/9 failed at todo!, green 51025657167 GitHub; fmt/clippy/package x2 433,768 B/CHECK/FITS EXIT:0, e2e PASS EXIT:0, SELFTEST FAIL EXIT:1, 21 frames read-open/deleted). Package sha256 439e36eddfe04a16de6ac8ab18424c514bb78b7f462b4055340edd8bc71cd391.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "little_big_redstone-0.2.24.smod",
@@ -4312,7 +4312,7 @@
      "version": "2.0.2",
      "published": "2026-12-21",
      "changelog": "Built for Nightly 2026-12-20 c666da0, where launcher 0.2.111 left 2.0.1 out. The code is unchanged; it uses only the mod API, so it keeps working on later Nightlies where nothing it uses changed.",
-     "api": "native-1/c666da0ce8ba97d5542e9d321d40f9df10455e29/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "living_camera-2.0.2.smod",
@@ -4359,7 +4359,7 @@
      "version": "1.0.2",
      "published": "2026-12-07",
      "changelog": "Built for Nightly 2026-12-06 11cd443; it uses only the mod API, so it keeps working on later Nightlies where nothing it uses changed. No other changes.",
-     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "macro_keys-1.0.2.smod",
@@ -4586,7 +4586,7 @@
      "version": "0.2.1",
      "published": "2026-11-10",
      "changelog": "First release",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "measurements-0.2.1.smod",
@@ -4631,7 +4631,7 @@
      "version": "0.2.52",
      "published": "2026-12-16",
      "changelog": "Mekanism 0.2.52 slice 53 redstone control modes on Metallurgic Infuser @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update main0.2.51 no recut: infuser tick lands gate after saved reads before energy-slot drain infuse draw and process tick; red Circle pipeline 8 FAIL mekanism:metallurgic_infuser should be configurable 230 passed 1 failed EXIT:101; Circle green attempt killed by 10-min no-output limit mid-e2e recorded -> GH override run 49846418971 SUCCESS: 231 passed 0 failed fmt/clippy/native build/package build 0, all 24 bounded legs PASS; new leg frozen window byte-identical in high mode neighbour tank untouched disabled differential exact 200-tick row 10,000 FE alloy out neighbour emptied inverted SELFTEST=metalred fails with observed window. Package 419,061 B sha 0caee0eb 615 entries x2 byte-identical deployed check/fits0 verify-sdk 1/1; gates slice strict0 e2e352/352 strict skills PASS. Next redstone modes extended to Digital Miner.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "mekanism-0.2.52.smod",
@@ -4669,7 +4669,7 @@
      "version": "0.2.7",
      "published": "2026-12-23",
      "changelog": "c666da0 re-cut and hosted proof of mekanismcovers: manifest pin moved to c666da0/4b21053b with harness on launcher 0.2.114/prepared 26.3; appearance family stays blocked(block_appearance) with exact re-measurement (no appearance hook for foreign blocks; set_shapes/update_shape/light_emission/block_entity_submit are own-block-only), package fixes (nested pair Cargo.toml, SELFTEST marker, no packed Cargo.lock). Hosted green run 51376310329 (GitHub): 19 tests, fmt/clippy EXIT:0, package built twice byte-identical 36,573 B, CHECK/FITS EXIT:0, e2e PASS EXIT:0, SELFTEST EXIT:1, 1 frame read-open/deleted, SHOT_GATE=PASS. Package sha256 7e1ba42bb7a0d907dd0cd1732051a491825e285b8fe3487d0fc340c4581f54e6.\n",
-     "api": "native-1/c666da0ce8ba97d5542e9d321d40f9df10455e29/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.3",
      "dependencies": [
       {
@@ -4718,7 +4718,7 @@
      "version": "0.2.17",
      "published": "2026-12-17",
      "changelog": "Add the fission reactor port's output modes: heated coolant and waste out of fission_reactor_port, with the mode property and its tank read/write paths.\n\nProven hosted in run 50216429973 at 7ec3f5b: 162 unit tests pass, clippy 0 warnings, fmt clean, two builds byte-identical, check/fits exit 0, default e2e PASS/EXIT:0 and inverted SELFTEST=port FAIL/EXIT:1. Package 251,597 B sha256 4d16908de2dd1fc6c38e0d4f26cbac5c6caec34d3e1eea7d7e446f7a6cb44418.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "mekanismgenerators-0.2.17.smod",
@@ -4764,7 +4764,7 @@
      "version": "0.2.9",
      "published": "2026-12-24",
      "changelog": "mekanismtools 0.2.9: ee172b7 re-cut (game 26.4.1) plus Gap 2 / shield plate / shield pose / EMI alias re-gate — manifest and harness paths moved to ee172b7/0.2.123/26.4.1, e2e break phases hardened with a bounded break_ready setup retry, and all blocked rows re-gated as blocked(parent-symbol: mekanism:ingot_<metal>, no shield plate texture route, held_use_pose shield flag, no recipe-viewer alias/defaults registration) with fresh ee172b7 citations. Hosted green run 51610282437 (GitHub ubuntu-24.04, head aa8f5217): 19 tests, package 391,620 B sha256 12a80b8dc18d25d2009f5cee1a051fe274aa84ba085918d96ecb61c188cc8365, default e2e PASS EXIT:0 (72/72 items and break timings), inverted SELFTEST EXIT:1, SHOT_GATE=PASS with 6 frames read-open against parsed shield assertions, sha256 hashes and verdict recorded, PNGs deleted.",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "mekanismtools-0.2.9.smod",
@@ -4803,7 +4803,7 @@
      "version": "0.2.7",
      "published": "2026-12-19",
      "changelog": "Silver furnace chain: four cooking recipes (silver ore/raw silver -> ingot_silver x1, smelting and blasting) carried in 26.3 dialect via carry_silver.py (53 files, 0 problems). In game furnace/blast furnace at 0,64,12 and 2,64,12 with silver ore, 18,64,12 and 20,64,12 with raw silver each consume input and output mekmm:ingot_silver x1; default PASS + EXIT:0, inverted SELFTEST=smelt EXIT:1. Red 50437579764 failed at first furnace leg input not consumed; green 50438704392: 46 tests, clippy 0 warnings, package x2 byte-identical 80,143 B sha256 5d078a952a7152244b6ab3ade9c6337d629c8c70884b2e0d6197feb15148000c, check/fits EXIT:0.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "mekmm-0.2.7.smod",
@@ -4937,7 +4937,7 @@
      "version": "0.2.12",
      "published": "2026-12-15",
      "changelog": "MiningGadgets 0.2.12 settings controls subset @7ec3f5b hosted run49581275246 SUCCESS route github/full GHcore88 (TDD red 66/3, 4 failed runs L lava race x3 inactive assert now water+charge lava echoed, west-seal aim block): gate upstream settings semantics cited open route Size cycle toggle packets silk/fortune side-disable; standalone held-item settings screen blocked(screen_click block_entity scope) no item-scoped screen part pin, controls bound table screen stated deviation; beam-range slider size-mode visuals precision volume freeze-delay no port components not bound. Landed settings controls table screen: evidence ladder69 e2e PASS EXIT0 Size press quoted info exact range3of3 upgrades size_1 at10000FE no range/upgrade command sent in leg, 3x3 shot 9air 9cobblestone buffer8200, wrap range1of3, fortune square upgrades size_1, fortune_1 (off) per-block200, U/T/N/M/L/K/J/I/A-H+control green same run, SELFTEST FAIL buffer8200 expected8100 EXIT1. Screenshots exported read-opened deleted protocol: settings.png dc61002d toggle row+Size button, filterscreen 5ed61a04, modtablemenu bc4be8f3 agree parsed asserts PNGs removed752K manifest kept. Package170065B 5a14b5ae 181entries gates slice0 e2e54strict0 skills PASS cleanup target795M+PNGs details slice-mininggadgets-settings.md publishable yes Update appended retained #2342 if open else fresh manual gh (state checked OPEN head0.2.11 title at publish; registry main only0.2.1, 0.2.12 unused).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "mininggadgets-0.2.12.smod",
@@ -4977,7 +4977,7 @@
      "version": "0.2.62",
      "published": "2026-12-22",
      "changelog": "Tag/list-ingredient smelting rows on the bronze furnace (0.2.62): LoadedSmelting.inputs carries the resolved candidate set; furnace_rows_to_add expands one row per member (multi-member ids recipe#member), carried MI rows still win; smelts oak_log -> 1 charcoal and iron_pickaxe -> 1 iron nugget at 20,000 FE with readout 16000/20000 FE (1600 EU, 1600/2000 mB steam), progress 0/1000, inputs consumed. 238 tests; red 50933243372 (E0560 EXIT:101, plus fmt-only 50932139044); green 50934571566 (fmt/clippy EXIT:0, 238 passed, 0 warnings, package x2 identical 1,624,203 B, CHECK/FITS EXIT:0, e2e PASS EXIT:0, inverted SELFTEST EXIT:1, 12 frames read-open/deleted); family inversion 50943093794 SELFTEST=furnace FAIL EXIT:1. Package sha256 a6ca9f6849c0614235754c6fb8276621dce2f73a3c77646fbbbf3933c9b536f1.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "modern_industrialization-0.2.62.smod",
@@ -5016,7 +5016,7 @@
      "version": "0.2.1",
      "published": "2026-12-11",
      "changelog": "Recut from retired pin 0b14f8a to Horizon 11cd443 (repin-port.sh --bump patch; runtime.rs byte-identical, no Rust change forced — the respawn inspected the prior agent's repin/ladder artifacts, kept the valid ones, reran only the stale/missing legs, and finished the slice). First in-game run at this pin, closing the no-in-game-run gap: both kill paths proven in both harness modes — MODE=default: first-kill vanilla egg only (66/kills=1/0 heads), natural kill (player-sourced /damage -> Dying -> tick_death removal) places the port egg at height 67 above the stone marker with kills=2 and 0 heads, third kill after state reset places no egg (kills=1); CONTROL_GAME leg in the same log places no second-kill egg unmodded. MODE=head: fresh dragon_wall_head[facing=south] on kills 1 (/kill), 2 (natural) and 3 (/kill after reset, no egg), head cell cleared between kills. SELFTEST=1 ends FAIL/EXIT:1. Root causes found by the failing legs and recorded (sourceless /damage applies nothing at this pin — `by @s` restores the natural path; Server-config root is the game cwd config/; state file lives under cwd saves/; lantern marker not counted by the returned height, stone marker used) — all attempts preserved unedited in evidence. Ladder at Horizon 11cd443: 21 unit tests pass, clippy/fmt clean, check + fits green, package built twice byte-identical with no packed Cargo.lock.",
-     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "moredragoneggs-0.2.1.smod",
@@ -5054,7 +5054,7 @@
      "version": "0.1.16",
      "published": "2026-12-20",
      "changelog": "Number renderer's own cell set: iterates unclamped hrange box (169 cells vs scanner clamped 156), sturdy top face and non-full cell requirements, draws when block light nonzero or scanner cached cell; 98 tests, 0 warnings; hosted red 50609555368 (93 passed 5 failed), green 50621409728 SHOT_GATE=PASS frames=110 (4 read-open/deleted), default e2e PASS EXIT:0 (number scan cells=169 vs 156, cached dark zero=79 red=2939, lit glyphs 79->158 red 3953) and SELFTEST EXIT:1. Package built twice byte-identical (59,227 B, sha256 2a1e160659acefdde982d766e35aec47cb90bba6cb299c03c9babf3a6b1130aa), check/fits EXIT:0.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "moreoverlays-0.1.16.smod",
@@ -5093,7 +5093,7 @@
      "version": "0.2.5",
      "published": "2026-12-17",
      "changelog": "Pulse gate 2-tick clear as a saved scheduled block tick: runtime PULSE_CLEAR_DELAY = PULSE_DURATION + 1 and pulse_clear_delay(stored_b, world_b) only rising edge schedules plus test; removed PulseTick/pulse_tick; support neighbor_changed schedules clear on pulse gate rising edge (world_input_b), new PulseClearPart::tick_block drops powered keeps input_b marks tick handled, removed clearing map clear_due_pulses eviction; e2e pulse sampling reads gate and lamp; persistence phase at 2000,64,0 arm B + teleport 512 away assert loaded:false then input_b=true,powered=false after return with no-unload and stone controls; 84 tests. In game away read block air loaded false then morered:pulse_gate[facing=down,input_b=true,powered=false,rotation=0] lamp lit=false; default PASS + EXIT:0, inverted SELFTEST=1 FAIL EXIT:1 naming expected lit=true got minecraft:redstone_lamp lit=false. Red in game 50428910562 against 0.2.4 FAIL expected state contain input_b=true,powered=false got powered=true EXIT:1; red unit 50431695620 E0425 cannot find pulse_clear_delay; green 50483103335 re-proved 50486821082: 84 passed, clippy 0 warnings, package x2 byte-identical 240,392 B sha256 a51234a7ee9e70305981674e31c5edd7bd7e4bc1c23c34f0300eb32645f870a3, check/fits EXIT:0.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "morered-0.2.5.smod",
@@ -5171,7 +5171,7 @@
      "version": "0.2.13",
      "published": "2026-12-20",
      "changelog": "Item tint sources: register_item_tint_sources + item_tint_source hooks, runtime item_tint rules, two shared bucket layers replacing six per-tier icons, composite molten-bucket item definitions, farmland item definition names our source; 49 tests, 0 warnings; hosted red 50630102033 (45 passed 4 failed), green 50643681387 SHOT_GATE=PASS frames=10 (1 new read-open/deleted), default e2e PASS EXIT:0 (farmland item + molten buckets tinted by sources; swapped-tint counterfactual rejected) and SELFTEST EXIT:1. Package built twice byte-identical (223,858 B, sha256 9e564902a348ae136c686228e852c7ff181f11adb392cea6fd4d9e96b37f2606), check/fits EXIT:0.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "mysticalagradditions-0.2.13.smod",
@@ -5213,7 +5213,7 @@
      "version": "0.2.41",
      "published": "2026-12-23",
      "changelog": "Inferium material chain: inferium_block, inferium_ingot_block, inferium_gemstone_block plus gemstone/nugget items with 3x3 storage/uncraft, nugget recraft/uncraft and shard-ring crafts (47 generated content files: blocks/items/models, loot tables, 9 recipes, tags); hosted green run 51342290056 (GitHub): 17 tests, fmt/clippy clean, package built twice byte-identical 340,313 B, CHECK/FITS EXIT:0, e2e PASS EXIT:0 (each block drops exactly 1 of itself; storage/uncraft/gemstone/nugget and empty controls), SELFTEST EXIT:1, 34 frames read-open/deleted, SHOT_GATE=PASS. Package sha256 6a6dd8b4bbeae413cba23bcbe645fd38dbf53f78e2c6bba288f5ca1da6499284.\n",
-     "api": "native-1/c666da0ce8ba97d5542e9d321d40f9df10455e29/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.3",
      "file": {
       "name": "mysticalagriculture-0.2.41.smod",
@@ -5253,7 +5253,7 @@
      "version": "0.2.0",
      "published": "2026-11-22",
      "changelog": "First registry release. Built with the exact-build SDK dd67b76 on the mod API only, with LICENSE and NOTICE in the package.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "mythicupgrades-0.2.0.smod",
@@ -5292,7 +5292,7 @@
      "version": "0.2.17",
      "published": "2026-12-13",
      "changelog": "Natures Aura 0.2.17 anger drain-spot effect: gate re-derived at pin 11cd443 — AngerEffect 41.10 read in full (spot<0, radius-50 area at most 0, dist=min(|area|/50000,75) refused <10, 100 ticks, each NeutralMob in inflated box targets nearest player within 25). Pin surfaces present: MobRef::set_target (traced to pin Mob.setTarget side effects, creative/spectator refused), box scan, nearest-player manual via server_players(). instanceof NeutralMob = blocked(no-neutralmob-class-test) (no public symbol) — carried as six vanilla species by entity id (pin persistent_anger list + bee; oak-sapling precedent), recorded deviation. Two readback facts probed before asserting: save key is angry_at not AngryAt, and a Who::Player target saves as offline_uuid Player (ints -1608632253,-450807400,-1786055591,-2146546415 computed independently from MD5), not joined account UUID. BUILD_LOCAL=1 only scoped local check/fits pair as explosion slice; all other cargo forwarded; e2e legs local through leased step e2e. TDD red exit 101 (29 errors) to green 72 passed (was 68), fmt/clippy clean. Proved in game phase V same run A-V: wolf inside -2500000 spot box (area -1500000 dist 30) at poll 13 angry_at ints exactly -1608632253,-450807400,-1786055591,-2146546415; control wolf 100 east spot 0 Found no elements matching angry_at; area -1500000 conserved. Default PASS EXIT:0; SELFTEST=effect-anger FAIL EXIT:1; SELFTEST=1 FAIL EXIT:1; CONTROL=1 differential then PASS EXIT:0. First V run honestly red (v4 mob UUID at poll 35 kept) — probe identified player-reference value and wolf-goal race; harness-only fix, no asserted threshold changed. Canonical logs re-read after every leg (pull-back trap checked; canonical sdk logs restored from anger-lint and re-verified). Package built check/fits Made for 11cd443 verify 1/1. Gates check-slice exit 0 e2e logs 9/9 and 20/20 exit 0 skills exit 0 data-shape tree+package exit 0.",
-     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "naturesaura-0.2.17.smod",
@@ -5335,7 +5335,7 @@
      "version": "0.1.0",
      "published": "2026-12-11",
      "changelog": "First release: zoom, third-person distance, detached camera (off by default), two custom perspectives, cinematic camera, movement smoothing, and an in-game settings panel (K) with live preview. A native mod on the portable mod API (no mixins, no internals); tested on Nightly 2026-12-06 (11cd443).",
-     "api": "native-1/f1bb66f353cf67f2aa4665293fc75c8d91186fc7/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "navis_camera-0.1.0.smod",
@@ -5377,7 +5377,7 @@
      "version": "0.1.0",
      "published": "2026-12-11",
      "changelog": "First release. A native mod on the portable mod API (no mixins, no internals), so the launcher compiles it against the build you play; tested on Nightly 2026-12-06 (11cd443).",
-     "api": "native-1/f1bb66f353cf67f2aa4665293fc75c8d91186fc7/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "navis_hotbar_keys-0.1.0.smod",
@@ -5421,7 +5421,7 @@
      "version": "0.2.1",
      "published": "2026-12-11",
      "changelog": "First listed version. A native mod on the portable mod API (no mixins, no internals), so the launcher compiles it against the build you play; tested on Nightly 2026-12-06 (11cd443).",
-     "api": "native-1/f1bb66f353cf67f2aa4665293fc75c8d91186fc7/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "navis_shulker_tooltips-0.2.1.smod",
@@ -5465,7 +5465,7 @@
      "version": "0.1.0",
      "published": "2026-12-12",
      "changelog": "First release: proximity voice with Simple Voice Chat 2.6 and 2.7 servers; push to talk, voice activation, whisper, mute and deafen; directional voices; settings panel (J) with mic meter and device choice. Tested on Nightly 2026-12-06 (11cd443).",
-     "api": "native-1/f1bb66f353cf67f2aa4665293fc75c8d91186fc7/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "navis_voice_chat-0.1.0.smod",
@@ -5505,7 +5505,7 @@
      "version": "0.2.25",
      "published": "2026-12-20",
      "changelog": "Spikes recipe + block: 13th RECIPES row (iron bars -> neovitae:spikes, 500 LP, minTier 1, 100 ticks), carried block declaration (end-rod template six-way facing, per-face shapes/collisions, hardness 2/blast 5), blockstate/models/texture/lang/creative tab; 100 tests, 0 warnings; hosted run 50586662991 SHOT_GATE=PASS frames=12, default e2e PASS EXIT:0 (AG apprentice ring slot spikes x1 lp 0; weak altar tier 0 progress 0 iron_bars remains; block placed/read back) and SELFTEST=AG EXIT:1. Package built twice byte-identical (195,994 B, sha256 41494db54d6de1ffeb3fb9389ef63fd5a0f3a951a1e709077ac55c6e1f40e1be), check/fits EXIT:0; PNGs deleted.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "neovitae-0.2.25.smod",
@@ -5586,7 +5586,7 @@
      "version": "0.4.0",
      "published": "2026-11-19",
      "changelog": "One native package with the code and the content, built with the exact-build SDK dd67b76 on the mod API only. Replaces the content-only entry and the retired .hnmod.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "obsidianequipmentrework-0.4.0.smod",
@@ -5625,7 +5625,7 @@
      "version": "0.2.28",
      "published": "2026-12-18",
      "changelog": "- Slice 27: the `minecraft:saplings` block-tag cross-reference — the jar's `data/minecraft/tags/block/saplings.json` plus the two `data/occultism/tags/block/saplings/*.json` block views carried byte-identically; a measured consumer exists at this pin (vanilla `washed_away_by_fluids` reads `#minecraft:saplings` from `horizon-world/src/level/fluids.rs:467`).\n- Hosted TDD: red run 50158929166 (`100 passed; 1 failed`, `EXIT:101`, missing tag file); green run 50167808336 (`backend=github kind=full`): 101 passed, clippy/fmt clean, package x2 `BUILD_CMP=identical`, check/fits `EXIT:0`, full sweep PASS `EXIT:0` (A..AL), inverted `SELFTEST=saplingswashed` `FAIL` `EXIT:1`.\n- In game phase AL: flowing water washes both mod saplings away like a vanilla oak sapling while stone and otherstone are kept; `execute if block` proves the mod saplings are in `#minecraft:saplings` and the mod tags.\n- Delivered package 0.2.28: 368,019 B, sha256 `57983d4f...`, 734 entries; gates check-slice strict0, check-e2e-logs 30/30, skills notes/vision/ci, verify-sdk-package 1/1; headless, no frames, no visual claim.\n- Next slice: re-gate the standing blocked families (familiar slots/ring, Third Eye) at the next pin; the item `minecraft:saplings` view stays consumer-less.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "occultism-0.2.28.smod",
@@ -5714,7 +5714,7 @@
      "version": "0.2.64",
      "published": "2026-12-23",
      "changelog": "Player chestplate charging (0.2.64): a hunter-fitted Enderic Laser arm firing at a player inserts the 128 FE firing into their worn exo chestplate instead of hurting them (transferPowerBehavior); arm pays only when chestplate took energy; exo chestplate carried with 5,000,000 FE buffer (10,000 in/out). In game worn chestplate stored FE read 0 before a 1,280-FE window and exactly 1,280 after; 325 tests, TDD red 50994573429 (323 passed/2 failed at todo!), greens 51019614519 and final 51040441231 GitHub (fmt/clippy/package x2 667,263 B/CHECK/FITS EXIT:0, e2e PASS EXIT:0, SELFTEST=chestplate FAIL EXIT:1, 8 frames read-open/deleted). Package sha256 2473e3e4aec4d311a441df845794c4a08f603f00afcc70702a43c3603491103f.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "oritech-0.2.64.smod",
@@ -5752,7 +5752,7 @@
      "version": "0.1.4",
      "published": "2026-12-25",
      "changelog": "overloadedarmorbar 0.1.4: proves the two previously unrun in-game legs on the delivered bytes at pin ee172b7 (game 26.4.1). (1) Changed tier colour in the drawn frame: `/oab config showEmptyArmorIcons=true alwaysShowArmorBar=true colorValues=#FFFFFF,#00FF00,#FFC747,#27FFE3,#00FF00,#7F00FF` writes the client config, `/oab hud` reports `primary=#00FF00`, and the armor-green.png frame reads green=720 pixels with orange=0 (baseline green=0 on the default palette); SELFTEST=1 expecting the orange row to remain ends EXIT:1. (2) External client-toml reload: writing `$SCRATCH/game/config/overloadedarmorbar-client.toml` behind the port's back (no `/oab` call) with flags on and the default palette, then waiting past the 1 s poll, gives `/oab hud` `empty=5 emptydraw=5` and raises the armor_empty pixel count 9 -> 999, while a same-text rewrite control keeps `emptydraw=0` and 9 pixels; SELFTEST=1 inverts the reload and ends EXIT:1. Unmodded control has no `/oab` readback and 0 orange/green/empty pixels. 22 unit tests, clippy 0 warnings, fmt EXIT:0. Package built twice byte-identical: overloadedarmorbar.hmod 18,011 B, sha256 eac5577d70d2f797f90d3b0c4f8b3eb19844beda91ee8722218abf5c5512f4f1; CHECK/FITS EXIT:0 (ee172b7 made for); hosted GitHub run 51707004191 default e2e PASS EXIT:0, inverted SELFTEST EXIT:1, SHOT_GATE=PASS with 9 frames read-open against parsed assertions, sha256 recorded, PNGs deleted. The package also refreshes README.md to the 0.1.4 ee172b7 hosted state; no Rust logic changed (config_reloading -> config::loaded and health_hud -> config::snapshot already existed; a unit rule pins the external toml text to empty=5/emptydraw=5 and flags-off emptydraw=0).",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "overloadedarmorbar-0.1.4.smod",
@@ -5791,7 +5791,7 @@
      "version": "1.0.0",
      "published": "2026-11-21",
      "changelog": "Mod API 0.2 rebuild: the native mod_api Hooks impl replaces the runtime splice; nine settings and the ping key wired on api 0.2; registry-only Cargo.lock; launcher-validated manifest and assets",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "ping_wheel-1.0.0.smod",
@@ -5830,7 +5830,7 @@
      "version": "0.2.14",
      "published": "2026-12-15",
      "changelog": "PocketStorage 0.2.14 quick-move IN corrected non-voiding MIT rank0 @7ec3f5b: gate tail Next slice quoted B250/255 shift64 B+5 remainder59 title A identical SELFTEST flip licence0 dispatch0 queue5/5+1 forwarded upstream PSUContainer123-134 insertItemSlotless(true,true) PSUItemHandler matching-top-up then first-empty allowVoid void102 networkSlotClick97-111 OUT route0.2.13 landed OUT runtime595 lib rollback/title 52base invariant deposited+remainder=clicked exact never void matching then first-empty GitLab API0.2.14 unused. Landed pure quick_move_in_plan/QuickMoveIn runtime non-plain/unit/zero/full Nothing no cursor condition vanilla unit_quick_move_in glue mode1 Player extract planned deposited insert-refused back refused write returns stack title refresh TDD red101 GREEN55 drag/clone/throw not carried recover blocked(no world unit registry) untouched. Evidence pipeline freeze OVERALL PASS unit55 remote wrapper quoting error scoped-local retry PASS both logged GH run49527874270 FAILED cursor-park harness kept fix run49529675286 SUCCESS a70c2a9 ladder0 released refused hosted calls unknown asset runner-built retry e2e quickmovein PASS deposited5 B250to255 loose-5 title1of8kinds255items left59 same slot A byte-identical full slot nothing64 SELFTEST FAIL expected1254 actual255 EXIT1 mirrored run-49529675286 run3 cosmetic only API403 unobservable not relied acceptance run2 identical bytes. Local vision pre-stub forwarded127 scoped-local released0.2.110 build0 leased PASS EXIT0 title255 B250to255 remainder59 loose-5 A identical full differential phaseR/OUT green screenshot in-leg read-opened title255 unit cobble64cap hotbar59 cursor empty agrees. Package63302B 40dedb59 gates slice0 e2e78strict0 skills0 verify0 cleanup local274M+native1007M remote274M same-tag deleted report var/migration/slice-pocketstorage-quickmovein.md publishable yes Update (0.2.13 #2299 publisher appends).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "pocketstorage-0.2.14.smod",
@@ -5868,8 +5868,7 @@
     {
      "version": "0.5.1",
      "published": "2026-11-24",
-     "api": "0.2",
-     "side": "both",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "preferredgamerules-0.5.1.smod",
@@ -5951,7 +5950,7 @@
      "version": "1.2.1",
      "published": "2026-11-19",
      "changelog": "Rebuilt on the f00125f native-mod API: hooks wired (music, client_attack_target, client_tick_pre, command); the sounds.json index sits at assets/pvp_music/sounds.json where the game reads it",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "pvp_music-1.2.1.smod",
@@ -5990,7 +5989,7 @@
      "version": "0.2.10",
      "published": "2026-12-17",
      "changelog": "RangedPumps 0.2.10 carried-content locale parity @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update main0.2.8 (0.2.9 on PR #2687): eight upstream lang files zh_cn tr_tr ru_ru pt_br ko_kr it_it hu_hu fr_fr carried byte-identical beside en_us version 0.2.9->0.2.10 no Rust change; tools/e2e.sh phase P L offscreen launch runs lang:zh_cn pre-written scratch options.txt hotbar name ink bounding box measured zh_cn vs en_us reference after synchronous options-set lang en_us must narrow missing file renders Pump fallback can fail. TDD red GH run 49933587849 ROUTE_DECISION backend=github kind=full hotbar name ink width zh_cn=46 en_us=46 FAIL zh_cn name ink width 46 not narrower than en_us 46 zh_cn.json missing or not loaded EXIT:1; green GH run 49986444277 f74637e SUCCESS ROUTE_DECISION backend=github kind=full GH core95 unit 33 passed0 fmt/clippy0 default e2e hotbar name ink width zh_cn=12 en_us=48 gauge empty=0 half=420 full=3611 stone-control=0 PASS EXIT:0 inverted SELFTEST selftest must fail FAIL pump spent energy 400 FE left of 500 assertion alive EXIT:1. CI: backend=github (ROUTE_DECISION backend=github kind=full run=49986444277); single backend: no other backend tried. Visual: headless (model cannot read images; frames programmatically checked zh ink12 px vs en48 px sha256 recorded PNGs deleted), no frames, no visual claim. Package 37,927 B sha 28ab647b2dacd02a0ff177c45c456c0a245ae89dc78def7f6af445eb8bc104f2 0.2.10 x2 byte-identical deployed check/fits0 verify-sdk 1/1; gates slice strict0 e2e95 logs strict skills PASS vision PASS ci PASS. Next no behaviour family remains open: repin re-verification at next campaign pin (audit+full ladder+A-P re-proof on new bytes); capacity row re-checked only when pin moves.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "rangedpumps-0.2.10.smod",
@@ -6029,7 +6028,7 @@
      "version": "0.2.23",
      "published": "2026-12-22",
      "changelog": "Track dynamic drop count (0.2.23): runtime drop_count(shape) one redstone per wire; support REDSTONE_KEY + block_drops hook raises a track's redstone stack to the wire count and leaves every other block alone; e2e survival exact counts straight 2, corner 2, T 3, cross 4, stub 1 from break reply and inventory pickup, stone differential (cobblestone), SELFTEST_TRACK_DROPS; 87 tests (+1, red 51015548236 5 E0425, intermediates 51016532352/51020218005, green 51029730879 GitHub; fmt/clippy/package x2 121,391 B/CHECK/FITS EXIT:0, e2e PASS EXIT:0, SELFTEST FAIL EXIT:1, 4 frames read-open/deleted). Package sha256 4dee13aa0c38516e5d5684114e74e7be9f8c834d20d08941f7fd5006b01cef4a.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "redstonepen-0.2.23.smod",
@@ -6071,7 +6070,7 @@
      "version": "0.2.2",
      "published": "2026-12-17",
      "changelog": "- Top-up at 7ec3f5b (0.2.2): re-gated parent refinedstorage 0.2.28 — `#refinedstorage:crafting_grids` present, but `network_bound` absent (0 hits parent/SDK) and parent crafting menu is block-right-click-only with no item-reachable id → recorded `blocked(network_bound)` + `blocked(crafting-grid menu id)`; no inert grid scaffolded.\n- Forced re-cut: recorded pin 11cd443 has no signed SDK (404), so re-cut via `repin-port.sh --bump patch` to 7ec3f5b (version 0.2.1→0.2.2 and horizon pin only; mixins unchanged; `src/runtime.rs` untouched byte-identical `0aa2460a…`).\n- Hosted evidence (test branch): 50143966491 (Groundbox) ladder failure on old pin; 50145933988 (GitHub) e2e PASS `EXIT:0` + SELFTEST `EXIT:1` but job red due missing template marker fixed in tools/e2e.sh (not packed); 50152876785 (Groundbox) green; final 50155178448 (GitHub) green after README sync to branch: 13 tests, fmt/clippy0, package x2 `BUILD_CMP=identical`, check/fits0 (`7ec3f5b made for`), e2e PASS `EXIT:0`, inverted SELFTEST `EXIT:1`; released launcher 0.2.110, native-7ec3f5b-db03396362c2.\n- Package 0.2.2: 29,799 B, sha256 `86f8f8d0d686b984d39cffda7b4f48c6efcdd208414a1c030bcc35efcbbf5a00`, 37 entries, no packed Cargo.lock; verify-sdk-package 1/1; all gates exit 0.\n- Next slice remains gated on `blocked(network_bound)` + `blocked(crafting-grid menu id)`; re-grep at parent updates.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "refinedstorage_quartz_arsenal-0.2.2.smod",
@@ -6109,7 +6108,7 @@
      "version": "0.1.11",
      "published": "2026-12-21",
      "changelog": "Network Energizer recipe carried: refinedtypes:network_energizer from 8 copper blocks around refinedstorage:interface (parent now declares it); carried recipe table 108 of 108 crafts in game, control network_energizer with minecraft:dirt for minecraft:copper_block -> None x0, unknown id refused. Red hosted 50783929572 (36 passed 2 failed EXIT:101: missing network_energizer.json and count 107 vs 108; earlier fmt-only red 50782008938); green 50785406539 (38 passed 0 failed, clippy 0 warnings, package x2 identical 303,210 B, CHECK/FITS EXIT:0, e2e PASS EXIT:0, SELFTEST FAIL EXIT:1, SHOT_GATE=PASS 16 frames read-open/deleted). Package sha256 c42428c553dc7affdc0e8bc95fc7f00dddb05c2bc4608bf8e250f90d7250d013.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "refinedtypes-0.1.11.smod",
@@ -6189,7 +6188,7 @@
      "version": "0.2.5",
      "published": "2026-12-20",
      "changelog": "tr_tr translation: carried assets/repeatable_trial_vaults/lang/tr_tr.json and extended carried-lang unit test; 16 tests, 0 warnings; hosted run 50549980924 SHOT_GATE=PASS frames=16, default e2e PASS EXIT:0 (options-set lang tr_tr hover gold Sınama Zindanlarını Sıfırlar vs en_us Can Reset Trial Vaults; pt_br retained) and SELFTEST EXIT:1 (18 inversions). Package built twice byte-identical (14,887 B, sha256 2335f3840c832a55bd22330a7b424ac3bf1a75b35058f15683c9de0ff6c54980), check/fits EXIT:0; PNGs deleted.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "repeatable_trial_vaults-0.2.5.smod",
@@ -6228,7 +6227,7 @@
      "version": "0.2.3",
      "published": "2026-11-21",
      "changelog": "Slice 2, the sweep is every entity rather than only mobs. Upstream pulls everything the host can move — dropped items, arrows, boats, minecarts, experience orbs — and the port's filter was a leftover from the retired hook that moved only mobs. The exclusion is now a player, whose client owns its motion, and the per-cell budget covers every kind. Proven in game with a differential on the same lane: a powered attractor pulls a dropped item from 3.5 blocks to 1.125 and an experience orb from 5.5 to 1.25, while both unpowered controls stay at their starting distance to four decimals. This version also fixes a defect in the port's own shipped data: both mover loot tables named a component from a library this package does not carry, so a real pickaxe break copied nothing and the block dropped nothing at all — the modifier is gone and a break now drops one block with a pickaxe and one by hand, with vanilla stone as the differential. One pin limitation is recorded rather than papered over: the needs-stone-tool tag has no tier gate at this pin, so a wooden pickaxe still drops the block. Every carried recipe is now crafted from the delivered package's own JSON, with ingredients consumed and the grid left empty.",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "restrictions-0.2.3.smod",
@@ -6267,7 +6266,7 @@
      "version": "0.2.5",
      "published": "2026-12-13",
      "changelog": "RFToolsBase 0.2.5 filter_module finish-only adoption complete: adopted inspected not redone filtermodule-gate/gate.log runtime filter rules+5tests FilterItem glue sneak-capture chest plain-use read view rftoolsbase:filter component filter content phase M skeleton 0.2.5 bump no production fix needed adopted code passed once harness correct. Redone/fixed full ladder fresh e2e legs adopted logs were 0.2.4-era phase M never run five harness defects each red log kept e2e-red-*.log chest clicks west face 14/16-high shape defeats up aim chest z=-13 inside arena floor z=-16 player fell past plain chest read empty-handed container slots parse300+ title Text array plain-use/control teleport beside targets control reuses measured empty slot open_table one retry SELFTEST run1 flaked L table open two stale packed doc lines README count lib.rs 14 tests CONTENT.md slice-4 fixed pre-ladder hence sha differs adopted on-disk ede32f0a 67441B. Ladder forwarded test31 passed was26 clippy0 fmt clean buildx2 CMP identical check exit0 fits forwarded failed twice GitHub403 remotely scoped-local after logged failure Made for 11cd443 verify-package1/1 e2e forwarded failed exact GAME-not-carried precedent e2e-forwarded.log scoped-local launcher native-11cd443-a74a819fe84a PASS A-M EXIT:0. Proved in game craft filter_modulex1 hopper/iron/paper/redstone all0 chest before parsed diamondx3 emeraldx5 diamondx2 slots300-302 capture title parsed exact Mode:Whitelist(2entries) slots [{300,diamond,1},{301,emerald,1}] capture line exact Filter captured Mode:Whitelist: minecraft:diamond x5, minecraft:emerald x5 component held stack parsed merged counts plain use reopens title/slots exact chest unchanged exact empty-hand sneak control Chest screen not filter view stored filter+chest parsed unchanged exact L smartwrench same run green north->east numbers exact stone control vision filter-screen.png opened read titled container diamond slot0 emerald slot1 matching parsed SELFTEST=1 FAIL filter_module pattern crafted x1 assertion alive EXIT:1. Gates check-slice exit0 e2e logs19/19 and7/7 exit0 skills PASS fresh logs notes filter section coverage changelog0.2.5 blocked rows stand no-neighbour-energy-read wrench-mode-component no-open-book-handle tablet editable GUI/tags/NBT/block-capture recorded gaps not faked. Final package67438B e1a4ffac 86 entries runtime in package=tree.",
-     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "rftoolsbase-0.2.5.smod",
@@ -6307,7 +6306,7 @@
      "version": "0.2.2",
      "published": "2026-11-21",
      "changelog": "Slice 2, the two carried recipes, which were dead data: the builder and its shape card both used the 1.21.1 `{\"item\": …}` / `{\"tag\": …}` ingredient form, which 26.3 rejects at load, so the game logged `invalid ingredient` for every key and the grid sat full with an empty result — the mod could not be crafted at all. Both files now use bare item ids and `#tag` strings, with patterns, results and ids untouched, and the port gains a data guard that fails on the old shape. Proven in game: the shape card and the builder both craft with their ingredients consumed and the grid emptied, two wrong-ingredient controls return nothing, the game log has no `invalid ingredient` line, and a broken builder drops itself once.\n",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "rftoolsbuilder-0.2.2.smod",
@@ -6345,7 +6344,7 @@
      "version": "0.1.28",
      "published": "2026-12-15",
      "changelog": "RFToolsPower 0.1.28 cell3 slice29 @7ec3f5b released0.2.110: gate jar cell3.json17-21 decoded per symbol retag target verified declared cell3_block_entity + pin placement rule not assumed landed kind register_crafting_recipe_serializer dispatch cell_type_id hook parent pin agreement verified0.2.19 per-leg shas logged. Tier-carry derivation one serializer name per mod decoded value carries tier result id selects result,centre,core keys + retag type cell2_result_patch stays tier-2 branch. Evidence EA seeded craft result rftoolspower:cell3 parked x1 all ingredients exactly0 readback crafted cell3 carries copied23456FE under rftoolspower:cell3_block_entity unseeded differential plain cell3 no component full PASS EXIT:0 parent b1622931 DZ+DY+DX+AW+DW green same run attempt1 AQ flake kept renamed SELFTEST FAIL EXIT:1 naming observed23456 scoped-local after fresh far-side failure exact leg control FAIL EXIT:1 forwarded TDD red219/5 GREEN224 released launcher0.2.110 final two-mod game. Package253770B 3b71c1e6 204 entries gates check-slice0 e2elog57/57+94/94 strict0 skills PASS report var/migration/slice-rftoolspower-cell3.md publishable yes.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "rftoolspower-0.1.28.smod",
@@ -6383,7 +6382,7 @@
      "version": "0.2.23",
      "published": "2026-12-12",
      "changelog": "RFToolsStorage 0.2.23 modular storage compact (slice 24): locked predicate carried (unlocked refuses writing nothing, module-less refuses; unit-tested), lift order slot order 0..n-1 clear-at-lift, merge rule via existing first-fit insert at each lifted stack cap (mirrors ItemHandlerHelper remainder walk + GlobalStorageItemWrapper partial top-up + isSameItemSameComponents), slot cap from module info.size() (100; card slot untouched), one-transaction persistence, readout updated. Derivation correction (artefact over brief): brief predicted seed [10,64,20] -> [30,64] but upstream remainder-walk tops slot 0 to 64 first, so result is [64,30] total 94; implemented and asserted artefact result, recorded deviation 29. Proved in game on exact bytes (parsed Items lines): pre seeded [10@0,64@1,20@2,module@100] readout 94/6400 locked; unlocked reply lock the storage to compact with Items bit-identical before/after; locked compact reply compacted, post [64@0,30@1,module@100] total still 94; relaunch same Items parsed and reopened grid slots 300=stone x64, 301=x30, 302 empty, 400=module x1. Control FAIL EXIT:1 (unknown item), SELFTEST=compact FAIL EXIT:1. All earlier scanner/tablet/craft phases green same run. Ladder at pin 11cd443: 96 unit tests pass (red-first 93 passed 3 failed exit 101), clippy/fmt clean, tree check green, package built twice byte-identical, package check and fits pin green (other build correctly refused), verify-package 1/1, recipe-types ok, launcher built. BUILD_LOCAL=1 local for SDK check/build/fits, launcher and e2e legs; unit/clippy/fmt forwarded. Scanner compact/cycle/visible-size remain blocked(no list widget) (slice 22); XNet out.\n",
-     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "rftoolsstorage-0.2.23.smod",
@@ -6422,7 +6421,7 @@
      "version": "0.4.0",
      "published": "2026-11-19",
      "changelog": "Built with the exact-build SDK dd67b76 on the mod API only, with LICENSE and NOTICE in the package. Replaces the retired .hnmod.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "rightclickharvest-0.4.0.smod",
@@ -6462,7 +6461,7 @@
      "version": "0.4.0",
      "published": "2026-11-19",
      "changelog": "Built with the exact-build SDK dd67b76 on the mod API only, with LICENSE and NOTICE in the package. Replaces the retired .hnmod.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "safespawn-0.4.0.smod",
@@ -6550,7 +6549,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "Review r2: the package ships the full modular source with the launcher-facing mod API entry (no [[native.module]] mount), upstream's MIT LICENSE carried verbatim, and the macOS copy result propagates. 13 tests green on the pinned SDK.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "screenshot_to_clipboard-1.0.0.smod",
@@ -6589,7 +6588,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "Review r2: the package ships the full modular source with the launcher-facing mod API entry (no [[native.module]] mount), upstream's MIT LICENSE (LGatodu47, 2026) carried verbatim, the slice-1 description now says exactly what the version does (the model holds the delete action; the screen, disk delete and clipboard write are slice 2), and the empty-gallery test name matches its assertion. 5 tests green on the pinned SDK.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "screenshot_viewer-1.0.0.smod",
@@ -6676,7 +6675,7 @@
      "version": "0.4.0",
      "published": "2026-11-19",
      "changelog": "Built with the exact-build SDK dd67b76 on the mod API only, with LICENSE and NOTICE in the package. Replaces the retired .hnmod.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "securecrops-0.4.0.smod",
@@ -6719,7 +6718,7 @@
      "version": "0.3.43",
      "published": "2026-12-22",
      "changelog": "The polished diorite slab pair (0.3.43): reinforced_polished_diorite_slab <-> minecraft:polished_diorite_slab conversion both ways, copying type and waterlogged (phase 152: top+waterlogged converts to reinforced with type=top,waterlogged=true, screen playing); 328 tests (+2); red 50849095367 (326 passed, 2 failed EXIT:101); green 50931567330 (fmt/clippy EXIT:0, 328 passed, 0 warnings, package x2 identical 518,992 B, CHECK/FITS EXIT:0, e2e PASS EXIT:0, SHOT_GATE frames=3); family inversion 50941631910 SELFTEST=polished-diorite-slab FAIL EXIT:1 at phase 152; 6 frames read-open/deleted. Package sha256 fad57fa9ae7903d8dd29d77dc2428bd9dfd6c6fc1351a0f4a751ac98d00f2b86.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "securitycraft-0.3.43.smod",
@@ -6760,7 +6759,7 @@
      "version": "0.14.6",
      "published": "2026-12-25",
      "changelog": "For Horizon 26.4.1: rebuilt on the public mod API only (pinned to fe2aeab), so it carries forward to later builds; checked on Nightly 2026-12-24 (ee172b7). No feature changes.",
-     "api": "native-1/fe2aeab55844548807f4d4569ef6d4eae54906b1/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "serverkeys-0.14.6.smod",
@@ -6799,7 +6798,7 @@
      "version": "0.2.11",
      "published": "2026-12-17",
      "changelog": "SuperFactoryManager 0.2.11 REDSTONE pulse trigger + condition @7ec3f5b MIT? rank0 dispatch0 OURS-on-main Update main0.2.4? PR #2665 branch head 0.2.10 (registry main 0.2.1-0.2.4, PR #2665 0.2.10+0.2.5+...): EVERY REDSTONE PULSE DO ... END runs block once per rising edge of has_neighbor_signal(pos) || has_neighbor_signal(above) upstream TRIGGERED debounce + pulse queue cleared after valid program tick not again while signal stays on; IF REDSTONE [comparison number] compares best_neighbor_signal(manager) default >=0 strength past i32::MAX refused; redstone HAS ... still label access; /sfm show prints redstone=n; e2e phase V added phase I moved to unknown statement since REDSTONE compiles now. TDD hosted red run 50089276802 89 passed 7 failed REDSTONE is not a number / REDSTONE conditions are not in this slice e2e passed old harness EXIT:101; green run 50104149401 ROUTE_DECISION backend=github kind=full fmt/clippy0 98 passed BUILD_CMP=identical CHECK0 FITS0 native-7ec3f5b-f8524dcdfbf8 e2e PASS EXIT:0 inverted SELFTEST=1 FAIL EXIT:1; in game unpowered vdst 0 vdst2 0 powered once vdst 5 vdst2 0 still powered vdst 5 second edge vdst 7 twin powered vdst2 5 redstone=15 / redstone=0 redstone 15 vth 4 vel 0 > 15 at 15 vel 4 redstone 0 vel 8. CI: backend=github (ROUTE_DECISION backend=github kind=full); single backend: no other backend tried. Visual: headless (tools/e2e.sh launches game --headless no frames parsed inventory assertions), no frames, no visual claim. Package 84,025 B sha c1a0508e475929ec1175388a11481689cd1025d96e0b260e414493351c277756 0.2.11 deployed mirror verify-sdk1/1; gates slice strict0 e2e19/19 strict skills notes vision ci verify-sdk all0. Next WITH clauses resourceLimit : limit? resourceIdDisjunction with? HAS ... with? condition known gap changes what a limit applies to INPUT 8 WITH EACH stone caps per resource id combination instead of one shared total; machines same tracker work Budget/Spent key by item; in-game source chest 8 stone 8 diamonds INPUT 8 WITH EACH * FROM src moves 8 of each where plain INPUT 8 moves 8 in total differential SELFTEST inversion EXIT:1.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "sfm-0.2.11.smod",
@@ -6838,7 +6837,7 @@
      "version": "1.0.0",
      "published": "2026-12-24",
      "changelog": "First release.",
-     "api": "native-1/c666da0ce8ba97d5542e9d321d40f9df10455e29/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.3",
      "file": {
       "name": "shared_bosses-1.0.0.smod",
@@ -6877,7 +6876,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "r4: summary shortened to the 160-char registry limit (the sole check error); RECEIPT.md + notes.md build ladder added to the source repo; fresh cargo build/test log for package bfda9862 (7/7 tests green) posted on the PR. Package unchanged: shield_statuses-1.0.0.hmod, sha256 bfda9862...",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "shield_statuses-1.0.0.smod",
@@ -6916,7 +6915,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "Review r2: real mod API entry in src/lib.rs (bare Mod + horizon_mod Hooks on the pinned SDK), the [[native.module]] row is gone and the package ships the full modular source with a Cargo.lock (runtime uses serde_json), the upstream MIT LICENSE.md (apace100, 2022) is carried verbatim at the package root, the summary says nothing is shared in game yet (no tick/chat/packet hook surfaces in the client mod API), and the pin line reads f00125f/e59da90. 22 tests green.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "show_me_what_you_got-1.0.0.smod",
@@ -6954,7 +6953,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "Review r2: the package ships the full modular source (src/**, 30 files) with a real mod API entry in src/lib.rs (bare Mod + horizon_mod Hooks on the pinned SDK) instead of the runtime.rs paste, the [[native.module]] row is gone, upstream MIT LICENSE (enjarai 2022) is at the package root, the deprecated mixins/ splice crate is removed, the description says nothing changes in game yet (no tick/render/packet/settings surfaces in the client mod API), and the pins read f00125f/e59da90. 47 tests green.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "show_me_your_skin-1.0.0.smod",
@@ -7086,7 +7085,7 @@
      "version": "0.1.1",
      "published": "2026-12-28",
      "changelog": "Silk Spawner 0.1.1: replaced hardcoded English `minecraft:custom_name` with translatable non-italic `minecraft:item_name` using vanilla `entity.<ns>.<mob>` keys (with fallback) and added 30 language files (`en_us`, `en_gb`, `ru_ru`, `uk_ua`, `be_by`, `kk_kz`, `de_de`, `fr_fr`, `es_es`, `es_mx`, `pt_br`, `pt_pt`, `it_it`, `pl_pl`, `cs_cz`, `sk_sk`, `nl_nl`, `sv_se`, `tr_tr`, `id_id`, `vi_vn`, `zh_cn`, `zh_tw`, `ja_jp`, `ko_kr`, `ar_sa`, `th_th`, `ro_ro`, `hu_hu`, `fi_fi`).",
-     "api": "native-1/0ee5716f88bfaa425dfff7755b64244b5e99f17d/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "silkspawner-0.1.1.smod",
@@ -7125,7 +7124,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "Initial registry submission",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "simple_music_control-1.0.0.smod",
@@ -7164,7 +7163,7 @@
      "version": "0.2.13",
      "published": "2026-12-16",
      "changelog": "SimpleBackups 0.2.13 archive compression @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update main0.2.12: notes-tail rows disk reservation blocked(no-disk-space-api) sync-copy blocked(no-sync-observable) regex barred R9 Cherished Worlds/mc2discord absent; next workable compression: compression_level upstream compressionLevel default -1 0 stored drives port own fixed-Huffman LZ77 deflate with stored-block fallback manifest and backup.log stay stored reader inflates merge still works. TDD red GH run 49843369397 EXIT:101 8 errors missing compression_effort/set_compression/METHOD_DEFLATED; debug cycle padding bits between deflate blocks parsed bogus stored block fixed carrying bit state across blocks verified scratch probe vs CPython zlib; green GH run 49856812313 branch 613457a2 ROUTE_DECISION backend=github kind=full (Circle preflight stale branch config): fmt0 90 passed 0 failed clippy -D warnings clean native build 0 e2e PASS EXIT:0 scenario O payload entry method=8 stored=1048576 packed=6710 counterfactual method=0 bytes=1048576 inverted SELFTEST=1 EXIT:1. Package 77,141 B sha 74ccc7ab x2 byte-identical deployed check-slice strict0 e2e strict vision PASS verify-sdk 1/1; author branch docs commit 8130a995. Next re-check blocked gates at next pin.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "simplebackups-0.2.13.smod",
@@ -7248,7 +7247,7 @@
      "version": "0.1.3",
      "published": "2026-12-11",
      "changelog": "Reviewer fix for the #1916 review (items 4 and 7). Item 4 (Mojang data): the hardcoded VANILLA_TRIMS catalogue (18 rows) and PATTERN_DETAILS table are deleted (0 matches in src/); the viewer now reads the vanilla smithing-trim recipes at runtime via recipes_of_type(\"minecraft:smithing\") filtered by RecipeRule::SmithingTrim, and pattern ids plus Inline/Reference values from the loaded RecipeTrimPattern, so no copied game-data table remains in the source. One sub-gap is recorded honestly: the pin's registry access carries identifiers only (no registry values, and datapack reads refuse vanilla), so Reference patterns derive their display name from the id tail and report decal=unknown — blocked(trim-pattern-registry-value); Inline pattern details are fully runtime. Item 7: VALIDATION.md is added in the #1915 shape and carried by the publisher so the receipt resolves. Proved in game on the exact bytes: recipes=18 loaded at runtime, select 18 shows the wild pattern (name=Wild, decal=unknown), next/previous/Escape behave, screenshot opened and agreeing with the parsed ctl ui (the known panel text-overflow defect is still present and recorded, not claimed fixed); SELFTEST=1 ends FAIL/EXIT:1. Ladder at Horizon 11cd443: 13 unit tests pass (red-first 3 failed), clippy/fmt clean, check + fits green, package built twice byte-identical with no packed Cargo.lock.\n",
-     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "smithingtemplateviewer-0.1.3.smod",
@@ -7287,7 +7286,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "Full native-mod rebuild on mod API 0.2: real mod-API entry (12 settings, /smoothgui + /sg), full modular source in the .hmod, upstream MIT licence shipped, re-entrancy fix in on_render; 11 tests green.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "smooth_gui-1.0.0.smod",
@@ -7367,7 +7366,7 @@
      "version": "0.5.2",
      "published": "2026-12-25",
      "changelog": "For Minecraft 26.4.1. No gameplay changes. Textures that were based on Minecraft's own are no longer in the file: two pictures for a recipe viewer, which this port never used, were deleted.",
-     "api": "native-1/ee172b7b26ebc080a62d0914363e5e3c4de68c84/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "sootychimneys-0.5.2.smod",
@@ -7405,7 +7404,7 @@
      "version": "0.2.12",
      "published": "2026-12-16",
      "changelog": "StepCrafter 0.2.12 recut @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49797477715 SUCCESS route github: gate no Next-slice heading tail coverage table blocked rows re-gated stay blocked(no-parent-addon-surface) RS UpgradeContainer absent parent port licence0 dispatch0 manifest0a875da retired recut repin-port --bump patch 0.2.12 at pin SDK staged pin breaking subset unused grep no hits API items present portable no open PR main0.2.11 0.2.12 unused. Evidence ladder EXIT0 96 tests clippy0 package0 native released0.2.110 green full scenario PASS EXIT0 all families incl direction+control inverted SELFTEST EXIT1 naming stored=8; earlier49793789703 failed only ctl place flake direction leg harness hardened entity clearing held-item verification SHOT_DIR export package untouched; three panels read-opened hashed deleted locally. Package99630B 2b2ad968 version0.2.12 inside pin inside x2 cmp identical deployed check0 fits0 verify1of1. Gates slice strict0 e2e3/3 skills PASS cleanup target652K failed shots688K cmp copy removed. Report var/migration/slice-stepcrafter-topup.md.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "stepcrafter-0.2.12.smod",
@@ -7444,7 +7443,7 @@
      "version": "0.2.5",
      "published": "2026-12-17",
      "changelog": "StorageDelight 0.2.5 horizontal-only placement + piglin recheck @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update main0.2.2 (0.2.4+0.2.3 on PR #2652): notes-tail goal followed dispatched brief stale 0.2.3 OPEN_BARREL slice recorded; piglin anger rechecked at pin only enderman_anger hook is_piglin_currency/makes_piglins_neutral item behaviour row stays blocked(no piglin-anger surface); vertical placement pin exposes BlockPart::state_for_placement StoragePart answers it vertical click takes placer horizontal facing horizontal_facing(yaw) vanilla fromYRot horizontal click keeps face runtime 24->28 tests. TDD red GH run 49991637761 13x E0425 cannot find horizontal_facing ladder EXIT:101; green GH run 50026028884 ROUTE_DECISION backend=github kind=full fmt/clippy0 unit 28 passed e2e PASS EXIT:0 inverted SELFTEST=1 FAIL EXIT:1; in game vanilla barrel on up face facing=up differential drawer same click facing=west horizontal side click keeps west. CI: backend=github (ROUTE_DECISION backend=github kind=full); single backend: no other backend tried. Visual: screenshots read-open 6 frame(s) sha256 c8c0090a cc02e624 c9f6549f 547ba3a9 16526e59 98be84f5 verdict recorded PNGs deleted. Package 890,391 B sha be2f7ebec31a677038b628e2ebcf16c1c863dbfc2ba5c66873f0bd2b87f29085 0.2.5 x2 cmp-identical delivered check/fits0 verify-sdk 1/1; gates slice strict0 e2e8/8 strict skills PASS vision PASS ci PASS. Next piglin anger re-check next pin grep piglin/anger over new SDK if anger hook appears open oak_drawer beside piglin read anger/attack target ctl entities vanilla barrel differential; else remaining deviation ctl screen title setter recheck pin menu/screen API assert container.storagedelight.drawer.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "storagedelight-0.2.5.smod",
@@ -7487,7 +7486,7 @@
      "version": "2.0.1",
      "published": "2026-11-18",
      "changelog": "Caches SubSens settings outside the per-frame mouse hook. Includes the original MIT licence notice and credits ChikaraDude.",
-     "api": "native-1/baea25493a165df5c4e51e720092d00fea2f91da/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "subsense-2.0.1.smod",
@@ -7526,7 +7525,7 @@
      "version": "0.2.12",
      "published": "2026-12-17",
      "changelog": "Add the wasabi crop (last of five): wasabi_crop on beetroots template with four ages, wasabi_seeds item, jar loot table (root at age 3, seeds otherwise, age-3 fortune pool), c/seeds/wasabi tag, harvested root cuts on board into wasabi_paste; 16 content files added, 346/351 prior entries byte-identical.\n\nProven hosted in run 50301059470 at 7ec3f5b: 76 unit tests pass, fmt/clippy clean (0 warnings), two builds byte-identical, check/fits exit 0, default e2e PASS/EXIT:0 and inverted SELFTEST FAIL/EXIT:1 with 3 read-open frames. Package 332,006 B sha256 dcf40f35d7b5343bd8007d89ec7273f9a81bd33539d1d373f3770999332c3ceb.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "sushigocrafting-0.2.12.smod",
@@ -7568,7 +7567,7 @@
      "version": "0.2.1",
      "published": "2026-11-10",
      "changelog": "First release",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "techreborn-0.2.1.smod",
@@ -7607,7 +7606,7 @@
      "version": "0.1.78",
      "published": "2026-12-22",
      "changelog": "Street large end decoded part (0.1.78): parts/street_large_end.json (16x16, 76 decoded parts/131); exact four-chunk sim picked base (75,161), parsed quartz fill 30, vanilla control 0; 204 tests (+3); red 50945489874 (E0425 EXIT:101); green 50947765041 + final-bytes 50964841771 GitHub, STREETLARGEEND_SELFTEST 50970466503 Sengi (FAIL EXIT:1); fmt/clippy EXIT:0, 0 warnings, package x2 identical 137,189 B, CHECK/FITS EXIT:0, e2e PASS EXIT:0, 76 frames read-open/deleted across runs. Package sha256 667c5594196d90acce1a54fbf2951be3eb681b09359161686a0c43770232963f.\n",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "the_lost_cities-0.1.78.smod",
@@ -7651,7 +7650,7 @@
      "version": "0.2.0",
      "published": "2026-12-12",
      "changelog": "The third-person crosshair is replaced by an eye ray and an impact point drawn in the world: solid first half, fading to the hit, 1-6 px wide, with its own toggles and opacity. The impact point takes the nearest of the crosshair block, traced entities and a 1024-block raycast. Lateral offset now reaches 3.0 blocks. No change to the camera offset itself.",
-     "api": "native-1/f1bb66f353cf67f2aa4665293fc75c8d91186fc7/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "third_person_camera-0.2.0.smod",
@@ -7692,7 +7691,7 @@
      "version": "0.2.6",
      "published": "2026-12-15",
      "changelog": "TimeInABottle 0.2.6 accelerator persistence @7ec3f5b hosted run49579442637 SUCCESS released0.2.110 direct gh-slice route github/full (TDD red49554181875 5new FAILED 32 baseline intact -> green37 fmt/clippy0): gate licence0 dispatch0 ours-on-main; surfaces Holder::{Level,Chunk} attachments138-146 AttachmentType plain364 codec=saved form store host.attachments() mod_state18 Hooks::level_save exists; proven powah ENDER_CHANNELS powah.rs1738 get_existing/set Holder::Level1813/1822 survives relaunch; landed loss RUNNING Mutex<Vec<Running>> glue49 in-memory only never written; upstream FINDINGS66 {position,timeRate,remainingTime} entity NBT; verdict expressible per part per-level codec attachment every mutation resumed once per level handle. Landed runtime snapshot/restore drop exhausted/dead clamp rate MAX_RATE, glue codec tiab:accelerators powah-shaped malformed=decode error, ensure_loaded level_tick_post/right_click_block, persist_level after click+tick mutations. Evidence phases A-I green phaseB remove window stored80 t250->0 t254 0 re-stored; phaseJ before quit remaining560 t6331 -> ctl quit -> relaunch same world -> after restart remaining407->340 over67ticks dropped67 control furnace acc=none both PASS EXIT0; inversions SELFTEST1 campfire210exp211 EXIT1, SELFTEST3 leaves air exp oak_leaves EXIT1, SELFTEST4 after restart326 exp fresh600 EXIT1; no screenshots parsed-state no visual claim no fallback; failed attempts codec sig/PORT/clonewrap/st3 flake/fmt/clippy kept. Publisher correction: agent report claimed PR#2335 OPEN + sha528e7894 38037B in-workflow; state re-check found #2335 MERGED 14:45Z and local archive stale 0.2.5 (35328B 9219fb4b, version inside 0.2.5, no ensure_loaded). Orchestrator publisher-built locally x2 identical a18220aa 38108B version0.2.6 ensure_loaded present deployed root gates slice0 after deploy. check-e2e strict 12ok (pre-deploy logs for same sources), check-slice0, skills0. Publishable yes Update fresh manual gh (main head0.2.5 checked).",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "tiab-0.2.6.smod",
@@ -7734,7 +7733,7 @@
      "version": "0.2.1",
      "published": "2026-11-24",
      "changelog": "A full <<t:...>> literal escape no longer suppresses every real time tag on the same line; NOTICE author/test count corrected. No new SDK API uses.",
-     "api": "native-1/5ef7734fdd854add5efd6817178be3c988d8d050/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "timeformatter-0.2.1.smod",
@@ -7774,7 +7773,7 @@
      "version": "0.3.0",
      "published": "2026-11-19",
      "changelog": "First registry release. Built with the exact-build SDK dd67b76 on the mod API only, with LICENSE and NOTICE in the package.",
-     "api": "native-1/dd67b76ff23e28c6d8e21859df600d31572f81a0/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "toms_storage-0.3.0.smod",
@@ -7816,7 +7815,7 @@
      "version": "0.2.14",
      "published": "2026-12-15",
      "changelog": "Toolbelt 0.2.14 minecraftHasNoCircles pie wedges @7ec3f5b released0.2.110: wearing verdicts stand blocked(no worn-belt equip/client-readback surface at7ec3f5b) tick/renderer blocked(no worn-belt source); gate upstream pie arcs default GenericRadialMenu354-365 no arc primitive pin DrawContext::quad exists doc names wedges GREEN tessellation corners true arcs sector edges. Exact default PASS EXIT:0 offscreen released0.2.110 native-7ec3f5b-df473d2a52a8 forwarded exit7 one export race exit10 logged retry green no override false across relaunch labels0,2,+ hub213,108 anchor252,142 radial-wedge.png read-opened continuous annulus ring pickaxe/axe/+ sector positions slot-2 pick trades exact held iron_axe readout[0:pickaxe,2:shovel] true relaunch radial-tiles.png today filled tiles same anchors pick trades exact back SELFTEST FAIL wedge pick traded slot2 observed held iron_axe nocircles check alive EXIT:1 same-run dyed radial pick/cycle/insert occupied releaseToSwap outside-bounds clip swap recipes anvil tooltip serverconfig control green. Package77786B cef80497 version0.2.14 verified unused unit45 clippy/fmt/buildx2/check/fits/verify0 gates check-slice0 e2e13 strict0 skills PASS report var/migration/slice-toolbelt-nocircles.md publishable yes Tier L offscreen compiles forwarded.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "toolbelt-0.2.14.smod",
@@ -7855,7 +7854,7 @@
      "version": "0.2.1",
      "published": "2026-11-21",
      "changelog": "Carry-dialect repair: two recipes and two loot tables were in the 1.21.1 dialect. `megatorch` used the object ingredient form 26.3 rejects, so the mod's centrepiece could not be crafted, and both tables carried the array `\"conditions\"`, so the blocks dropped nothing. Converted. Proven in game: `megatorch` crafts with a diamond consumed and drops itself, while the pre-fix package failed both — `expected 1 torchmaster:megatorch, got None` and `dropped 0 of torchmaster:megatorch`.\n",
-     "api": "native-1/0a875da91dbb0fdcb7ba8c42c11341aa229af51a/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "torchmaster-0.2.1.smod",
@@ -7894,7 +7893,7 @@
      "version": "0.2.3",
      "published": "2026-12-16",
      "changelog": "TransferLabels 0.2.3 recut to 7ec3f5b + two fluid labels (fluidTransferMultiplier=100) with cauldron in-game assertions. 56,771 B sha e6ab4659 x2 byte-identical deployed; check/fits 0; gates slice strict 0, e2e 7/7 strict, skills PASS. Next block_changed cleanup.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "transfer_labels-0.2.3.smod",
@@ -7933,7 +7932,7 @@
      "version": "0.2.1",
      "published": "2026-12-27",
      "changelog": "Update to Minecraft 26.4.1 (Horizon 0342a42). No other changes.",
-     "api": "native-1/0342a42bd8279d6d5ba4b06ef6f3271b797f5667/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "tree_feller-0.2.1.smod",
@@ -7972,7 +7971,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "Rebuilt on Horizon f00125f / mixins e59da90 (api 0.2): real mod_api entry, bounded spawn sampling, honest placeholder status (profile rewrite is horizon-rust/horizon #10057), CC0 text ships.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "twinsession-1.0.0.smod",
@@ -8011,7 +8010,7 @@
      "version": "1.0.0",
      "published": "2026-11-19",
      "changelog": "Rebuilt on Horizon f00125f / mixins e59da90 (api 0.2): real mod_api entry, upstream MIT notice kept (BerdinskiyBear 2021 plus uku3lig), description completed, dead code removed.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "ukus_armor_hud-1.0.0.smod",
@@ -8051,7 +8050,7 @@
      "version": "0.2.3",
      "published": "2026-12-16",
      "changelog": "Undergarden 0.2.3 recut + dead_sea/barren_abyss biomes + 10 ore features + 16 ore blocks @7ec3f5b MIT rank0 dispatch0 OURS-on-main Update hosted run49798261825 SUCCESS route github override (route printed circle but probe HTTP401 suspended): gate notes-tail goal verbatim re-gated feature-type registrar present carver registrar absent hosted leg lifts old in-game block licence0 dispatch0 precheck3 manifest0b14f8a retired recut repin-port undergarden --bump patch 0.2.3 at pin mixins unchanged. Product dead_sea 4 rows barren_abyss 1 row climate table POINTS5->10 BIOMES5->7 jar order kept 10 ore features carried 16 ore blocks depthrock/shiverstone/tremblecrust assets loot 5 ore-replaceable tags random_patch half deferred plant blocks 13 mod-feature-type biomes no longer API-blocked each needs own FeatureType. Evidence ladder 16 passed fmt/clippy0 native0 e2e PASS EXIT0 F coal4964 iron214 utherium53 Undergarden vs coal0 Overworld control refuses level inverted SELFTEST FAIL status does not report 8 biomes EXIT1 no screenshots headless no visual claim. Package149598B e3810c77 295entries x2 byte-identical deployed root 0.2.3 at pin. Gates slice strict0 e2e4/4 skills strict PASS verify1of1. Cleanup target888M upstream clone101M tmp deleted hosted-only.",
-     "api": "native-1/7ec3f5b46c2cd06bff377e8080bffef3e7edff19/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "undergarden-0.2.3.smod",
@@ -8183,7 +8182,7 @@
      "version": "0.10.2",
      "published": "2026-11-19",
      "changelog": "First release on Horizon's mod API: one native package (code and content). Pinned to Nightly 2026-11-18 (0b14f8a). Gear, gems and sockets made with 0.9 keep working; combat stats are now attributes of the mod's own. Setting the world tier needs an operator; socket counts and malformed item data are bounded; projectile effects only follow a permitted hit; cooldowns are cleared.",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "vastadventures-0.10.2.smod",
@@ -8225,7 +8224,7 @@
      "version": "0.3.1",
      "published": "2026-11-23",
      "changelog": "A world saved with the old `vastpacks` id opens without the missing-mods question: the mod answers `mod_mismatch` and resolves `vastpacks` when no mod by that id is loaded (an old `vastpacks` mod that is still loaded is left alone). Tested in single player on a copy of a 0.2.3 world with a filled backpack: no question, contents kept, and the world then records `vastbackpacks`. Pinned to Nightly 2026-11-18 (0b14f8a).",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "vastbackpacks-0.3.1.smod",
@@ -8361,7 +8360,7 @@
      "version": "0.2.2",
      "published": "2026-11-19",
      "changelog": "First release on Horizon's mod API: one native package (code and content). Pinned to Nightly 2026-11-18 (0b14f8a). Blocks placed with 0.1 keep what they hold. Archive levels are bounded by the archive's cap, so a malformed archive can't stall the server; tables keep no global state.",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "vastenchanting-0.2.2.smod",
@@ -8494,7 +8493,7 @@
      "version": "0.2.2",
      "published": "2026-11-19",
      "changelog": "First release on Horizon's mod API: one native package (code and content). Pinned to Nightly 2026-11-18 (0b14f8a). Replaces 0.1.0's two files (`vastrifts_native` .hnmod and the `vastrifts` content mod, never published). Reward tables are the mod's own; a rift's cleanup only touches its own dimension; an out-of-range saved wave no longer stops the rift's tick.",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "vastrifts-0.2.2.smod",
@@ -8537,7 +8536,7 @@
      "version": "0.3.2",
      "published": "2026-11-19",
      "changelog": "First release on Horizon's mod API: one native package (code and content). Pinned to Nightly 2026-11-18 (0b14f8a). Spawners changed with 0.2 keep their changes; the Jade and JEI lines are left out for now. A placed spawner only takes the mod's own, validated settings from its item; arbitrary spawner data still needs an operator.",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "vastspawners-0.3.2.smod",
@@ -8624,7 +8623,7 @@
      "version": "1.2.3",
      "published": "2026-11-19",
      "changelog": "Opening a world no longer crashes: 1.2.1 and 1.2.2 asked the game for its folder while the server loads its data, which Horizon refuses with a panic. The folder is now taken once at registration; scripts load on every world open and `/reload`. Tested in game.",
-     "api": "native-1/0b14f8acfd97fa2c750e42795249dcc981178ca4/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "vasttweaks-1.2.3.smod",
@@ -8710,7 +8709,7 @@
      "version": "0.6.9",
      "published": "2026-12-27",
      "changelog": "构建固定更新为 Nightly 2026-12-25（0342a42）与 Horizon Mixins 4b21053（此次有更新），游戏版本 26.4.1；功能与设置不变。已在新构建上重新编译（native-0342a42-2d81cd09e759），并在生存模式实测按住触发键连锁、松开只破一块、矿脉整条带走、普通方块上限 32、黑名单拦截。\n\nRepinned to Nightly 2026-12-25 (0342a42) with Horizon Mixins 4b21053 (updated this time) and game 26.4.1. Behaviour and settings are identical. Recompiled (native-0342a42-2d81cd09e759) and re-verified in survival.",
-     "api": "native-1/0342a42bd8279d6d5ba4b06ef6f3271b797f5667/4b21053b491513f3991272cca1898e39889de06c",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/4b21053b491513f3991272cca1898e39889de06c",
      "game": "26.4.1",
      "file": {
       "name": "veinsweep-0.6.9.smod",
@@ -8792,7 +8791,7 @@
      "version": "1.0.0",
      "published": "2026-11-22",
      "changelog": "Full-source rebuild on the current SDK: package carries the repo's modular layout with a real mod entry in lib.rs (no game.rs splice), upstream's MIT LICENSE in the package, corrected authors, description and pins.",
-     "api": "native-1/f00125f61f794aaa3d4e950d301f353b35b6ee3d/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "vmp_fabric-1.0.0.smod",
@@ -8922,7 +8921,7 @@
      "version": "0.8.1",
      "published": "2026-11-22",
      "changelog": "Pinned to Nightly 2026-11-22 (2b77287) and Horizon Mixins e59da90, so it builds on that Nightly (a launcher there left 0.8.0 out). No change in the mod itself.",
-     "api": "native-1/2b77287de099c9316278ba7ac4d83590fdb7ef30/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "wayfarer_stones_native-0.8.1.smod",
@@ -8964,7 +8963,7 @@
      "version": "0.2.0",
      "published": "2026-11-20",
      "changelog": "First release.",
-     "api": "native-1/5ef7734fdd854add5efd6817178be3c988d8d050/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "whenchat-0.2.0.smod",
@@ -9046,7 +9045,7 @@
      "version": "0.2.5",
      "published": "2026-12-11",
      "changelog": "Models Convert All Biomes plus All Biomes Chance (defaults false / 0.15). Gate measured present: LevelRef::brightness reads stored Block and Sky light at the mob_spawned position, raw brightness (darken 0) is max(block, sky), and the roll draws via LevelRef::with_random on the level stream (same discipline as the shard roll). Config rides the Give Bows path (register_configs/config_loading plus mtime re-read), read before the roll in mob_spawned. Jar semantics (WSTConfig.java:19-20, WSTEvents.java:27): convert on NETHER or (allBiomes and raw brightness strictly below 9 and roll strictly below chance); the dimension check is skipped when the key is on (End included), the Nether branch short-circuits all reads, and either light layer at 9 or above blocks conversion. Config parse keeps the 0.15 default on invalid values and clamps finite values. Proved in game on the exact bytes: enclosed dark box converts at chance 1.0 (OVERWORLD_DARK_CONVERTED with parsed bow equipment), stays at 0.0 (OVERWORLD_DARK_KEPT), stays with the key off, and stays bright at noon raw 15; SELFTEST inversion fires FAIL/EXIT:1; default, spawn-stage probe, alias, configkeys, deleteswords and control legs green in the same harness. Ladder at Horizon 11cd443: 19 unit tests pass (red-first 40 errors), clippy/fmt clean, check + fits green, package built twice byte-identical.",
-     "api": "native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
+     "api": "native-1/baa3f6736935e8b855c914554ef2ad864860bbf2/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
       "name": "wstweaks-0.2.5.smod",
