@@ -1,5 +1,16 @@
 <!-- The news the launcher shows. Edit this file: the newest goes first, under "## 2027-01-15 · A title". Lines with "- " are points; a link alone on its line, [What it says](https://...), is a button. -->
 
+## 2026-12-30 · Doge Client 1.0.4
+
+One switch for how your world looks.
+
+- Doge Look turns our sky and our shader on and off together: the doge in the corner, Game, Doge Look
+- Doge Sky is off after this update, for more FPS. It also costs less when it is on
+- Our shaders can be turned on and off from the launcher again
+- Commands on 26.4.1 servers show suggestions while you type
+
+[See the release](https://github.com/onlyiaroslav/doge-client/releases/latest)
+
 ## 2026-12-30 · Doge Client 1.0.3
 
 A new sky, our own shader for phones, and the first test with 26.4.1.
