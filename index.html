@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doge Client: Minecraft Java on your Android phone</title>
+<meta name="description" content="Doge Client is a free, unofficial client that runs Minecraft: Java Edition 26.3 on Android phones.">
+<link rel="canonical" href="https://dogeclient.net/">
+<link rel="icon" href="icon.png">
+<meta property="og:title" content="Doge Client">
+<meta property="og:description" content="Minecraft: Java Edition 26.3 on your Android phone. Free and unofficial.">
+<meta property="og:image" content="https://dogeclient.net/card.jpg">
+<meta property="og:url" content="https://dogeclient.net/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b2452">
+<link rel="preload" href="display.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Bric;src:url(display.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Bric;src:url(text.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Bric;src:url(text-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{
+  --sea:#1b2452;      /* the water at the bottom of the hero picture */
+  --deep:#121838;
+  --reef:#2b3873;
+  --foam:#f3f4fb;
+  --mist:#c0c7e6;
+  --gold:#f5b83d;
+  --ink:#231802;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--sea);color:var(--foam);font:400 1.0625rem/1.6 Bric,system-ui,sans-serif}
+img{display:block;max-width:100%}
+a{color:inherit;text-underline-offset:.2em}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:4px}
+h1,h2,h3,p,ol,dl,dd{margin:0}
+h1,h2{font-weight:700;letter-spacing:-.02em;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(2.5rem,1.5rem + 4.4vw,5rem)}
+h2{font-size:clamp(1.9rem,1.4rem + 2vw,3rem)}
+h3,dt,summary{font-size:1.25rem;font-weight:600;line-height:1.3}
+.wrap{width:min(100% - 2.5rem,72rem);margin-inline:auto}
+.soft{color:var(--mist)}
+
+/* Hero: sky holds the words, sea holds the button */
+.hero{position:relative;min-height:max(100svh,44rem);display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+.view{position:absolute;inset:0;z-index:-1}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.view .on{opacity:0;transition:opacity .7s ease}
+.look-on .view .on{opacity:1}
+.view::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(#141b42e0,#141b42a6 28%,#141b4200 50%),
+  linear-gradient(#1b245200 50%,#1b2452d9 72%,var(--sea) 97%)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-block:1.1rem}
+.top img{width:9rem;height:auto}
+.top nav{display:flex;gap:1.4rem;font-weight:600}
+.top nav a{text-decoration:none;padding-block:.6rem}
+.top nav a:hover{text-decoration:underline}
+.say{padding-top:clamp(1rem,4vh,3rem);max-width:43rem}
+.act{margin-top:auto;padding-block:16rem 2.5rem}
+.acts{max-width:33rem}
+.get{display:inline-block;margin-top:1.3rem;background:var(--gold);color:var(--ink);font-weight:600;font-size:1.2rem;line-height:1.2;padding:1.05rem 1.7rem;border-radius:.7rem;text-decoration:none}
+.get:hover{background:#ffca5c}
+.get:active{transform:translateY(1px)}
+.fine{font-size:.95rem;line-height:1.5}
+
+.look{display:flex;align-items:center;gap:1.1rem;width:100%;max-width:33rem;text-align:left;color:inherit;font:inherit;cursor:pointer;
+  background:var(--deep);border:1px solid #4b5aa0;border-radius:.8rem;padding:1rem 1.2rem}
+.look b{display:block;font-weight:600;font-size:1.15rem}
+.look small{display:block;font-size:.95rem;line-height:1.4;color:var(--mist)}
+.look i{flex:none;margin-left:auto;width:3.4rem;height:1.9rem;border-radius:1rem;background:#3a467f;position:relative;transition:background .2s}
+.look i::after{content:"";position:absolute;top:.25rem;left:.25rem;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--foam);transition:transform .2s}
+.look[aria-checked=true] i{background:var(--gold)}
+.look[aria-checked=true] i::after{transform:translateX(1.5rem);background:var(--ink)}
+
+.part{padding-block:clamp(4rem,9vw,7rem)}
+.part>h2{max-width:18ch}
+.steps{list-style:none;padding:0;margin-top:2.5rem;display:grid;gap:2.2rem;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding-left:4rem;max-width:34rem}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-.1rem;width:2.7rem;height:2.7rem;display:grid;place-items:center;background:var(--gold);color:var(--ink);font-weight:700;font-size:1.35rem}
+.steps p{margin-top:.35rem;color:var(--mist)}
+
+.deep{background:var(--deep)}
+.both{display:grid;gap:2.5rem}
+.both img{border-radius:.9rem;width:100%;height:auto}
+.both .soft{margin-top:1.1rem;max-width:34rem}
+.list{margin-top:clamp(3rem,6vw,4.5rem);display:grid;gap:2rem 3.5rem}
+.list dd{margin-top:.35rem;color:var(--mist);max-width:34rem}
+
+details{border-top:1px solid #3b478a}
+details:last-of-type{border-bottom:1px solid #3b478a}
+.asks{margin-top:2.2rem;max-width:46rem}
+summary{cursor:pointer;padding-block:1.1rem;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.5rem;line-height:1;color:var(--gold)}
+details[open] summary::after{content:"\2212"}
+details p{padding-bottom:1.3rem;color:var(--mist);max-width:40rem}
+
+.end{background:var(--deep);padding-block:clamp(3.5rem,8vw,6rem) 3rem}
+.meet img{border-radius:.9rem;width:100%;aspect-ratio:4/3;object-fit:cover}
+.meet{align-items:center}
+.legal{margin-top:4rem;padding-top:2rem;border-top:1px solid #3b478a;font-size:.95rem;color:var(--mist)}
+.legal p{max-width:46rem}
+.legal p+p{margin-top:.8rem}
+
+@media (min-width:52rem){
+  .steps{grid-template-columns:repeat(3,1fr);gap:2.5rem}
+  .steps li{padding:4rem 0 0}
+  .both{grid-template-columns:5fr 7fr;gap:4rem;align-items:center}
+  .meet{grid-template-columns:7fr 5fr}
+  .list{grid-template-columns:1fr 1fr}
+  .hero{min-height:max(100svh,46rem)}
+  .view{left:46%}
+  .view img{object-position:50% 70%}
+  .view::after{background:linear-gradient(90deg,var(--sea),#1b245200 34%),linear-gradient(#141b42cc,#141b4200 16%),linear-gradient(#1b245200 78%,var(--sea))}
+  .say{max-width:min(46vw,41rem);padding-top:8vh}
+  .acts{max-width:min(40vw,28rem)}
+  .act{padding-block:3rem 4rem;margin-block:0 auto}
+}
+@media (max-width:30rem){.top nav a:first-child{display:none}.get{display:block;text-align:center}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hero" id="hero">
+  <div class="view" aria-hidden="true">
+    <img src="look-off.webp" alt="" width="1080" height="1560" fetchpriority="high">
+    <img class="on" src="look-on.webp" alt="" width="1080" height="1560">
+  </div>
+  <div class="wrap top">
+    <img src="logo.webp" alt="Doge Client" width="624" height="176">
+    <nav aria-label="Main"><a href="#install">Install</a><a href="#questions">Questions</a><a href="https://discord.gg/Zc86ftzMrz">Discord</a></nav>
+  </div>
+  <div class="wrap">
+    <div class="say">
+      <h1>Play Minecraft Java on your Android phone</h1>
+    </div>
+  </div>
+  <div class="wrap act"><div class="acts">
+    <button class="look" id="look" type="button" role="switch" aria-checked="false">
+      <span><b>Doge Look</b><small>Our sky and light, from inside the game. Tap to see it.</small></span><i></i>
+    </button>
+    <a class="get" id="get" href="https://github.com/onlyiaroslav/doge-client/releases/latest">Download for Android</a>
+    <p class="fine soft" style="margin-top:.8rem"><span id="ver">Free APK.</span> Needs a 64-bit phone with Android 8 or newer, and your own copy of Minecraft: Java Edition.</p>
+  </div></div>
+</header>
+
+<main>
+<section class="wrap part" id="install">
+  <h2>Three steps, then you play</h2>
+  <ol class="steps">
+    <li><h3>Download and open the file</h3><p>Android asks if your browser may install apps. Allow it, go back and tap Install.</p></li>
+    <li><h3>Let it get the game</h3><p>The first start downloads about 700 MB of game files straight from Mojang. Use Wi-Fi. It happens once.</p></li>
+    <li><h3>Sign in</h3><p>Use your Microsoft account, or pick a local name for single player. Later versions arrive inside the launcher.</p></li>
+  </ol>
+</section>
+
+<section class="deep"><div class="wrap part">
+  <div class="both">
+    <div><h2>Every setting is behind one doge</h2><p class="soft">Tap it in the corner while you play. The first start picks what your phone can take, and Help has a short tutorial.</p></div>
+    <img src="settings.webp" alt="The Doge Client Settings window, open on the first step of the tutorial" width="1683" height="1080" loading="lazy">
+  </div>
+  <dl class="list">
+    <div><dt>No Java machine in between</dt><dd>The game itself is rewritten in Rust, so your phone doesn&rsquo;t run a Java virtual machine while you play. It is version 26.3.</dd></div>
+    <div><dt>Mods and packs from the launcher</dt><dd>Search the catalog, tap Install, play. Resource packs, shader packs and data packs are there too.</dd></div>
+    <div><dt>Java mods, in part</dt><dd>Blocks, items, recipes and textures of a Fabric, NeoForge, Forge or Quilt mod are converted. Its code, like machines or new mobs, is not.</dd></div>
+    <div><dt>Schematics</dt><dd>Open a .litematic or .schem file and see what is left to build. It places nothing for you.</dd></div>
+  </dl>
+</div></section>
+
+<section class="wrap part" id="questions">
+  <h2>Before you download</h2>
+  <div class="asks">
+    <details><summary>Is this official?</summary><p>No. Doge Client is made by Iaroslav Derevenskikh, not by Mojang or Microsoft, and they have not approved it. The download contains no Minecraft files.</p></details>
+    <details><summary>Is it free?</summary><p>Yes. The launcher can show one ad. The game never does.</p></details>
+    <details><summary>Where does my password go?</summary><p>You type it only on Microsoft&rsquo;s own page. The sign-in stays in the app&rsquo;s private storage on your phone. We run no servers and receive no player data.</p></details>
+    <details><summary>Can I join servers?</summary><p>Yes, with a Microsoft account that owns the game. Each server has its own rules on unofficial clients, so check them first.</p></details>
+    <details><summary>It is slow, or it does not start</summary><p>Turn Doge Look off and lower the render distance. If that doesn&rsquo;t help, write in the bug channel on Discord with your phone&rsquo;s model.</p></details>
+    <details><summary>Was AI used to make it?</summary><p>Yes. Most of Doge Client&rsquo;s own code is written by Claude, Anthropic&rsquo;s AI, under Iaroslav&rsquo;s direction. The ideas, the choices and the phone testing are his.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="end"><div class="wrap">
+  <div class="both meet">
+    <img src="doge.webp" alt="A giant doge built from blocks beside the sea, in the game" width="1080" height="1080" loading="lazy">
+    <div><h2>Found a bug? Tell the doge</h2><p class="soft">Reports, ideas and new versions are on our Discord.</p><a class="get" href="https://discord.gg/Zc86ftzMrz">Join the Discord</a></div>
+  </div>
+  <div class="legal">
+    <p><strong>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</strong></p>
+    <p>Doge Client&rsquo;s own work: all rights reserved. It is built on Starling 0.9.0 and Horizon, under the MIT licence. <a href="https://github.com/onlyiaroslav/doge-client/blob/main/LICENSE.md">Licence</a>, <a href="https://github.com/onlyiaroslav/doge-client/blob/main/THIRD_PARTY_NOTICES.md">other components</a>, <a href="https://github.com/onlyiaroslav/doge-client/releases">all versions</a>.</p>
+    <p>This page sets no cookies. It asks GitHub for the number of the latest version, so GitHub sees your IP address.</p>
+  </div>
+</div></footer>
+<script>
+const look = document.getElementById("look");
+look.addEventListener("click", () => {
+  const on = look.getAttribute("aria-checked") !== "true";
+  look.setAttribute("aria-checked", on);
+  document.getElementById("hero").classList.toggle("look-on", on);
+});
+// Point the button at the newest APK. If GitHub does not answer, it keeps opening the releases page.
+fetch("https://api.github.com/repos/onlyiaroslav/doge-client/releases/latest")
+  .then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(release => {
+    const apk = release.assets.find(a => a.name.endsWith("-arm64-v8a.apk"));
+    if (!apk) return;
+    document.getElementById("get").href = apk.browser_download_url;
+    document.getElementById("ver").textContent =
+      `Version ${release.tag_name.replace(/^v/, "")}, ${Math.round(apk.size / 1e6)} MB, free.`;
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
