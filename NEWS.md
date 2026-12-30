@@ -1,5 +1,16 @@
 <!-- The news the launcher shows. Edit this file: the newest goes first, under "## 2027-01-15 · A title". Lines with "- " are points; a link alone on its line, [What it says](https://...), is a button. -->
 
+## 2026-12-30 · Doge Client 1.0.3
+
+A new sky, our own shader for phones, and the first test with 26.4.1.
+
+- Doge Sky: deep sunsets, a round moon and the Milky Way. You can turn it off in Settings, Video
+- Doge Glow, in Shader Packs: real sun shadows, warm evenings and water that reflects the sky. Low FPS? Turn its shadows off
+- You can join Minecraft 26.4.1 servers. This is a first test: tell us how it goes
+- The mod catalog grows on its own now, without updating the app
+
+[See the release](https://github.com/onlyiaroslav/doge-client/releases/latest)
+
 ## 2026-12-30 · Doge Client 1.0.2
 
 Fixes for the bugs you reported.
@@ -8,8 +19,6 @@ Fixes for the bugs you reported.
 - The creative inventory has its items back after updating from 0.8.0
 - Your settings stay when you quit, GUI scale included
 - New touch controls with clearer icons
-
-[Download it](https://github.com/onlyiaroslav/doge-client/releases/latest)
 
 ## 2026-12-29 · Doge Client 1.0
 
