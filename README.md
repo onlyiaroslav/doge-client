@@ -1,7 +1,7 @@
 # Doge Client
 
-**Minecraft: Java Edition 26.3 on Android, written in Rust**, with no Java virtual machine while you play. Unofficial and
-free, made by Iaroslav Derevenskikh.
+**Minecraft: Java Edition 26.3 on Android, written in Rust**, with no Java virtual machine while you play. The
+official Doge Client launcher, free, made by Iaroslav Derevenskikh. Website: [dogeclient.net](https://dogeclient.net).
 
 ![The title screen](docs/title.jpg)
 
@@ -43,11 +43,8 @@ Questions, ideas and bugs: [Discord](https://discord.gg/Zc86ftzMrz).
 **Doge Client's own work: all rights reserved.** [LICENSE.md](LICENSE.md) says what you may and may not do. Its source is not
 published.
 
-Doge Client is built on code by others, which keeps its own licence. Its base is
-[Starling](https://github.com/starling-client/starling) 0.9.0 by JuanLuci, Vasysik and the Starling contributors, which is
-built on Horizon by Ludovic Marie and its contributors, both under the [MIT licence](LICENSE-MIT.txt). That source is in the
-[starling-0.9.0](https://github.com/onlyiaroslav/doge-client/tree/starling-0.9.0) branch. The other components are in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Based on [Starling 0.9.0](https://github.com/onlyiaroslav/doge-client/tree/starling-0.9.0), under the
+[MIT licence](LICENSE-MIT.txt). Its authors and every other component are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## How it is made
 
